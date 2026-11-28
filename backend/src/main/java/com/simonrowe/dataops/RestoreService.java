@@ -34,6 +34,7 @@ import com.simonrowe.migration.changeunits.V059CreateMealsKitchen;
 import com.simonrowe.migration.changeunits.V060CreateMealFavourites;
 import com.simonrowe.migration.changeunits.V061CreateSnippets;
 import com.simonrowe.migration.changeunits.V062CreateBooks;
+import com.simonrowe.playlist.ListeningRecord;
 import com.simonrowe.playlist.PlaylistSettings;
 import com.simonrowe.migration.changeunits.V040CreateSchoolCollections;
 import com.simonrowe.migration.changeunits.V043CreateCoparentCollections;
@@ -47,6 +48,7 @@ import com.simonrowe.migration.changeunits.V054CreateCoparentStatements;
 import com.simonrowe.migration.changeunits.V055CreateCoparentSettlements;
 import com.simonrowe.migration.changeunits.V067CreateCoparentSchoolSuggestions;
 import com.simonrowe.migration.changeunits.V069CreateCoparentDocuments;
+import com.simonrowe.migration.changeunits.V070CreateListeningHistory;
 import com.simonrowe.narration.NarrationRestoreValidator;
 import com.simonrowe.school.judge.SchoolJudgement;
 import com.simonrowe.school.news.NewsletterSummary;
@@ -99,6 +101,8 @@ public class RestoreService {
       // is free. Its order, progress and "listened" marks are what someone chose and heard.
       V056CreatePlaylist.COLLECTION,
       PlaylistSettings.COLLECTION,
+      // Keyed like the playlist, by plain id, so order is free.
+      ListeningRecord.COLLECTION,
       // Term Time content references nothing by @DBRef. school_events points at
       // school_documents by plain id for citation, and sync state points at nothing at all,
       // so all three are order-free.
@@ -312,6 +316,7 @@ public class RestoreService {
         Map.entry(PLATFORM_RELEASES, this::ensurePlatformReleaseIndexes),
         Map.entry(SHORT_LINKS, this::ensureShortLinkIndexes),
         Map.entry(V056CreatePlaylist.COLLECTION, this::ensurePlaylistIndexes),
+        Map.entry(ListeningRecord.COLLECTION, this::ensureListeningHistoryIndexes),
         Map.entry(SCHOOL_DOCUMENTS, this::ensureSchoolIndexes),
         Map.entry(V048CreatePortfolioProjects.COLLECTION, this::ensurePortfolioIndexes),
         Map.entry(V062CreateBooks.COLLECTION, this::ensureBookIndexes),
@@ -490,6 +495,12 @@ public class RestoreService {
   void ensurePlaylistIndexes() {
     V056CreatePlaylist.createIndexes(mongoTemplate);
     LOG.info("Recreated playlist indexes after restore");
+  }
+
+  /** V070's index goes with the collection on a restore, and Mongock will not run V070 again. */
+  void ensureListeningHistoryIndexes() {
+    V070CreateListeningHistory.createIndexes(mongoTemplate);
+    LOG.info("Recreated listening history indexes after restore");
   }
 
   /**

@@ -4,6 +4,8 @@ import static org.springframework.data.mongodb.core.aggregation.Aggregation.grou
 import static org.springframework.data.mongodb.core.aggregation.Aggregation.match;
 import static org.springframework.data.mongodb.core.aggregation.Aggregation.newAggregation;
 
+import com.simonrowe.playlist.ListeningRecord;
+import com.simonrowe.playlist.PlaylistContentType;
 import com.simonrowe.summary.SummaryStatus;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -17,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.bson.Document;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -24,11 +27,12 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 /**
- * Counts, per week, the news articles that arrived and the ones that were summarised.
+ * Counts, per week, the news articles that arrived, were summarised and were listened to.
  *
- * <p>Both have full history already: {@code aggregated_articles.fetchedAt} and
- * {@code article_summaries.completedAt}. What was listened to does not (the playlist forgets a
- * listened item after 30 days), so it waits for a listening log of its own.
+ * <p>Arrived and summarised have full history ({@code aggregated_articles.fetchedAt},
+ * {@code article_summaries.completedAt}). Listened comes from {@link ListeningRecord}, which
+ * starts at its deploy plus whatever the playlist still held then (30 days at most), so the
+ * report says when it starts rather than drawing zeros before it.
  *
  * <p><b>An article is counted as summarised once, in the week of its first summary.</b> Raising
  * {@code SUMMARY_FORMAT_VERSION} writes a second summary for the same article under a new id,
@@ -40,6 +44,7 @@ public class ContentFlowService {
   static final ZoneId ZONE = ZoneId.of("Europe/London");
   private static final String ARTICLES = "aggregated_articles";
   private static final String SUMMARIES = "article_summaries";
+  private static final String LISTENING = ListeningRecord.COLLECTION;
 
   private final MongoTemplate mongoTemplate;
   private final Clock clock;
@@ -66,7 +71,7 @@ public class ContentFlowService {
     LocalDate thisWeek = weekOf(now);
     Map<LocalDate, long[]> counts = new LinkedHashMap<>();
     for (int i = weekCount - 1; i >= 0; i--) {
-      counts.put(thisWeek.minusWeeks(i), new long[2]);
+      counts.put(thisWeek.minusWeeks(i), new long[4]);
     }
     Instant from = counts.keySet().iterator().next().atStartOfDay(ZONE).toInstant();
 
@@ -86,10 +91,24 @@ public class ContentFlowService {
       increment(counts, summary.getDate("first"), 1);
     }
 
+    Query listened = Query.query(Criteria.where("firstListenedAt").gte(from));
+    listened.fields().include("contentType").include("firstListenedAt");
+    for (Document listen : mongoTemplate.find(listened, Document.class, LISTENING)) {
+      boolean article =
+          PlaylistContentType.ARTICLE_SUMMARY.name().equals(listen.getString("contentType"));
+      increment(counts, listen.getDate("firstListenedAt"), article ? 2 : 3);
+    }
+
+    Query earliest = new Query().with(Sort.by(Sort.Direction.ASC, "firstListenedAt")).limit(1);
+    earliest.fields().include("firstListenedAt");
+    Document first = mongoTemplate.findOne(earliest, Document.class, LISTENING);
+    Instant listeningSince = first == null || first.getDate("firstListenedAt") == null
+        ? null : first.getDate("firstListenedAt").toInstant();
+
     List<ContentFlowReport.Week> weeks = new ArrayList<>();
-    counts.forEach((start, values) ->
-        weeks.add(new ContentFlowReport.Week(start, values[0], values[1])));
-    return new ContentFlowReport(ZONE.getId(), List.copyOf(weeks), now);
+    counts.forEach((start, values) -> weeks.add(
+        new ContentFlowReport.Week(start, values[0], values[1], values[2], values[3])));
+    return new ContentFlowReport(ZONE.getId(), List.copyOf(weeks), listeningSince, now);
   }
 
   private static void increment(final Map<LocalDate, long[]> counts, final Date when,

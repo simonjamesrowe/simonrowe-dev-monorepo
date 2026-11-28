@@ -90,6 +90,10 @@ aggregation:
 dashboard:
   uptime:
     enabled: false
+  # Off in tests so no scheduled flush writes into the shared Testcontainers Mongo; the
+  # latency tests build the recorder and filter themselves.
+  latency:
+    enabled: false
   dependency-track:
     api-key: ""
   # Connection refused at once, so a test that forgets to stub OutageIssues fails fast rather

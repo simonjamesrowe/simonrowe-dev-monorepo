@@ -7,6 +7,7 @@ vi.mock('../../src/services/dashboardApi', () => ({
   fetchUptime: vi.fn(),
   fetchVulnerabilities: vi.fn(),
   fetchContentFlow: vi.fn(),
+  fetchLatency: vi.fn(),
 }))
 
 vi.mock('../../src/auth/useAuth', () => ({
@@ -15,10 +16,13 @@ vi.mock('../../src/auth/useAuth', () => ({
 
 import {
   fetchContentFlow,
+  fetchLatency,
   fetchUptime,
   fetchVulnerabilities,
   type ContentFlowReport,
   type DayUptime,
+  type LatencyReport,
+  type RouteLatency,
   type UptimeReport,
   type VulnerabilityReport,
 } from '../../src/services/dashboardApi'
@@ -27,6 +31,7 @@ import { useAuth } from '../../src/auth/useAuth'
 const mockUptime = vi.mocked(fetchUptime)
 const mockVulnerabilities = vi.mocked(fetchVulnerabilities)
 const mockContent = vi.mocked(fetchContentFlow)
+const mockLatency = vi.mocked(fetchLatency)
 const getAccessToken = vi.fn().mockResolvedValue('test-token')
 
 const DAYS = ['2026-11-24', '2026-11-25', '2026-11-26']
@@ -91,14 +96,65 @@ function vulnerabilities(overrides: Partial<VulnerabilityReport> = {}): Vulnerab
   }
 }
 
-function content(): ContentFlowReport {
+function content(overrides: Partial<ContentFlowReport> = {}): ContentFlowReport {
   return {
     timeZone: 'Europe/London',
     weeks: [
-      { weekStart: '2026-11-16', arrived: 72, summarised: 18 },
-      { weekStart: '2026-11-23', arrived: 84, summarised: 21 },
+      { weekStart: '2026-11-09', arrived: 70, summarised: 15, listened: 0, postsListened: 0 },
+      { weekStart: '2026-11-16', arrived: 72, summarised: 18, listened: 6, postsListened: 0 },
+      { weekStart: '2026-11-23', arrived: 84, summarised: 21, listened: 9, postsListened: 2 },
+    ],
+    // History starts mid-week on the 18th: the week of the 9th is unknown, not zero.
+    listeningSince: '2026-11-18T08:00:00Z',
+    generatedAt: '2026-11-26T12:00:00Z',
+    ...overrides,
+  }
+}
+
+const LATENCY_DAYS = ['2026-11-24', '2026-11-25', '2026-11-26']
+
+function route(overrides: Partial<RouteLatency> = {}): RouteLatency {
+  return {
+    method: 'GET',
+    uri: '/api/news',
+    modelBacked: false,
+    requests: 3000,
+    errors: 0,
+    meanMillis: 70,
+    p50: 60,
+    p95: 180,
+    p99: 340,
+    daily: LATENCY_DAYS.map((date, i) => ({ date, requests: 1000, p95: 170 + i * 5 })),
+    trend: { direction: 'STEADY', changePercent: 4 },
+    ...overrides,
+  }
+}
+
+function latency(overrides: Partial<LatencyReport> = {}): LatencyReport {
+  return {
+    recording: true,
+    since: '2026-11-24T00:00:00Z',
+    timeZone: 'Europe/London',
+    days: LATENCY_DAYS,
+    overall: { requests: 3300, errors: 3, p95: 184 },
+    routes: [
+      route({
+        method: 'POST', uri: '/api/news/{articleId}/summary', modelBacked: true, requests: 30,
+        p50: 9200, p95: 31500, p99: 52000, trend: { direction: 'UNKNOWN', changePercent: null },
+      }),
+      route({
+        uri: '/api/search', requests: 300, p95: 420, errors: 3,
+        trend: { direction: 'SLOWER', changePercent: 31 },
+        daily: [
+          { date: LATENCY_DAYS[0], requests: 100, p95: 300 },
+          { date: LATENCY_DAYS[1], requests: 0, p95: null },
+          { date: LATENCY_DAYS[2], requests: 200, p95: 420 },
+        ],
+      }),
+      route(),
     ],
     generatedAt: '2026-11-26T12:00:00Z',
+    ...overrides,
   }
 }
 
@@ -107,6 +163,7 @@ describe('DashboardAdmin', () => {
     mockUptime.mockReset().mockResolvedValue(uptime())
     mockVulnerabilities.mockReset().mockResolvedValue(vulnerabilities())
     mockContent.mockReset().mockResolvedValue(content())
+    mockLatency.mockReset().mockResolvedValue(latency())
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     vi.mocked(useAuth).mockReturnValue({ getAccessToken } as any)
   })
@@ -117,7 +174,9 @@ describe('DashboardAdmin', () => {
     expect(await screen.findByText('1 failed of 4,320 probes')).toBeInTheDocument()
     // 99.9967% is not a perfect record, so it is never rounded up to 100: tile and row agree.
     expect(screen.getAllByText('99.99%')).toHaveLength(2)
-    expect(screen.getByText('of 84 new articles')).toBeInTheDocument()
+    expect(screen.getByText('of 21 summarised · 84 arrived')).toBeInTheDocument()
+    expect(screen.getByText('184ms')).toBeInTheDocument()
+    expect(screen.getByText('1 endpoint slower today')).toBeInTheDocument()
     expect(screen.getByText('1 · 6')).toBeInTheDocument()
     expect(screen.getByText('across 2 projects')).toBeInTheDocument()
   })
@@ -194,5 +253,53 @@ describe('DashboardAdmin', () => {
     expect(within(tooltip).getByText('Week of 23 Nov')).toBeInTheDocument()
     expect(within(tooltip).getByText('84')).toBeInTheDocument()
     expect(within(tooltip).getByText('25%')).toBeInTheDocument()
+  })
+
+  it('shows listened beside arrived and summarised, and says when it was not yet recorded', async () => {
+    render(<DashboardAdmin />)
+
+    fireEvent.mouseMove(await screen.findByTestId('week-2026-11-23'), { clientX: 10, clientY: 10 })
+    let tooltip = screen.getByRole('tooltip')
+    expect(within(tooltip).getByText('Listened')).toBeInTheDocument()
+    expect(within(tooltip).getByText('9')).toBeInTheDocument()
+    expect(within(tooltip).getByText('Posts listened')).toBeInTheDocument()
+
+    fireEvent.mouseMove(screen.getByTestId('week-2026-11-09'), { clientX: 10, clientY: 10 })
+    tooltip = screen.getByRole('tooltip')
+    expect(within(tooltip).getByText('Not recorded')).toBeInTheDocument()
+    expect(screen.getByText(/Listening history starts/)).toBeInTheDocument()
+  })
+
+  it('lists model-backed routes apart from the rest, slowest first', async () => {
+    render(<DashboardAdmin />)
+
+    const tables = await screen.findAllByRole('table', { name: /endpoints/i })
+    expect(tables).toHaveLength(2)
+    const [ordinary, modelBacked] = tables
+    expect(within(ordinary).queryByText('/api/news/{articleId}/summary')).not.toBeInTheDocument()
+    expect(within(ordinary).getAllByRole('row').slice(1).map(row => row.textContent))
+      .toEqual([expect.stringContaining('/api/search'), expect.stringContaining('/api/news')])
+    expect(within(ordinary).getByText('▲ Slower +31%')).toBeInTheDocument()
+    expect(within(ordinary).getByText('1.0%')).toBeInTheDocument()
+    expect(within(modelBacked).getByText('/api/news/{articleId}/summary')).toBeInTheDocument()
+    expect(within(modelBacked).getByText('31.5s')).toBeInTheDocument()
+  })
+
+  it('breaks the sparkline over a day with no requests rather than drawing it as zero', async () => {
+    render(<DashboardAdmin />)
+
+    const spark = await screen.findByRole('img', { name: /p95 by day for \/api\/search/ })
+    expect(spark.getAttribute('aria-label')).toContain('300ms, —, 420ms')
+    expect(spark.querySelector('path')?.getAttribute('d')?.match(/M/g)).toHaveLength(2)
+  })
+
+  it('says when request timing is off rather than showing an empty table as fast', async () => {
+    mockLatency.mockResolvedValue(latency({
+      recording: false, since: null, routes: [], overall: { requests: 0, errors: 0, p95: null },
+    }))
+
+    render(<DashboardAdmin />)
+
+    expect(await screen.findByText(/Request timing is off on this server/)).toBeInTheDocument()
   })
 })

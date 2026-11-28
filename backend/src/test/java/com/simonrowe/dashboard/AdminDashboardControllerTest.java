@@ -1,5 +1,6 @@
 package com.simonrowe.dashboard;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -12,15 +13,21 @@ import com.simonrowe.dashboard.UptimeReport.Incidents;
 import com.simonrowe.migration.changeunits.V068CreateUptimeHourIndexes;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 class AdminDashboardControllerTest extends AbstractIntegrationTest {
 
@@ -33,6 +40,13 @@ class AdminDashboardControllerTest extends AbstractIntegrationTest {
 
   @MockitoBean
   private OutageIssues outageIssues;
+
+  @Autowired
+  @Qualifier("requestMappingHandlerMapping")
+  private RequestMappingHandlerMapping handlerMapping;
+
+  @Autowired
+  private LatencyProperties latencyProperties;
 
   @BeforeEach
   @AfterEach
@@ -48,7 +62,8 @@ class AdminDashboardControllerTest extends AbstractIntegrationTest {
   @Test
   void everyPanelRejectsAnonymousAndNonAdminCallers() throws Exception {
     for (String path : List.of("/api/admin/dashboard/uptime",
-        "/api/admin/dashboard/vulnerabilities", "/api/admin/dashboard/content-flow")) {
+        "/api/admin/dashboard/vulnerabilities", "/api/admin/dashboard/content-flow",
+        "/api/admin/dashboard/latency")) {
       mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
       mockMvc.perform(get(path).with(jwt().jwt(j -> j.subject("someone")).authorities(VIEWER)))
           .andExpect(status().isForbidden());
@@ -110,6 +125,45 @@ class AdminDashboardControllerTest extends AbstractIntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("NOT_CONFIGURED"))
         .andExpect(jsonPath("$.projects.length()").value(0));
+  }
+
+  @Test
+  void latencyReportsStoredHoursAndSaysWhetherThisServerRecords() throws Exception {
+    mongoTemplate.getCollection(LatencyHour.COLLECTION).drop();
+    Instant hour = Instant.now().truncatedTo(ChronoUnit.HOURS);
+    mongoTemplate.insert(new LatencyHour("GET /api/news|" + hour, "GET", "/api/news", hour, 20,
+        1, 400, Map.of("b20", 20L), 0));
+
+    mockMvc.perform(get("/api/admin/dashboard/latency").param("days", "999").with(admin()))
+        .andExpect(status().isOk())
+        // Off in the test profile, and the panel says so rather than looking idle.
+        .andExpect(jsonPath("$.recording").value(false))
+        .andExpect(jsonPath("$.days.length()").value(AdminDashboardController.MAX_LATENCY_DAYS))
+        .andExpect(jsonPath("$.routes[0].uri").value("/api/news"))
+        .andExpect(jsonPath("$.routes[0].requests").value(20))
+        .andExpect(jsonPath("$.routes[0].errors").value(1))
+        .andExpect(jsonPath("$.routes[0].modelBacked").value(false))
+        .andExpect(jsonPath("$.overall.requests").value(20));
+    mongoTemplate.getCollection(LatencyHour.COLLECTION).drop();
+  }
+
+  @Test
+  void everyModelBackedEntryIsRealRoute() {
+    Set<String> routes = new HashSet<>();
+    handlerMapping.getHandlerMethods().keySet().forEach(info -> {
+      Set<String> patterns = info.getPatternValues();
+      Set<RequestMethod> methods = info.getMethodsCondition().getMethods();
+      for (String pattern : patterns) {
+        for (RequestMethod method : methods) {
+          routes.add(method.name() + " " + pattern);
+        }
+      }
+    });
+
+    // An entry that no longer matches would silently rank a model call as the site's slowest
+    // endpoint, so a renamed route fails here instead.
+    assertThat(latencyProperties.modelBacked()).isNotEmpty();
+    assertThat(routes).containsAll(latencyProperties.modelBacked());
   }
 
   @Test

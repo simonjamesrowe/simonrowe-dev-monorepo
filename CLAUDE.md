@@ -319,7 +319,16 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
     shared env file's copy equals the KEK and 401s.
   - Summarised counts each article once, in the week of its first `READY` summary, so a
     `SUMMARY_FORMAT_VERSION` bump does not double it.
-  - Listened, themes, latency and Amplitude visitors are not built yet.
+  - **Listened**: `listening_history` (`ListeningRecord`), one row per piece of content,
+    upserted by `PlaylistService.markListened` with `$min firstListenedAt`, because the playlist
+    forgets a listen after 30 days, on "Clear listened" and on a re-listen. `V070` backfilled what
+    the playlist held. Backed up. Weeks before `listeningSince` are unknown, not zero.
+  - **Latency**: `LatencyFilter` (ahead of the security chain) times each request by its
+    matched route template, and `LatencyRecorder` adds fixed-bound histograms to `latency_hours`
+    every five minutes (`$inc`, 30-day TTL, `V071`). Deliberately not Micrometer's
+    `http.server.requests`. Model-backed routes are a configured list shown apart, and
+    `AdminDashboardControllerTest` fails if an entry stops matching a real route.
+  - Article themes and Amplitude visitors are not built yet.
   See `docs/runbooks/admin-dashboard.md`.
 - reviewer-lifecycle-from-brunel: **The code reviewer keeps a finding's identity across pushes,
   honours a person's decline, and reads the written standards**, four lessons taken from Brunel
