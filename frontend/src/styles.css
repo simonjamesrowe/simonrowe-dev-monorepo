@@ -15456,7 +15456,8 @@ a.project-question:hover {
 
 .playlist {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 22.5rem;
+  /* Wider as the screen allows, so the text being heard has a line long enough to follow. */
+  grid-template-columns: minmax(0, 1fr) clamp(22.5rem, 30vw, 26rem);
   gap: 2.5rem;
   align-items: start;
   max-width: 1180px;
@@ -16546,8 +16547,13 @@ a.project-question:hover {
   color: var(--primary);
 }
 
+/* The text sits below the body, not inside it, so a wide screen can put it beside the controls. */
+.now-playing--card .now-playing__body {
+  padding-bottom: 1.1rem;
+}
+
 .now-playing__read {
-  margin-top: 1.1rem;
+  margin: 0 1.4rem 1.4rem;
   padding-top: 1rem;
   border-top: 1px solid var(--border-subtle);
 }
@@ -16799,6 +16805,142 @@ a.project-question:hover {
   /* The floating Ask pill would sit on the player card; the header's Ask button is right there. */
   .app-layout:has(.playlist__aside) .ask-pill {
     display: none;
+  }
+
+  /*
+   * With text to read, the card is never taller than the window. It is sticky, and a sticky card
+   * taller than the window keeps its bottom, which is where the text was, out of reach for as
+   * long as it is stuck. The text takes whatever height is left, so a taller window shows more
+   * of it rather than more empty card. The artwork gives way to the text, except on a window
+   * tall enough for both.
+   */
+  .now-playing--card:has(.read-along) {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 8rem);
+  }
+
+  .now-playing--card:has(.read-along) .now-playing__art {
+    display: none;
+  }
+
+  .now-playing--card:has(.read-along) .now-playing__body {
+    margin-top: 0;
+    padding-top: 1.25rem;
+  }
+
+  .now-playing--card:has(.read-along) .now-playing__read,
+  .now-playing--card:has(.read-along) .read-along {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .now-playing--card:has(.read-along) .read-along__text {
+    flex: 1 1 auto;
+    min-height: 6rem;
+    max-height: none;
+    font-size: 1.0625rem;
+  }
+
+  /* An admin's snippets list shares the card with the text, so it scrolls rather than crowd it. */
+  .now-playing--card .now-playing__read .summary-snippets {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 30%;
+    margin: 1rem 0 0.5rem;
+    overflow-y: auto;
+  }
+
+  /*
+   * Read along: the text gets the page. The list steps aside, the artwork and controls stay in a
+   * column on the left, and the text fills the rest at a size and measure meant for following it.
+   */
+  .playlist:has(.now-playing--reading) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .playlist:has(.now-playing--reading) .playlist__main {
+    display: none;
+  }
+
+  .now-playing--card.now-playing--reading {
+    display: grid;
+    grid-template-columns: 21rem minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: calc(100vh - 8rem);
+    max-height: none;
+  }
+
+  .now-playing--card.now-playing--reading .now-playing__art {
+    display: grid;
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .now-playing--card.now-playing--reading .now-playing__body {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: -1.75rem;
+    padding-top: 0;
+    overflow-y: auto;
+  }
+
+  .now-playing--card.now-playing--reading .now-playing__read {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin: 0;
+    padding: 2rem clamp(1.5rem, 4vw, 4rem) 1.5rem;
+    border-top: 0;
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  .now-playing--card.now-playing--reading .now-playing__read > * {
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+  }
+
+  /* Lined up with the text's left edge, without stretching the link's hit area across the row. */
+  .now-playing--card.now-playing--reading .now-playing__read > .now-playing__link {
+    align-self: flex-start;
+    width: auto;
+    margin-right: 0;
+    margin-left: max(0px, calc((100% - 40rem) / 2));
+  }
+
+  .now-playing--card.now-playing--reading .read-along__text {
+    font-size: 1.375rem;
+    line-height: 1.7;
+  }
+}
+
+/* Tall enough for the artwork and a good length of text both. */
+@media (min-width: 901px) and (min-height: 1000px) {
+  .now-playing--card:not(.now-playing--reading):has(.read-along) .now-playing__art {
+    display: grid;
+    flex: none;
+    aspect-ratio: auto;
+    height: 9rem;
+  }
+
+  .now-playing--card:not(.now-playing--reading):has(.read-along) .now-playing__body {
+    margin-top: -1.75rem;
+    padding-top: 0;
+  }
+}
+
+/* Too short for the artwork above the controls while reading: the text is what matters. */
+@media (min-width: 901px) and (max-height: 760px) {
+  .now-playing--card.now-playing--reading .now-playing__art {
+    display: none;
+  }
+
+  .now-playing--card.now-playing--reading .now-playing__body {
+    grid-row: 1 / -1;
+    margin-top: 0;
+    padding-top: 1.5rem;
   }
 }
 

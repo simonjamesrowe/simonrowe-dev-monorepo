@@ -18,6 +18,7 @@ import { Link } from 'react-router-dom'
 
 import { formatClock, formatDate, toTrack } from './playlistFormat'
 import { ReadAlong } from './ReadAlong'
+import { useReadAlongPreference } from './readAlongPreference'
 import { useAdminRole } from '../../auth/useAdminRole'
 import { useAuth } from '../../auth/useAuth'
 import { itemKey, upNextOf, usePlaylistSnapshot } from '../../hooks/playlistStore'
@@ -33,16 +34,8 @@ import { trackSource } from '../snippets/snippetSource'
 const SKIP_BACK_SECONDS = 15
 const SKIP_FORWARD_SECONDS = 30
 
-/** Remembers whether the phone player shows the text instead of the artwork. */
-const READ_ALONG_KEY = 'narration-read-along'
-
-function readAlongPreferred(): boolean {
-  try {
-    return window.localStorage.getItem(READ_ALONG_KEY) === 'on'
-  } catch {
-    return false
-  }
-}
+/** Where the playlist page shows this card beside the list; narrower, the card is not shown. */
+const WIDE_SCREEN = '(min-width: 901px)'
 
 interface NowPlayingPanelProps {
   /** A card beside the playlist on wide screens, or the whole screen on a phone. */
@@ -68,7 +61,7 @@ export function NowPlayingPanel({ variant, onClose, headingRef }: NowPlayingPane
   // Kept with the item it belongs to, so the render where the track has just changed never
   // pairs the new item with the old text (a snippet would be checked against the wrong one).
   const [loadedText, setLoadedText] = useState<{ key: string; body: string } | null>(null)
-  const [reading, setReading] = useState(readAlongPreferred)
+  const [reading, setReading] = useReadAlongPreference()
 
   const entry = track
     ? data?.items.find((item) => itemKey(item) === itemKey(track))
@@ -98,16 +91,24 @@ export function NowPlayingPanel({ variant, onClose, headingRef }: NowPlayingPane
     return () => controller.abort()
   }, [contentId, contentType])
 
-  const toggleReading = () => {
-    setReading((on) => {
-      try {
-        window.localStorage.setItem(READ_ALONG_KEY, on ? 'off' : 'on')
-      } catch {
-        // Private browsing: the choice lasts until the page closes.
-      }
-      return !on
-    })
-  }
+  const toggleReading = () => setReading(!reading)
+
+  // On the playlist page, reading takes the whole width and the list steps aside (see the CSS
+  // keyed on `now-playing--reading`). Escape brings the list back, as it closes the phone sheet.
+  // Only on a wide screen: narrower, this card is not shown at all, and the same key closes the
+  // sheet instead, which must not also change the choice the sheet reads. A snippet's popover
+  // stops its own Escape before it gets here.
+  const readingPage = variant === 'card' && reading && !!text
+  useEffect(() => {
+    if (!readingPage) return undefined
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (!window.matchMedia?.(WIDE_SCREEN).matches) return
+      setReading(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [readingPage, setReading])
 
   if (!track) {
     return (
@@ -134,7 +135,7 @@ export function NowPlayingPanel({ variant, onClose, headingRef }: NowPlayingPane
     : Math.max(0, Math.round((journeyEndsAt - Date.now()) / 60_000))
 
   return (
-    <div className={`now-playing now-playing--${variant}`}>
+    <div className={`now-playing now-playing--${variant}${readingPage ? ' now-playing--reading' : ''}`}>
       {variant === 'sheet' && (
         <div className="now-playing__sheet-bar">
           <button
@@ -256,7 +257,7 @@ export function NowPlayingPanel({ variant, onClose, headingRef }: NowPlayingPane
               <CheckCheck aria-hidden="true" size={14} /> Mark as listened
             </button>
           )}
-          {variant === 'sheet' && text && (
+          {text && (
             <button
               aria-pressed={reading}
               className={`now-playing__option${reading ? ' now-playing__option--on' : ''}`}
@@ -290,41 +291,6 @@ export function NowPlayingPanel({ variant, onClose, headingRef }: NowPlayingPane
           )}
         </div>
 
-        {variant === 'card' && (
-          <div className="now-playing__read">
-            {text && (
-              <>
-                <h3 className="now-playing__read-title">
-                  {track.timingsUrl
-                    ? 'Read along'
-                    : track.contentType === 'BLOG' ? 'The post' : 'The summary'}
-                </h3>
-                <ReadAlong markdown={text} textRef={readRef} timingsUrl={track.timingsUrl} />
-                {/* Snippets are kept from the text being heard, as from the summary drawer or
-                    the post. Only on the wide card: the phone sheet has no room for the list. */}
-                {isAdmin && (
-                  <SnippetLayer
-                    body={text}
-                    isFavourite={entry?.favourite ?? true}
-                    onFavourite={() => {
-                      if (entry && entry.favourite === false) void toggleFavourite(entry)
-                    }}
-                    proseRef={readRef}
-                    source={trackSource(track, entry?.publishedAt ?? null)}
-                  />
-                )}
-              </>
-            )}
-            {track.external
-              ? (
-                <a className="now-playing__link" href={track.href} rel="noopener noreferrer" target="_blank">
-                  Open the original article <ExternalLink aria-hidden="true" size={14} />
-                </a>
-              )
-              : <Link className="now-playing__link" to={track.href}>Read the post</Link>}
-          </div>
-        )}
-
         {variant === 'sheet' && upNext.length > 0 && (
           <div className="now-playing__next">
             <div className="now-playing__next-head">
@@ -345,6 +311,43 @@ export function NowPlayingPanel({ variant, onClose, headingRef }: NowPlayingPane
           </div>
         )}
       </div>
+
+      {/* Outside the body, so the card can lay the text out below the controls or, while
+          reading, beside them. */}
+      {variant === 'card' && (
+        <div className="now-playing__read">
+          {text && (
+            <>
+              <h3 className="now-playing__read-title">
+                {track.timingsUrl
+                  ? 'Read along'
+                  : track.contentType === 'BLOG' ? 'The post' : 'The summary'}
+              </h3>
+              <ReadAlong markdown={text} textRef={readRef} timingsUrl={track.timingsUrl} />
+              {/* Snippets are kept from the text being heard, as from the summary drawer or
+                  the post. Only on the wide card: the phone sheet has no room for the list. */}
+              {isAdmin && (
+                <SnippetLayer
+                  body={text}
+                  isFavourite={entry?.favourite ?? true}
+                  onFavourite={() => {
+                    if (entry && entry.favourite === false) void toggleFavourite(entry)
+                  }}
+                  proseRef={readRef}
+                  source={trackSource(track, entry?.publishedAt ?? null)}
+                />
+              )}
+            </>
+          )}
+          {track.external
+            ? (
+              <a className="now-playing__link" href={track.href} rel="noopener noreferrer" target="_blank">
+                Open the original article <ExternalLink aria-hidden="true" size={14} />
+              </a>
+            )
+            : <Link className="now-playing__link" to={track.href}>Read the post</Link>}
+        </div>
+      )}
     </div>
   )
 }
