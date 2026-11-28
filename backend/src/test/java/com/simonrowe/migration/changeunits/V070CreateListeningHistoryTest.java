@@ -60,8 +60,13 @@ class V070CreateListeningHistoryTest extends AbstractIntegrationTest {
     assertThat(mongoTemplate.findById("ARTICLE_SUMMARY:a-2", ListeningRecord.class)).isNull();
     assertThat(mongoTemplate.getCollection(ListeningRecord.COLLECTION).listIndexes()
         .into(new ArrayList<>()))
-        .anySatisfy(index -> assertThat(index.getString("name"))
-            .isEqualTo(V070CreateListeningHistory.FIRST_LISTENED_INDEX));
+        .anySatisfy(index -> {
+          assertThat(index.getString("name"))
+              .isEqualTo(V070CreateListeningHistory.FIRST_LISTENED_INDEX);
+          // Single-field, so the window read and the earliest-listen sort can both use it.
+          assertThat(index.get("key", Document.class).keySet())
+              .containsExactly("firstListenedAt");
+        });
   }
 
   @Test

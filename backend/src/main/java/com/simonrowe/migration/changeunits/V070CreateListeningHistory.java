@@ -56,10 +56,11 @@ public class V070CreateListeningHistory {
     if (!mongoTemplate.collectionExists(ListeningRecord.COLLECTION)) {
       mongoTemplate.createCollection(ListeningRecord.COLLECTION);
     }
-    // The dashboard's read: content type, then a window on the first listen.
+    // Both dashboard reads use firstListenedAt alone: a window on it, and the earliest one
+    // (listeningSince). Content type is split in the application, so it is not in the key: a
+    // compound (contentType, firstListenedAt) index could serve neither without a filter on type.
     mongoTemplate.indexOps(ListeningRecord.COLLECTION).createIndex(new Index()
         .named(FIRST_LISTENED_INDEX)
-        .on("contentType", Sort.Direction.ASC)
         .on("firstListenedAt", Sort.Direction.ASC));
   }
 
