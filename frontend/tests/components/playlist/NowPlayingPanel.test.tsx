@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NowPlayingPanel } from '../../../src/components/playlist/NowPlayingPanel'
+import { resetReadAlongPreference } from '../../../src/components/playlist/readAlongPreference'
 import type { NarrationTrack } from '../../../src/types/narrationAudio'
 import { NarrationAudioStub } from '../../testUtils/NarrationAudioStub'
 import { narrationAudioStub } from '../../testUtils/narrationAudioValue'
@@ -83,6 +84,7 @@ function renderPanel(track: NarrationTrack, variant: 'card' | 'sheet') {
 describe('NowPlayingPanel read along', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    resetReadAlongPreference()
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ version: 1, words: [] }), { status: 200 }),
     )
@@ -134,6 +136,89 @@ describe('NowPlayingPanel read along', () => {
     renderPanel(SUMMARY, 'sheet')
     await waitFor(() =>
       expect(screen.getByRole('region', { name: 'Read along' })).toBeInTheDocument())
+  })
+
+  it('gives the text the page on a wide screen, and remembers the choice', async () => {
+    const view = renderPanel(SUMMARY, 'card')
+    const toggle = await screen.findByRole('button', { name: 'Read along' })
+    const card = view.container.querySelector('.now-playing')!
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(card).not.toHaveClass('now-playing--reading')
+
+    await userEvent.click(toggle)
+
+    // The layout itself is CSS keyed on this class (jsdom has no layout to measure).
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(card).toHaveClass('now-playing--reading')
+    expect(window.localStorage.getItem('narration-read-along')).toBe('on')
+
+    await userEvent.click(toggle)
+
+    expect(card).not.toHaveClass('now-playing--reading')
+    expect(window.localStorage.getItem('narration-read-along')).toBe('off')
+  })
+
+  it('does not take the page before there is text to read', async () => {
+    window.localStorage.setItem('narration-read-along', 'on')
+    vi.mocked(fetchArticleSummary).mockResolvedValue({
+      state: 'GENERATING',
+    } as Awaited<ReturnType<typeof fetchArticleSummary>>)
+    const view = renderPanel(SUMMARY, 'card')
+
+    await waitFor(() => expect(fetchArticleSummary).toHaveBeenCalled())
+    expect(view.container.querySelector('.now-playing')).not.toHaveClass('now-playing--reading')
+    expect(screen.queryByRole('button', { name: 'Read along' })).toBeNull()
+  })
+
+  it('gives the list back on Escape on a wide screen', async () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }))
+    window.localStorage.setItem('narration-read-along', 'on')
+    try {
+      const view = renderPanel(SUMMARY, 'card')
+      const card = view.container.querySelector('.now-playing')!
+      await waitFor(() => expect(card).toHaveClass('now-playing--reading'))
+
+      await userEvent.keyboard('{Escape}')
+
+      expect(card).not.toHaveClass('now-playing--reading')
+      expect(window.localStorage.getItem('narration-read-along')).toBe('off')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('leaves the choice alone on Escape on a phone, where the key closes the sheet', async () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }))
+    window.localStorage.setItem('narration-read-along', 'on')
+    try {
+      const view = renderPanel(SUMMARY, 'card')
+      const card = view.container.querySelector('.now-playing')!
+      await waitFor(() => expect(card).toHaveClass('now-playing--reading'))
+
+      await userEvent.keyboard('{Escape}')
+
+      expect(card).toHaveClass('now-playing--reading')
+      expect(window.localStorage.getItem('narration-read-along')).toBe('on')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('keeps the card and the phone sheet to one choice', async () => {
+    const audio = narrationAudioStub({ track: SUMMARY })
+    render(
+      <MemoryRouter>
+        <NarrationAudioStub value={audio}>
+          <NowPlayingPanel variant="card" />
+          <NowPlayingPanel variant="sheet" />
+        </NarrationAudioStub>
+      </MemoryRouter>,
+    )
+    const [cardToggle, sheetToggle] = await screen.findAllByRole('button', { name: 'Read along' })
+
+    await userEvent.click(cardToggle)
+
+    expect(sheetToggle).toHaveAttribute('aria-pressed', 'true')
   })
 })
 
