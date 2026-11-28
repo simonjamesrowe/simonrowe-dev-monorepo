@@ -17,10 +17,12 @@ public class AdminDashboardController {
 
   static final int MAX_DAYS = 120;
   static final int MAX_WEEKS = 52;
+  static final int MAX_LATENCY_DAYS = 30;
 
   private final UptimeService uptimeService;
   private final DependencyTrackReader dependencyTrackReader;
   private final ContentFlowService contentFlowService;
+  private final LatencyService latencyService;
 
   /**
    * Creates the controller.
@@ -28,14 +30,17 @@ public class AdminDashboardController {
    * @param uptimeService the uptime panel
    * @param dependencyTrackReader the vulnerabilities panel
    * @param contentFlowService the reading panel
+   * @param latencyService the latency panel
    */
   public AdminDashboardController(
       final UptimeService uptimeService,
       final DependencyTrackReader dependencyTrackReader,
-      final ContentFlowService contentFlowService) {
+      final ContentFlowService contentFlowService,
+      final LatencyService latencyService) {
     this.uptimeService = uptimeService;
     this.dependencyTrackReader = dependencyTrackReader;
     this.contentFlowService = contentFlowService;
+    this.latencyService = latencyService;
   }
 
   /**
@@ -60,7 +65,18 @@ public class AdminDashboardController {
   }
 
   /**
-   * Articles arrived and summarised per week.
+   * Timed routes over the window, slowest first.
+   *
+   * @param days how many days back, clamped to 1..30 (the timings live 30 days)
+   * @return the report
+   */
+  @GetMapping("/latency")
+  public LatencyReport latency(@RequestParam(defaultValue = "7") final int days) {
+    return latencyService.report(Math.clamp(days, 1, MAX_LATENCY_DAYS));
+  }
+
+  /**
+   * Articles arrived, summarised and listened to per week.
    *
    * @param weeks how many weeks back, clamped to 1..52
    * @return the report

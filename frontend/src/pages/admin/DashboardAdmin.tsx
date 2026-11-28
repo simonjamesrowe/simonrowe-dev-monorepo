@@ -3,19 +3,23 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '../../auth/useAuth'
 import {
   fetchContentFlow,
+  fetchLatency,
   fetchUptime,
   fetchVulnerabilities,
   type ContentFlowReport,
+  type LatencyReport,
   type UptimeReport,
   type VulnerabilityReport,
 } from '../../services/dashboardApi'
 import { ContentFlowPanel } from './dashboard/ContentFlowPanel'
+import { LatencyPanel } from './dashboard/LatencyPanel'
 import { UptimePanel } from './dashboard/UptimePanel'
 import { VulnerabilityPanel } from './dashboard/VulnerabilityPanel'
-import { percent } from './dashboard/format'
+import { listeningKnown, millis, percent } from './dashboard/format'
 
 const RANGES = [7, 30, 90] as const
 const WEEKS = 12
+const LATENCY_DAYS = 7
 
 type Panel<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: T }
 
@@ -38,8 +42,8 @@ function usePanel<T>(load: () => Promise<T>): Panel<T> {
 }
 
 /**
- * The admin dashboard: uptime, the reading pipeline and vulnerabilities, each from its own
- * endpoint under `/api/admin/dashboard`.
+ * The admin dashboard: uptime, the reading pipeline, vulnerabilities and endpoint latency, each
+ * from its own endpoint under `/api/admin/dashboard`.
  */
 export function DashboardAdmin() {
   const { getAccessToken } = useAuth()
@@ -48,10 +52,12 @@ export function DashboardAdmin() {
   const loadUptime = useCallback(() => fetchUptime(getAccessToken, days), [getAccessToken, days])
   const loadVulnerabilities = useCallback(() => fetchVulnerabilities(getAccessToken), [getAccessToken])
   const loadContent = useCallback(() => fetchContentFlow(getAccessToken, WEEKS), [getAccessToken])
+  const loadLatency = useCallback(() => fetchLatency(getAccessToken, LATENCY_DAYS), [getAccessToken])
 
   const uptime = usePanel(loadUptime)
   const vulnerabilities = usePanel(loadVulnerabilities)
   const content = usePanel(loadContent)
+  const latency = usePanel(loadLatency)
 
   return (
     <div className="admin-dash">
@@ -76,6 +82,7 @@ export function DashboardAdmin() {
         <UptimeTile panel={uptime} name="api" days={days} />
         <ReadingTile panel={content} />
         <VulnerabilityTile panel={vulnerabilities} />
+        <LatencyTile panel={latency} />
       </div>
 
       <div className="admin-dash__grid">
@@ -87,6 +94,9 @@ export function DashboardAdmin() {
         </PanelSlot>
         <PanelSlot panel={vulnerabilities} title="Dependencies and vulnerabilities">
           {data => <VulnerabilityPanel report={data} />}
+        </PanelSlot>
+        <PanelSlot panel={latency} title="Endpoints by p95" wide>
+          {data => <LatencyPanel report={data} />}
         </PanelSlot>
       </div>
     </div>
@@ -135,10 +145,29 @@ function UptimeTile({ panel, name, days }: { panel: Panel<UptimeReport>; name: s
 }
 
 function ReadingTile({ panel }: { panel: Panel<ContentFlowReport> }) {
-  const label = 'Summarised this week'
+  const label = 'Listened this week'
   if (panel.state !== 'ready' || panel.data.weeks.length === 0) return <Tile label={label} value="—" />
   const week = panel.data.weeks[panel.data.weeks.length - 1]
-  return <Tile label={label} value={week.summarised} detail={`of ${week.arrived} new articles`} />
+  const detail = `of ${week.summarised} summarised · ${week.arrived} arrived`
+  if (!listeningKnown(week.weekStart, panel.data.listeningSince)) {
+    return <Tile label={label} value="—" detail={detail} />
+  }
+  return <Tile label={label} value={week.listened} detail={detail} />
+}
+
+function LatencyTile({ panel }: { panel: Panel<LatencyReport> }) {
+  const label = `API p95 · ${LATENCY_DAYS}d`
+  if (panel.state !== 'ready' || panel.data.overall.p95 === null) return <Tile label={label} value="—" />
+  const slower = panel.data.routes.filter(r => !r.modelBacked && r.trend.direction === 'SLOWER').length
+  return (
+    <Tile
+      label={label}
+      value={millis(panel.data.overall.p95)}
+      detail={slower
+        ? `${slower} endpoint${slower === 1 ? '' : 's'} slower today`
+        : 'excluding model-backed routes'}
+    />
+  )
 }
 
 function VulnerabilityTile({ panel }: { panel: Panel<VulnerabilityReport> }) {

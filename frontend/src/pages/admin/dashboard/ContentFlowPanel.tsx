@@ -1,7 +1,7 @@
 import type { ContentFlowReport, ContentFlowWeek } from '../../../services/dashboardApi'
 import { TooltipRow } from './ChartTooltip'
 import { useChartTooltip } from './useChartTooltip'
-import { niceCeiling, shortDate } from './format'
+import { dateTime, listeningKnown, niceCeiling, shortDate } from './format'
 
 const WIDTH = 640
 const HEIGHT = 220
@@ -11,28 +11,39 @@ const BAR_GAP = 2
 const SERIES = [
   { key: 'arrived', label: 'Arrived', className: 'admin-dash__series-1', colour: 'var(--dash-series-1)' },
   { key: 'summarised', label: 'Summarised', className: 'admin-dash__series-2', colour: 'var(--dash-series-2)' },
+  { key: 'listened', label: 'Listened', className: 'admin-dash__series-3', colour: 'var(--dash-series-3)' },
 ] as const
 
-/** Articles arrived and summarised per week, as grouped bars on one axis. */
+/** Articles arrived, summarised and listened to per week, as grouped bars on one axis. */
 export function ContentFlowPanel({ report }: { report: ContentFlowReport }) {
   const { show, showAt, hide, tooltip } = useChartTooltip()
   const weeks = report.weeks
-  const max = Math.max(1, ...weeks.map(w => Math.max(w.arrived, w.summarised)))
+  const max = Math.max(1, ...weeks.map(w => Math.max(w.arrived, w.summarised, w.listened)))
   const yMax = niceCeiling(max)
   const ticks = [0, yMax / 2, yMax]
   const plotWidth = WIDTH - MARGIN.left - MARGIN.right
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom
   const band = plotWidth / Math.max(1, weeks.length)
-  const barWidth = Math.min(16, (band - 10) / 2)
+  const barWidth = Math.min(12, (band - 10) / SERIES.length)
   const y = (value: number) => MARGIN.top + (1 - value / yMax) * plotHeight
   const labelEvery = weeks.length > 8 ? 2 : 1
+
+  const known = (week: ContentFlowWeek) => listeningKnown(week.weekStart, report.listeningSince)
 
   const weekTooltip = (week: ContentFlowWeek) => (
     <>
       <div className="admin-dash__tooltip-title">Week of {shortDate(week.weekStart)}</div>
       {SERIES.map(series => (
-        <TooltipRow key={series.key} label={series.label} value={week[series.key]} swatch={series.colour} />
+        <TooltipRow
+          key={series.key}
+          label={series.label}
+          value={series.key === 'listened' && !known(week) ? 'Not recorded' : week[series.key]}
+          swatch={series.colour}
+        />
       ))}
+      {known(week) && week.postsListened > 0 && (
+        <TooltipRow label="Posts listened" value={week.postsListened} />
+      )}
       <TooltipRow
         label="Summarised of arrived"
         value={week.arrived ? `${Math.round((week.summarised / week.arrived) * 100)}%` : '—'}
@@ -46,18 +57,18 @@ export function ContentFlowPanel({ report }: { report: ContentFlowReport }) {
         <div>
           <h2 id="dash-content">Articles per week</h2>
           <p className="admin-dash__sub">
-            Arrived from every source, and summarised (each article counted once, in the week
-            of its first summary). Listened joins once listening history is kept.
+            Arrived from every source, summarised and listened to. Each article is counted once,
+            in the week of its first summary and its first listen.
           </p>
         </div>
-        <span className="admin-dash__source">aggregated_articles · article_summaries</span>
+        <span className="admin-dash__source">articles · summaries · listening_history</span>
       </header>
 
       <svg
         className="admin-dash__chart"
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
-        aria-label={`Articles arrived and summarised per week, last ${weeks.length} weeks`}
+        aria-label={`Articles arrived, summarised and listened to per week, last ${weeks.length} weeks`}
         onMouseLeave={hide}
       >
         {ticks.map(tick => (
@@ -72,7 +83,9 @@ export function ContentFlowPanel({ report }: { report: ContentFlowReport }) {
             <g key={week.weekStart}>
               {SERIES.map((series, s) => {
                 const value = week[series.key]
-                const x = centre - barWidth - BAR_GAP / 2 + s * (barWidth + BAR_GAP)
+                const x = centre - (SERIES.length * barWidth + (SERIES.length - 1) * BAR_GAP) / 2
+                  + s * (barWidth + BAR_GAP)
+                if (series.key === 'listened' && !known(week)) return null
                 return value > 0 ? (
                   <path key={series.key} className={series.className} d={roundedTop(x, y(value), barWidth, y(0))} />
                 ) : null
@@ -90,7 +103,7 @@ export function ContentFlowPanel({ report }: { report: ContentFlowReport }) {
                 width={band}
                 height={plotHeight}
                 tabIndex={0}
-                aria-label={`Week of ${shortDate(week.weekStart)}: ${week.arrived} arrived, ${week.summarised} summarised`}
+                aria-label={`Week of ${shortDate(week.weekStart)}: ${week.arrived} arrived, ${week.summarised} summarised, ${known(week) ? `${week.listened} listened` : 'listening not recorded'}`}
                 onMouseMove={event => show(event, weekTooltip(week))}
                 onFocus={event => showAt(event.currentTarget, weekTooltip(week))}
                 onBlur={hide}
@@ -108,6 +121,11 @@ export function ContentFlowPanel({ report }: { report: ContentFlowReport }) {
           </li>
         ))}
       </ul>
+      <p className="admin-dash__note">
+        {report.listeningSince
+          ? `Listening history starts ${dateTime(report.listeningSince)}: it is kept from this change on, plus what the playlist still held (30 days at most).`
+          : 'No listens recorded yet. They are kept from this change on.'}
+      </p>
       {tooltip}
     </section>
   )

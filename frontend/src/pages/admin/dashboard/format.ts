@@ -67,3 +67,21 @@ export function niceCeiling(value: number): number {
   }
   return step
 }
+
+/** A duration as `840ms` or `31.5s`. */
+export function millis(value: number | null): string {
+  if (value === null) return '—'
+  if (value < 1000) return `${Math.round(value)}ms`
+  return `${(value / 1000).toFixed(value < 10_000 ? 2 : 1)}s`
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * Whether a week has any listening history. A week that ended before the first recorded listen
+ * is unknown, not zero, so it gets no listened bar rather than an empty one.
+ */
+export function listeningKnown(weekStart: string, listeningSince: string | null): boolean {
+  if (!listeningSince) return false
+  return Date.parse(`${weekStart}T00:00:00Z`) + WEEK_MS > Date.parse(listeningSince)
+}

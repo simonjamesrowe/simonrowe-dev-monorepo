@@ -58,6 +58,9 @@ public class BackupService {
       // The shared playlist: its order, where each item was left, and what has been heard.
       // Nothing re-derives any of it.
       "playlist_items", "playlist_settings",
+      // What was listened to, and when. The playlist forgets a listened item after 30 days, so
+      // once it has, this is the only record of the admin dashboard's weekly "listened" count.
+      "listening_history",
       // Term Time. school_documents retains the original text of restricted items so the
       // classifier can be changed without re-reading the mailbox — and Gmail guarantees no
       // retention window for its incremental cursor, so that re-read may simply not be

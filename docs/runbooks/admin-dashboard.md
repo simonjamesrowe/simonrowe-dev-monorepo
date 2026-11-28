@@ -9,11 +9,11 @@ nothing. Code: `backend/src/main/java/com/simonrowe/dashboard/`,
 | Panel | Endpoint | Source |
 |---|---|---|
 | Public hostnames | `GET /uptime?days=` (1 to 120) | `uptime_hours`, written by the in-stack prober; outage issues from GitHub |
-| Articles per week | `GET /content-flow?weeks=` (1 to 52) | `aggregated_articles.fetchedAt`, `article_summaries.completedAt` |
+| Articles per week | `GET /content-flow?weeks=` (1 to 52) | `aggregated_articles.fetchedAt`, `article_summaries.completedAt`, `listening_history.firstListenedAt` |
 | Dependencies and vulnerabilities | `GET /vulnerabilities` | Dependency-Track 5 API |
+| Endpoints by p95 | `GET /latency?days=` (1 to 30, page asks for 7) | `latency_hours`, written by the in-process request timer |
 
-Still to come: what was listened to (needs a listening log, because the playlist deletes a
-listened item after 30 days), article themes, endpoint latency and Amplitude visitors.
+Still to come: article themes and Amplitude visitors.
 
 ## Uptime: why the backend probes
 
@@ -50,6 +50,54 @@ Arrived counts every aggregated article by `fetchedAt`, hidden ones included. Su
 each **article** once, in the week its **first** `READY` summary finished: raising
 `SUMMARY_FORMAT_VERSION` writes a second summary for the same article, and counting summaries
 would count it twice.
+
+## Listening history
+
+The playlist forgets: a listened item expires 30 days after `listenedAt` (V056's TTL), "Clear
+listened" deletes them all, and a second listen overwrites `listenedAt`. So
+`PlaylistService.markListened` also upserts one `listening_history` row per piece of content
+(`ListeningRecord`, `_id` `<TYPE>:<contentId>`, the playlist's key) with `$min firstListenedAt`,
+`$max lastListenedAt` and `$inc listens`. It is written even when the item is no longer on the
+playlist, because it was still heard.
+
+- **History starts at this change.** `V070CreateListeningHistory` backfilled from the playlist,
+  so at most 30 days back, and from `listenedAt`, which is the latest listen the playlist saw: a
+  backfilled first listen can be late, never early. `$min` means neither the backfill nor a
+  re-run can move a first listen later.
+- **Weeks before the first recorded listen are unknown, not zero.** The report carries
+  `listeningSince`, and the chart draws no listened bar (and the tooltip says "Not recorded")
+  for a week that ended before it.
+- **Each article counts once, in the week of its first listen.** Posts are counted apart
+  (`postsListened`), because a post is not one of the articles the other two bars count.
+- **Backed up and restored** (`ListeningHistoryBackupCoverageTest`), never cleared by Clear
+  content, and its index is re-created after a restore.
+
+## Endpoint latency
+
+`LatencyFilter` times every request, ahead of the security chain so authentication is part of
+the time, and reads the route template Spring MVC matched (`BEST_MATCHING_PATTERN_ATTRIBUTE`).
+`LatencyRecorder` buckets the timings in memory on fixed, roughly logarithmic bounds from 1ms to
+120s (`LatencyStats.BOUNDS_MS`) and adds them to `latency_hours` with `$inc` every five minutes
+and on shutdown. One document per route per UTC hour, 30-day TTL (`V071`), not backed up. The
+report merges the hours' histograms and interpolates p50/p95/p99 inside the bucket each lands in,
+so a percentile is accurate to its bucket, about 25%.
+
+- **Why not Micrometer's `http.server.requests`.** Nothing scrapes it, its counters reset on every
+  deploy, and per-hour percentiles would mean differencing cumulative histograms whose windowing
+  depends on the registry behind it. The filter is a few lines with no such assumption and adds
+  no buckets to `/actuator/prometheus`.
+- **Not counted:** requests no route matched (scanners, 404s: their raw path is unbounded),
+  `/actuator`, `/error` and `/ws` (the chat socket is held open for minutes; chat latency is in
+  Langfuse). An asynchronous request is counted when it completes.
+- **Model-backed routes are listed apart** (`dashboard.latency.model-backed`, `METHOD /template`),
+  so a 30-second summary does not rank as the slowest endpoint on the site and bury a real
+  regression. `AdminDashboardControllerTest` fails if an entry stops matching a real route: add
+  new model-calling endpoints there.
+- **Trend** compares the last 24 hours' p95 with the rest of the window. It needs 20 requests on
+  each side and a move of at least 50ms and 30%, or it reads Steady (or "—" with too few).
+- `DASHBOARD_LATENCY_ENABLED` defaults to `true` everywhere but the test profile.
+  `LatencyEndToEndTest` switches it on in a real context and checks a real request is stored
+  under its template.
 
 ## Vulnerabilities
 

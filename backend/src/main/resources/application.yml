@@ -764,6 +764,28 @@ dashboard:
     repository: simonjamesrowe/simonrowe-dev-monorepo
     label: prod-down
     cache-for: 5m
+  # Every request is timed against its route template and stored as an hourly histogram in
+  # latency_hours (30-day TTL). Cheap and in-process, so on everywhere but the tests.
+  latency:
+    enabled: ${DASHBOARD_LATENCY_ENABLED:true}
+    # Routes that wait on a language model: listed apart on the dashboard, so a 30-second
+    # summary is not read as the site's slowest endpoint. AdminDashboardControllerTest fails if
+    # an entry here stops matching a real route.
+    model-backed:
+      - POST /api/news/{articleId}/summary
+      - POST /api/school/chat
+      - POST /api/admin/school/notes/transcribe
+      - POST /api/admin/school/judge/run
+      - POST /api/admin/aggregation/import
+      - POST /api/admin/digest/trigger
+      - POST /api/meals/kitchen/read
+      - POST /api/meals/recipes/read/link
+      - POST /api/meals/recipes/read/text
+      - POST /api/meals/recipes/read/photo
+      - POST /api/meals/images/generate
+      - POST /api/coparent/families/{familyId}/assistant/batches
+      - POST /api/coparent/families/{familyId}/statements/uploads/{uploadId}/check
+      - POST /api/coparent/families/{familyId}/documents/read
 
 factory-admin:
   factory-base-url: ${PLATFORM_FACTORY_URL:http://software-factory:8090}

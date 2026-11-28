@@ -77,11 +77,47 @@ export interface ContentFlowWeek {
   weekStart: string
   arrived: number
   summarised: number
+  listened: number
+  postsListened: number
 }
 
 export interface ContentFlowReport {
   timeZone: string
   weeks: ContentFlowWeek[]
+  /** The earliest recorded listen; weeks before it have no listening history at all. */
+  listeningSince: string | null
+  generatedAt: string
+}
+
+export type TrendDirection = 'SLOWER' | 'FASTER' | 'STEADY' | 'UNKNOWN'
+
+export interface DayLatency {
+  date: string
+  requests: number
+  p95: number | null
+}
+
+export interface RouteLatency {
+  method: string
+  uri: string
+  modelBacked: boolean
+  requests: number
+  errors: number
+  meanMillis: number
+  p50: number | null
+  p95: number | null
+  p99: number | null
+  daily: DayLatency[]
+  trend: { direction: TrendDirection; changePercent: number | null }
+}
+
+export interface LatencyReport {
+  recording: boolean
+  since: string | null
+  timeZone: string
+  days: string[]
+  overall: { requests: number; errors: number; p95: number | null }
+  routes: RouteLatency[]
   generatedAt: string
 }
 
@@ -103,4 +139,8 @@ export function fetchContentFlow(
   weeks: number,
 ): Promise<ContentFlowReport> {
   return get(getAccessToken, `/content-flow?weeks=${weeks}`)
+}
+
+export function fetchLatency(getAccessToken: GetAccessToken, days: number): Promise<LatencyReport> {
+  return get(getAccessToken, `/latency?days=${days}`)
 }

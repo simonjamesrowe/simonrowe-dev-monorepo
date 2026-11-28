@@ -54,6 +54,7 @@ class PlaylistApiIntegrationTest extends AbstractIntegrationTest {
   void clean() {
     mongoTemplate.remove(new Query(), PlaylistItem.class);
     mongoTemplate.remove(new Query(), PlaylistSettings.class);
+    mongoTemplate.remove(new Query(), ListeningRecord.class);
     mongoTemplate.remove(new Query(), Narration.class);
     articleRepository.deleteAll();
     blogRepository.deleteAll();
@@ -532,6 +533,40 @@ class PlaylistApiIntegrationTest extends AbstractIntegrationTest {
         .andExpect(status().isNoContent());
     // Ranks are epoch millis; keep consecutive additions distinct.
     Thread.sleep(2);
+  }
+
+  // ------------------------------------------------------------------ listening history
+
+  @Test
+  void hearingSomethingRecordsItAndReplayKeepsTheFirstListen() throws Exception {
+    article("a-1", "Spring AI goes GA", true);
+    playlistService.record(PlaylistContentType.ARTICLE_SUMMARY, "a-1", PlaylistSource.FAVOURITED);
+
+    listened("a-1");
+    ListeningRecord first = mongoTemplate.findById("ARTICLE_SUMMARY:a-1", ListeningRecord.class);
+    listened("a-1");
+    ListeningRecord second = mongoTemplate.findById("ARTICLE_SUMMARY:a-1", ListeningRecord.class);
+
+    assertThat(first).isNotNull();
+    assertThat(first.contentType()).isEqualTo(PlaylistContentType.ARTICLE_SUMMARY);
+    assertThat(first.contentId()).isEqualTo("a-1");
+    assertThat(first.listens()).isEqualTo(1);
+    assertThat(second.listens()).isEqualTo(2);
+    assertThat(second.firstListenedAt()).isEqualTo(first.firstListenedAt());
+    assertThat(second.lastListenedAt()).isAfterOrEqualTo(first.lastListenedAt());
+  }
+
+  @Test
+  void historyOutlivesClearingTheListenedItems() throws Exception {
+    article("a-1", "Spring AI goes GA", true);
+    playlistService.record(PlaylistContentType.ARTICLE_SUMMARY, "a-1", PlaylistSource.FAVOURITED);
+    listened("a-1");
+
+    mockMvc.perform(delete("/api/playlist/listened").with(user()))
+        .andExpect(status().isNoContent());
+
+    assertThat(item("ARTICLE_SUMMARY:a-1")).isNull();
+    assertThat(mongoTemplate.findById("ARTICLE_SUMMARY:a-1", ListeningRecord.class)).isNotNull();
   }
 
   private void listened(final String articleId) throws Exception {

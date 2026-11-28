@@ -162,7 +162,8 @@ public class PlaylistService implements PlaylistRecorder {
 
   /**
    * Records that an item was played to the end. It leaves the queue, and the TTL index on
-   * {@code listenedAt} removes it 30 days later.
+   * {@code listenedAt} removes it 30 days later; the listen itself is kept in
+   * {@link ListeningRecord}.
    *
    * @param contentType what kind of content
    * @param contentId its id
@@ -176,6 +177,17 @@ public class PlaylistService implements PlaylistRecorder {
             .set(UPDATED_AT, now)
             .unset(PINNED_AT),
         PlaylistItem.class);
+    // Recorded whether or not the item was still on the playlist: it was heard either way, and
+    // the history is the only record that outlives the playlist's 30-day expiry.
+    mongoTemplate.upsert(
+        Query.query(Criteria.where(ID).is(PlaylistItem.idFor(contentType, contentId))),
+        new Update()
+            .setOnInsert("contentType", contentType)
+            .setOnInsert("contentId", contentId)
+            .min("firstListenedAt", now)
+            .max("lastListenedAt", now)
+            .inc("listens", 1),
+        ListeningRecord.class);
   }
 
   /**
