@@ -164,7 +164,15 @@ public class ArticleThemeSweep {
     return settled;
   }
 
-  /** One row per summarised article, with its latest summary's id, newest first. */
+  /**
+   * One row per summarised article, with its latest summary's id, newest first.
+   *
+   * <p>This reads every READY summary on each run, deliberately. Bounding it by time (only
+   * summaries since the last sweep) would break re-tagging: a change to the theme list must
+   * reconsider every article, not just new ones. Summaries are made on demand, not for every
+   * article, so the set is about a thousand documents and grows by a handful a day; grouping
+   * that every ten minutes costs milliseconds. Revisit if it reaches the hundreds of thousands.
+   */
   private List<Document> candidates() {
     Aggregation latest = newAggregation(
         match(Criteria.where("status").is(SummaryStatus.READY.name()).and("body").ne(null)),
