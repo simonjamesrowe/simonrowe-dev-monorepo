@@ -8,6 +8,7 @@ vi.mock('../../src/services/dashboardApi', () => ({
   fetchVulnerabilities: vi.fn(),
   fetchContentFlow: vi.fn(),
   fetchLatency: vi.fn(),
+  fetchThemes: vi.fn(),
 }))
 
 vi.mock('../../src/auth/useAuth', () => ({
@@ -17,12 +18,14 @@ vi.mock('../../src/auth/useAuth', () => ({
 import {
   fetchContentFlow,
   fetchLatency,
+  fetchThemes,
   fetchUptime,
   fetchVulnerabilities,
   type ContentFlowReport,
   type DayUptime,
   type LatencyReport,
   type RouteLatency,
+  type ThemeReport,
   type UptimeReport,
   type VulnerabilityReport,
 } from '../../src/services/dashboardApi'
@@ -32,6 +35,7 @@ const mockUptime = vi.mocked(fetchUptime)
 const mockVulnerabilities = vi.mocked(fetchVulnerabilities)
 const mockContent = vi.mocked(fetchContentFlow)
 const mockLatency = vi.mocked(fetchLatency)
+const mockThemes = vi.mocked(fetchThemes)
 const getAccessToken = vi.fn().mockResolvedValue('test-token')
 
 const DAYS = ['2026-11-24', '2026-11-25', '2026-11-26']
@@ -158,12 +162,36 @@ function latency(overrides: Partial<LatencyReport> = {}): LatencyReport {
   }
 }
 
+function themes(overrides: Partial<ThemeReport> = {}): ThemeReport {
+  return {
+    tagging: true,
+    days: 30,
+    listened: {
+      total: 20,
+      untagged: 2,
+      themes: [
+        { key: 'agents', label: 'AI agents & coding tools', articles: 11, topSources: ['Claude Blog', 'The Rundown AI'] },
+        { key: 'java', label: 'Java & Spring', articles: 5, topSources: ['Spring Blog'] },
+        { key: 'other', label: 'Other', articles: 2, topSources: [] },
+      ],
+    },
+    summarised: {
+      total: 60,
+      untagged: 0,
+      themes: [{ key: 'models', label: 'Models & releases', articles: 30, topSources: ['OpenAI'] }],
+    },
+    generatedAt: '2026-11-28T12:00:00Z',
+    ...overrides,
+  }
+}
+
 describe('DashboardAdmin', () => {
   beforeEach(() => {
     mockUptime.mockReset().mockResolvedValue(uptime())
     mockVulnerabilities.mockReset().mockResolvedValue(vulnerabilities())
     mockContent.mockReset().mockResolvedValue(content())
     mockLatency.mockReset().mockResolvedValue(latency())
+    mockThemes.mockReset().mockResolvedValue(themes())
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     vi.mocked(useAuth).mockReturnValue({ getAccessToken } as any)
   })
@@ -301,5 +329,38 @@ describe('DashboardAdmin', () => {
     render(<DashboardAdmin />)
 
     expect(await screen.findByText(/Request timing is off on this server/)).toBeInTheDocument()
+  })
+
+  it('ranks the themes of what was listened to, with counts and sources as text', async () => {
+    render(<DashboardAdmin />)
+
+    expect(await screen.findByText('AI agents & coding tools')).toBeInTheDocument()
+    expect(screen.getByText('Claude Blog, The Rundown AI')).toBeInTheDocument()
+    expect(screen.getByText(/2 of 20 articles listened to have no theme yet/)).toBeInTheDocument()
+    expect(mockThemes).toHaveBeenCalledWith(getAccessToken, 30)
+  })
+
+  it('switches to what was summarised', async () => {
+    render(<DashboardAdmin />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Summarised' }))
+
+    expect(screen.getByText('Models & releases')).toBeInTheDocument()
+    expect(screen.queryByText('Java & Spring')).not.toBeInTheDocument()
+    expect(screen.getByText('60 articles summarised, all tagged.')).toBeInTheDocument()
+  })
+
+  it('opens on summarised when nothing was listened to, and says when tagging is off', async () => {
+    mockThemes.mockResolvedValue(themes({
+      tagging: false,
+      listened: { total: 0, untagged: 0, themes: [] },
+      summarised: { total: 4, untagged: 4, themes: [] },
+    }))
+
+    render(<DashboardAdmin />)
+
+    expect(await screen.findByRole('button', { name: 'Summarised' }))
+      .toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/Theme tagging is off on this server/)).toBeInTheDocument()
   })
 })

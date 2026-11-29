@@ -48,6 +48,9 @@ class AdminDashboardControllerTest extends AbstractIntegrationTest {
   @Autowired
   private LatencyProperties latencyProperties;
 
+  @Autowired
+  private ThemeProperties themeProperties;
+
   @BeforeEach
   @AfterEach
   void reset() {
@@ -63,7 +66,7 @@ class AdminDashboardControllerTest extends AbstractIntegrationTest {
   void everyPanelRejectsAnonymousAndNonAdminCallers() throws Exception {
     for (String path : List.of("/api/admin/dashboard/uptime",
         "/api/admin/dashboard/vulnerabilities", "/api/admin/dashboard/content-flow",
-        "/api/admin/dashboard/latency")) {
+        "/api/admin/dashboard/latency", "/api/admin/dashboard/themes")) {
       mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
       mockMvc.perform(get(path).with(jwt().jwt(j -> j.subject("someone")).authorities(VIEWER)))
           .andExpect(status().isForbidden());
@@ -145,6 +148,29 @@ class AdminDashboardControllerTest extends AbstractIntegrationTest {
         .andExpect(jsonPath("$.routes[0].modelBacked").value(false))
         .andExpect(jsonPath("$.overall.requests").value(20));
     mongoTemplate.getCollection(LatencyHour.COLLECTION).drop();
+  }
+
+  @Test
+  void themesSayWhetherThisServerTagsAndClampTheWindow() throws Exception {
+    mockMvc.perform(get("/api/admin/dashboard/themes").param("days", "9999").with(admin()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tagging").value(false))
+        .andExpect(jsonPath("$.days").value(AdminDashboardController.MAX_THEME_DAYS))
+        .andExpect(jsonPath("$.listened.total").isNumber());
+  }
+
+  @Test
+  void shippedThemeListHasOtherAndUniqueLowerCaseKeys() {
+    List<String> keys = themeProperties.themes().stream().map(ThemeProperties.Theme::key).toList();
+
+    assertThat(keys).contains(ThemeProperties.OTHER).doesNotHaveDuplicates();
+    assertThat(keys).allSatisfy(key -> assertThat(key).matches("[a-z]+"));
+    assertThat(themeProperties.themes()).allSatisfy(theme -> {
+      assertThat(theme.label()).isNotBlank();
+      assertThat(theme.description()).isNotBlank();
+    });
+    // Off in tests, so no test can spend on the model.
+    assertThat(themeProperties.enabled()).isFalse();
   }
 
   @Test

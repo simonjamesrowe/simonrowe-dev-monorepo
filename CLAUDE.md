@@ -328,7 +328,12 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
     every five minutes (`$inc`, 30-day TTL, `V071`). Deliberately not Micrometer's
     `http.server.requests`. Model-backed routes are a configured list shown apart, and
     `AdminDashboardControllerTest` fails if an entry stops matching a real route.
-  - Article themes and Amplitude visitors are not built yet.
+  - **Themes**: `ArticleThemeSweep` tags each summarised article with one or two keys from
+    the fixed `dashboard.themes.themes` list (`gpt-6-luna`, structured output, no tools, 20 per
+    ten minutes) into `article_themes`. Each tag records a hash of the list, so editing the list
+    re-tags. Keys not on the list are dropped, and nothing usable becomes `other`.
+    `DASHBOARD_THEMES_ENABLED` is `false` in yml and `true` in prod compose.
+  - Amplitude visitors are not built: they need the project's secret key in `.env`.
   See `docs/runbooks/admin-dashboard.md`.
 - reviewer-lifecycle-from-brunel: **The code reviewer keeps a finding's identity across pushes,
   honours a person's decline, and reads the written standards**, four lessons taken from Brunel
