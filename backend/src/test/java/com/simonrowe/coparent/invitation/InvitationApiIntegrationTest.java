@@ -1,5 +1,6 @@
 package com.simonrowe.coparent.invitation;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -137,6 +138,78 @@ class InvitationApiIntegrationTest extends AbstractIntegrationTest {
     mockMvc.perform(post("/api/coparent/invitations/{id}/resend", invitationId)
             .with(user("alice", "alice@example.com")))
         .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void primaryParentGetsTheCurrentLinkWithoutRotatingIt() throws Exception {
+    final String familyId = createFamily();
+    final String invitationId = createInvitation(familyId, "bob@example.com");
+    final Invitation invitation = invitations.findAll().getFirst();
+
+    mockMvc.perform(get("/api/coparent/invitations/{id}/link", invitationId)
+            .with(user("alice", "alice@example.com")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.url",
+            is("http://localhost:5173/invitations/accept#token=" + invitation.token())))
+        .andExpect(jsonPath("$.email", is("bob@example.com")))
+        .andExpect(jsonPath("$.expiresAt").exists())
+        .andExpect(jsonPath("$.token").doesNotExist());
+
+    // Copying the link must not invalidate the one already emailed.
+    final Invitation after = invitations.findById(invitation.id()).orElseThrow();
+    assertThat(after.token()).isEqualTo(invitation.token());
+    assertThat(after.status()).isEqualTo("pending");
+
+    // The link still only works for the invited address.
+    mockMvc.perform(post("/api/coparent/invitations/accept")
+            .with(user("mallory", "mallory@example.com"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"token\":\"" + invitation.token() + "\"}"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void onlyThePrimaryParentOfTheFamilyCanGetTheLink() throws Exception {
+    final String familyId = createFamily();
+    createInvitation(familyId, "bob@example.com");
+    final Invitation bobsInvitation = invitations.findAll().getFirst();
+    mockMvc.perform(post("/api/coparent/invitations/accept")
+            .with(user("bob", "bob@example.com"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"token\":\"" + bobsInvitation.token() + "\"}"))
+        .andExpect(status().isOk());
+    final String carolsInvitationId = createInvitation(familyId, "carol@example.com");
+
+    mockMvc.perform(get("/api/coparent/invitations/{id}/link", carolsInvitationId)
+            .with(user("bob", "bob@example.com")))
+        .andExpect(status().isForbidden());
+    mockMvc.perform(get("/api/coparent/invitations/{id}/link", carolsInvitationId)
+            .with(user("mallory", "mallory@example.com")))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void expiredAndCanceledInvitationsHaveNoLink() throws Exception {
+    final String familyId = createFamily();
+    final String bobsId = createInvitation(familyId, "bob@example.com");
+    final Invitation bob = invitations.findAll().getFirst();
+    invitations.save(new Invitation(bob.id(), bob.familyId(), bob.email(), bob.role(),
+        bob.status(), bob.token(), bob.sentAt(), Instant.now().minusSeconds(1), null, null,
+        null, null, bob.createdAt(), Instant.now()));
+
+    mockMvc.perform(get("/api/coparent/invitations/{id}/link", bobsId)
+            .with(user("alice", "alice@example.com")))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.url").doesNotExist());
+
+    final String carolsId = createInvitation(familyId, "carol@example.com");
+    mockMvc.perform(post("/api/coparent/invitations/{id}/cancel", carolsId)
+            .with(user("alice", "alice@example.com")))
+        .andExpect(status().isOk());
+    mockMvc.perform(get("/api/coparent/invitations/{id}/link", carolsId)
+            .with(user("alice", "alice@example.com")))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.url").doesNotExist());
   }
 
   private String createFamily() throws Exception {

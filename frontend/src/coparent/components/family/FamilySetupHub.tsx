@@ -1,15 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type {
   Family,
   Parent,
   Child,
   Invitation,
+  InvitationLink,
   InvitationStatus,
   ParentRole,
 } from '../../lib/api/client';
 import { formatDate } from '../../lib/formatters/date';
 import { CloseButton } from '../ui/CloseButton';
+
+import { useCopyInviteLink } from './copyInviteLink';
+import { InviteLinkFeedback } from './InviteLinkFeedback';
 
 /** The school's year groups, as Term Time names them. */
 const YEAR_GROUPS = ['Reception', 'Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5', 'Year 6'];
@@ -42,7 +46,59 @@ interface FamilySetupHubProps {
   onInviteCoParent?: (familyId: string, email: string, role: ParentRole, name?: string) => void;
   onResendInvite?: (invitationId: string) => void;
   onCancelInvite?: (invitationId: string) => void;
+  /** Fetches a pending invitation's link to pass on by hand. Without it, no Copy button. */
+  onGetInviteLink?: (invitationId: string) => Promise<InvitationLink>;
   onAssignRole?: (parentId: string, role: ParentRole) => void;
+}
+
+/** Resend, copy link and cancel for one pending invitation, with the copy's outcome below. */
+function PendingInviteActions({
+  invitationId,
+  onResend,
+  onCancel,
+  onGetLink,
+}: {
+  invitationId: string;
+  onResend?: (invitationId: string) => void;
+  onCancel?: (invitationId: string) => void;
+  onGetLink?: (invitationId: string) => Promise<InvitationLink>;
+}) {
+  const getLink = useCallback(
+    () => (onGetLink ? onGetLink(invitationId) : Promise.reject(new Error('No link available'))),
+    [onGetLink, invitationId],
+  );
+  const { copy, pending, state, dismiss } = useCopyInviteLink(getLink);
+  return (
+    <div className="border-t border-slate-200/60 pt-2 dark:border-slate-700/60">
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => onResend?.(invitationId)}
+          className="cp-button cp-button--secondary cp-button--sm flex-1"
+        >
+          Resend invitation
+        </button>
+        {onGetLink && (
+          <button
+            type="button"
+            onClick={() => void copy()}
+            disabled={pending}
+            className="cp-button cp-button--secondary cp-button--sm flex-1"
+          >
+            {pending ? 'Copying…' : 'Copy invite link'}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => onCancel?.(invitationId)}
+          className="cp-button cp-button--danger cp-button--sm flex-1"
+        >
+          Cancel invitation
+        </button>
+      </div>
+      <InviteLinkFeedback state={state} onDismiss={dismiss} />
+    </div>
+  );
 }
 
 function getInvitationStatusBadge(status: InvitationStatus) {
@@ -112,6 +168,7 @@ export function FamilySetupHub({
   onInviteCoParent,
   onResendInvite,
   onCancelInvite,
+  onGetInviteLink,
   onAssignRole,
 }: FamilySetupHubProps) {
   const activeFamily = families.find((f) => f.id === activeFamilyId);
@@ -1036,22 +1093,12 @@ export function FamilySetupHub({
                           </div>
                         </div>
                         {invite.status === 'pending' && (
-                          <div className="flex gap-2 border-t border-slate-200/60 pt-2 dark:border-slate-700/60">
-                            <button
-                              type="button"
-                              onClick={() => onResendInvite?.(invite.id)}
-                              className="cp-button cp-button--secondary cp-button--sm flex-1"
-                            >
-                              Resend invitation
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onCancelInvite?.(invite.id)}
-                              className="cp-button cp-button--danger cp-button--sm flex-1"
-                            >
-                              Cancel invitation
-                            </button>
-                          </div>
+                          <PendingInviteActions
+                            invitationId={invite.id}
+                            onResend={onResendInvite}
+                            onCancel={onCancelInvite}
+                            onGetLink={onGetInviteLink}
+                          />
                         )}
                         {invite.status === 'accepted' && invite.acceptedAt && (
                           <p className="border-t border-slate-200/60 pt-2 text-xs text-emerald-600 dark:border-slate-700/60 dark:text-emerald-400">

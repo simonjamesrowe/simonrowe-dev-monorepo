@@ -48,6 +48,12 @@ public class InvitationController {
     return InvitationResponse.from(service.resend(CoparentIds.parse(invitationId)));
   }
 
+  /** Primary parent only; the one response that carries the token, so it is never listed. */
+  @GetMapping("/invitations/{invitationId}/link")
+  InvitationService.InvitationLink link(@PathVariable final String invitationId) {
+    return service.link(CoparentIds.parse(invitationId));
+  }
+
   @PostMapping("/invitations/{invitationId}/cancel")
   InvitationResponse cancel(@PathVariable final String invitationId) {
     return InvitationResponse.from(service.cancel(CoparentIds.parse(invitationId)));

@@ -40,6 +40,7 @@ vi.mock('../hooks/api', () => ({
   useUpdateSettlement: vi.fn(),
   useMarkPaidBack: vi.fn(),
   fetchReceiptBlob: vi.fn(),
+  fetchInvitationLink: vi.fn(),
   useStatementOverview: vi.fn(),
 }));
 
@@ -279,6 +280,40 @@ describe('ExpensesPage', () => {
     await user.type(screen.getByLabelText('Amount in pounds'), '20');
     await user.click(screen.getByRole('button', { name: 'Rhian' }));
     expect(screen.getByTestId('expense-summary')).toHaveTextContent('Rhian paid £20.00');
+  });
+
+  it('copies an invite link that names the email address it is for', async () => {
+    const rhian = {
+      id: 'rhian',
+      familyId: 'fam-1',
+      fullName: 'Rhian',
+      email: 'rhian@example.com',
+      role: 'co-parent' as const,
+      status: 'invited',
+    };
+    setUp({
+      parents: [{ ...alex, role: 'primary' as const }, rhian],
+      expenses: [],
+      invitations: [{ id: 'inv-1', familyId: 'fam-1', email: 'rhian@example.com', role: 'co-parent', status: 'pending' }],
+    });
+    vi.mocked(apiHooks.fetchInvitationLink).mockResolvedValue({
+      url: 'https://coparents.simonrowe.dev/invitations/accept#token=abc',
+      email: 'rhian@example.com',
+      expiresAt: '2026-12-07T00:00:00Z',
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    const banner = screen.getByRole('region', { name: 'Co-parent not joined yet' });
+    await user.click(within(banner).getByRole('button', { name: /Copy invite link/ }));
+
+    expect(apiHooks.fetchInvitationLink).toHaveBeenCalledWith('inv-1');
+    const copied = await navigator.clipboard.readText();
+    expect(copied).toContain('#token=abc');
+    expect(copied).toContain('with rhian@example.com');
+    expect(await within(banner).findByRole('status')).toHaveTextContent(
+      'Invite link copied. It only works for rhian@example.com',
+    );
   });
 
   it('only offers resend and rename to the primary parent', () => {

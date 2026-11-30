@@ -141,6 +141,31 @@ public class InvitationService {
     return saved;
   }
 
+  /**
+   * The current accept link for a pending invitation, for the primary parent to pass on by
+   * hand (a message app, say) when the email has not arrived. The token is not rotated, so the
+   * emailed link keeps working too; a resend rotates it and this link stops working.
+   *
+   * <p>Handing the token to the primary parent opens nothing new: they invited this address,
+   * and {@link #accept} still refuses anyone signed in with a different email.
+   */
+  public InvitationLink link(final ObjectId invitationId) {
+    final Invitation current = requireInvitation(invitationId);
+    access.requirePrimary(current.familyId());
+    final Invitation invitation = expireIfRequired(current);
+    if ("expired".equals(invitation.status())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "This invitation has expired. Resend it to get a new link");
+    }
+    if (!PENDING.equals(invitation.status())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "Only a pending invitation has a link to share");
+    }
+    audits.record(invitation.familyId(), "invitation", invitation.id(), "copy-link", Map.of());
+    return new InvitationLink(mailer.acceptUrl(invitation.token()), invitation.email(),
+        invitation.expiresAt());
+  }
+
   /** Cancels a pending invitation. */
   public Invitation cancel(final ObjectId invitationId) {
     final Invitation current = requireInvitation(invitationId);
@@ -319,6 +344,10 @@ public class InvitationService {
     if (!List.of("primary", "co-parent").contains(role)) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid parent role");
     }
+  }
+
+  /** A shareable accept link, the only email address it works for, and when it expires. */
+  public record InvitationLink(String url, String email, Instant expiresAt) {
   }
 
   /** Accepted invitation and the family now linked to the caller. */

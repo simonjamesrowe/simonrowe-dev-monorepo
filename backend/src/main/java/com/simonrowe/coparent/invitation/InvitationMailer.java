@@ -20,6 +20,14 @@ public class InvitationMailer {
     this.properties = properties;
   }
 
+  /**
+   * The address that accepts an invitation. The token rides in the fragment, which browsers do
+   * not send to any server, so it stays out of access logs and referrers.
+   */
+  public String acceptUrl(final String token) {
+    return properties.appUrl() + "/invitations/accept#token=" + token;
+  }
+
   /** Attempts delivery when explicitly enabled; the caller retains the stored invitation. */
   public boolean send(
       final String recipient,
@@ -30,7 +38,7 @@ public class InvitationMailer {
     if (!properties.emailEnabled()) {
       return true;
     }
-    final String url = properties.appUrl() + "/invitations/accept#token=" + token;
+    final String url = acceptUrl(token);
     final SimpleMailMessage message = new SimpleMailMessage();
     message.setFrom(properties.emailFrom());
     message.setTo(recipient);

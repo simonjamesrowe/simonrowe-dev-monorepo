@@ -13,6 +13,7 @@ import {
   useCreateInvitation,
   useResendInvitation,
   useCancelInvitation,
+  fetchInvitationLink,
   useUpdateParentRole,
   useCurrentParentId,
   useSaveSchoolCalendar,
@@ -107,6 +108,10 @@ const FamilySetupPage = () => {
     await updateParentRole.mutateAsync({ id: parentId, familyId: activeFamilyId, role });
   };
 
+  const isPrimary = parents.some(
+    (candidate) => candidate.id === currentParentId && candidate.role === 'primary',
+  );
+
   if (familiesLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
@@ -132,6 +137,8 @@ const FamilySetupPage = () => {
       onInviteCoParent={handleInvite}
       onResendInvite={handleResend}
       onCancelInvite={handleCancel}
+      // Only the primary parent may read a link; a co-parent would just be refused.
+      onGetInviteLink={isPrimary ? fetchInvitationLink : undefined}
       onAssignRole={handleAssignRole}
     />
   );
