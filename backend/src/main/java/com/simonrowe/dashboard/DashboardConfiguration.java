@@ -11,7 +11,8 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 
 /** Binds the dashboard's settings, and times requests when latency is switched on. */
 @Configuration
-@EnableConfigurationProperties({DashboardProperties.class, LatencyProperties.class})
+@EnableConfigurationProperties({DashboardProperties.class, LatencyProperties.class,
+    ThemeProperties.class})
 public class DashboardConfiguration {
 
   /**

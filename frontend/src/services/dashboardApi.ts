@@ -144,3 +144,28 @@ export function fetchContentFlow(
 export function fetchLatency(getAccessToken: GetAccessToken, days: number): Promise<LatencyReport> {
   return get(getAccessToken, `/latency?days=${days}`)
 }
+
+export interface ThemeCount {
+  key: string
+  label: string
+  articles: number
+  topSources: string[]
+}
+
+export interface ThemeBreakdown {
+  total: number
+  untagged: number
+  themes: ThemeCount[]
+}
+
+export interface ThemeReport {
+  tagging: boolean
+  days: number
+  listened: ThemeBreakdown
+  summarised: ThemeBreakdown
+  generatedAt: string
+}
+
+export function fetchThemes(getAccessToken: GetAccessToken, days: number): Promise<ThemeReport> {
+  return get(getAccessToken, `/themes?days=${days}`)
+}

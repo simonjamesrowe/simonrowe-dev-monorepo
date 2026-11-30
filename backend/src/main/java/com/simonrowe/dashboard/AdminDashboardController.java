@@ -18,11 +18,13 @@ public class AdminDashboardController {
   static final int MAX_DAYS = 120;
   static final int MAX_WEEKS = 52;
   static final int MAX_LATENCY_DAYS = 30;
+  static final int MAX_THEME_DAYS = 365;
 
   private final UptimeService uptimeService;
   private final DependencyTrackReader dependencyTrackReader;
   private final ContentFlowService contentFlowService;
   private final LatencyService latencyService;
+  private final ThemeReportService themeReportService;
 
   /**
    * Creates the controller.
@@ -31,16 +33,30 @@ public class AdminDashboardController {
    * @param dependencyTrackReader the vulnerabilities panel
    * @param contentFlowService the reading panel
    * @param latencyService the latency panel
+   * @param themeReportService the themes panel
    */
   public AdminDashboardController(
       final UptimeService uptimeService,
       final DependencyTrackReader dependencyTrackReader,
       final ContentFlowService contentFlowService,
-      final LatencyService latencyService) {
+      final LatencyService latencyService,
+      final ThemeReportService themeReportService) {
     this.uptimeService = uptimeService;
     this.dependencyTrackReader = dependencyTrackReader;
     this.contentFlowService = contentFlowService;
     this.latencyService = latencyService;
+    this.themeReportService = themeReportService;
+  }
+
+  /**
+   * What the articles listened to and summarised were about.
+   *
+   * @param days how far back, clamped to 1..365
+   * @return the report
+   */
+  @GetMapping("/themes")
+  public ThemeReport themes(@RequestParam(defaultValue = "30") final int days) {
+    return themeReportService.report(Math.clamp(days, 1, MAX_THEME_DAYS));
   }
 
   /**

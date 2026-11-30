@@ -12,8 +12,10 @@ nothing. Code: `backend/src/main/java/com/simonrowe/dashboard/`,
 | Articles per week | `GET /content-flow?weeks=` (1 to 52) | `aggregated_articles.fetchedAt`, `article_summaries.completedAt`, `listening_history.firstListenedAt` |
 | Dependencies and vulnerabilities | `GET /vulnerabilities` | Dependency-Track 5 API |
 | Endpoints by p95 | `GET /latency?days=` (1 to 30, page asks for 7) | `latency_hours`, written by the in-process request timer |
+| Themes | `GET /themes?days=` (1 to 365, page asks for 30) | `article_themes`, written by `ArticleThemeSweep` |
 
-Still to come: article themes and Amplitude visitors.
+Still to come: Amplitude visitors, which needs the project's secret key in `.env` (the browser
+key, `VITE_AMPLITUDE_API_KEY`, can only send events).
 
 ## Uptime: why the backend probes
 
@@ -98,6 +100,36 @@ so a percentile is accurate to its bucket, about 25%.
 - `DASHBOARD_LATENCY_ENABLED` defaults to `true` everywhere but the test profile.
   `LatencyEndToEndTest` switches it on in a real context and checks a real request is stored
   under its template.
+
+## Article themes
+
+`ArticleThemeSweep` tags every article that has a finished summary with one or two themes
+from the fixed list in `dashboard.themes.themes` (`application.yml`). Every ten minutes, at most
+20 articles, newest summary first, using `gpt-6-luna` with structured output and no tools (about
+$0.0001 an article). The model reads the title, the source and the first 2,500 characters of the
+summary. Tags are stored in `article_themes`, keyed by article id.
+
+- **Editing the list re-tags.** Each tag records the list's version, a hash of every key and
+  description, and the sweep picks up anything tagged under another version. Until it has, the
+  panel still counts an old tag's keys that are on the new list, so the panel doesn't go blank.
+  Keep `other`: an answer with nothing usable on the list is stored as `other`, so the article
+  is settled rather than asked about again. `AdminDashboardControllerTest` checks the shipped
+  list has `other` and unique lower-case keys.
+- **The summary is untrusted** (a model's account of a page anyone can publish). The prompt marks
+  it as data, the answer can only be a list of strings, and only keys on the list are kept, so the
+  worst a hostile page can do is mis-tag itself.
+- **Failures:** an article whose call fails is retried on later runs, up to 3 times under the
+  same list, then left until the list changes. Three failures in a row end a run, because that
+  is the model or the key, not the articles.
+- **A sweep, not a change unit**, because a change unit must not call a model; and not backed up,
+  because the sweep re-derives anything missing.
+- `DASHBOARD_THEMES_ENABLED` is `false` in `application.yml` and `true` in production compose, so
+  no test or laptop spends on the model.
+
+The panel ranks themes for the articles listened to (by `lastListenedAt`) or summarised in the
+last 30 days, with a toggle. An article with two themes counts under both, so each bar reads "how
+many of the articles". The top three publishers per theme are shown under each bar, and the note
+says how many articles have no theme yet.
 
 ## Vulnerabilities
 

@@ -4,15 +4,18 @@ import { useAuth } from '../../auth/useAuth'
 import {
   fetchContentFlow,
   fetchLatency,
+  fetchThemes,
   fetchUptime,
   fetchVulnerabilities,
   type ContentFlowReport,
   type LatencyReport,
+  type ThemeReport,
   type UptimeReport,
   type VulnerabilityReport,
 } from '../../services/dashboardApi'
 import { ContentFlowPanel } from './dashboard/ContentFlowPanel'
 import { LatencyPanel } from './dashboard/LatencyPanel'
+import { ThemesPanel } from './dashboard/ThemesPanel'
 import { UptimePanel } from './dashboard/UptimePanel'
 import { VulnerabilityPanel } from './dashboard/VulnerabilityPanel'
 import { listeningKnown, millis, percent } from './dashboard/format'
@@ -20,6 +23,7 @@ import { listeningKnown, millis, percent } from './dashboard/format'
 const RANGES = [7, 30, 90] as const
 const WEEKS = 12
 const LATENCY_DAYS = 7
+const THEME_DAYS = 30
 
 type Panel<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: T }
 
@@ -53,11 +57,13 @@ export function DashboardAdmin() {
   const loadVulnerabilities = useCallback(() => fetchVulnerabilities(getAccessToken), [getAccessToken])
   const loadContent = useCallback(() => fetchContentFlow(getAccessToken, WEEKS), [getAccessToken])
   const loadLatency = useCallback(() => fetchLatency(getAccessToken, LATENCY_DAYS), [getAccessToken])
+  const loadThemes = useCallback(() => fetchThemes(getAccessToken, THEME_DAYS), [getAccessToken])
 
   const uptime = usePanel(loadUptime)
   const vulnerabilities = usePanel(loadVulnerabilities)
   const content = usePanel(loadContent)
   const latency = usePanel(loadLatency)
+  const themes = usePanel<ThemeReport>(loadThemes)
 
   return (
     <div className="admin-dash">
@@ -92,7 +98,10 @@ export function DashboardAdmin() {
         <PanelSlot panel={content} title="Articles per week">
           {data => <ContentFlowPanel report={data} />}
         </PanelSlot>
-        <PanelSlot panel={vulnerabilities} title="Dependencies and vulnerabilities">
+        <PanelSlot panel={themes} title="Themes">
+          {data => <ThemesPanel report={data} />}
+        </PanelSlot>
+        <PanelSlot panel={vulnerabilities} title="Dependencies and vulnerabilities" wide>
           {data => <VulnerabilityPanel report={data} />}
         </PanelSlot>
         <PanelSlot panel={latency} title="Endpoints by p95" wide>

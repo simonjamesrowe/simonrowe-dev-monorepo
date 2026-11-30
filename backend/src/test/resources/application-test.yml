@@ -94,6 +94,9 @@ dashboard:
   # latency tests build the recorder and filter themselves.
   latency:
     enabled: false
+  # Never call a model from a test: the sweep tests drive a fake classifier directly.
+  themes:
+    enabled: false
   dependency-track:
     api-key: ""
   # Connection refused at once, so a test that forgets to stub OutageIssues fails fast rather

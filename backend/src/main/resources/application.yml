@@ -786,6 +786,62 @@ dashboard:
       - POST /api/coparent/families/{familyId}/assistant/batches
       - POST /api/coparent/families/{familyId}/statements/uploads/{uploadId}/check
       - POST /api/coparent/families/{familyId}/documents/read
+  # Article themes: a cheap model tags each summarised article with one or two themes from
+  # this fixed list, ten minutes at a time (ArticleThemeSweep). The list was derived from the
+  # 127 articles hearted between September and November 2026 and checked by tagging all of
+  # them: every theme was used and 6 of 127 fell to other. Off here so no test or laptop
+  # spends on the model; production compose switches it on. Editing the list (keys or
+  # descriptions) re-tags everything over the following runs: each tag records the list version.
+  themes:
+    enabled: ${DASHBOARD_THEMES_ENABLED:false}
+    model: ${DASHBOARD_THEMES_MODEL:gpt-6-luna}
+    batch-size: 20
+    max-attempts: 3
+    themes:
+      - key: factories
+        label: "Software factories & delivery"
+        description: >-
+          how software gets built and shipped with AI: agents turning issues into merged pull requests, AI code review, CI, releasing, and AI-native engineering processes
+      - key: agents
+        label: "Building agents"
+        description: >-
+          the engineering of AI agents themselves: agent loops, subagents, tools and MCP, agent runtimes, evals and agent observability
+      - key: workflow
+        label: "Coding with AI"
+        description: >-
+          day-to-day work with coding assistants such as Claude Code: skills, CLAUDE.md and AGENTS.md, prompts, context and personal workflows
+      - key: product
+        label: "Product management"
+        description: >-
+          product management, prioritisation, measuring outcomes and deciding what to build when code is cheap
+      - key: teams
+        label: "Teams, careers & leadership"
+        description: >-
+          how AI changes teams, hiring, junior engineers, management, organisation design and the engineering profession
+      - key: models
+        label: "Models & releases"
+        description: >-
+          new language models, model quality, speed, pricing and benchmarks
+      - key: launches
+        label: "AI products & launches"
+        description: >-
+          new AI assistants, apps, integrations, plugins and marketplaces for end users and teams
+      - key: cost
+        label: "AI cost & ROI"
+        description: >-
+          AI spend, token costs, measuring AI adoption and its return on investment
+      - key: java
+        label: "Java & Spring"
+        description: >-
+          Java, the JVM, Spring Boot, Spring AI, Quarkus and JVM AI libraries
+      - key: security
+        label: "Security & reliability"
+        description: >-
+          security, vulnerabilities, permissions, AI safety, outages and operational risk
+      - key: other
+        label: "Other"
+        description: >-
+          anything that fits none of the themes above
 
 factory-admin:
   factory-base-url: ${PLATFORM_FACTORY_URL:http://software-factory:8090}
