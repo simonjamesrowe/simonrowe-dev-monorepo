@@ -3,9 +3,12 @@ package com.simonrowe.coparent.assistant;
 import com.simonrowe.coparent.assistant.AssistantInferenceService.ProposedCall;
 import com.simonrowe.coparent.calendar.Recurrence;
 import com.simonrowe.coparent.config.CoparentProperties;
+import com.simonrowe.coparent.contact.FamilyContactService;
 import com.simonrowe.coparent.expense.ExpenseService;
 import com.simonrowe.coparent.document.DocumentService;
 import com.simonrowe.coparent.model.CalendarEvent;
+import com.simonrowe.coparent.model.ContactKind;
+import com.simonrowe.coparent.model.FamilyContact;
 import com.simonrowe.coparent.model.DocumentSection;
 import com.simonrowe.coparent.model.DueKind;
 import com.simonrowe.coparent.model.FamilyDocument;
@@ -19,6 +22,7 @@ import com.simonrowe.coparent.persistence.ConversationRepository;
 import com.simonrowe.coparent.persistence.EventCategoryRepository;
 import com.simonrowe.coparent.persistence.EventRepository;
 import com.simonrowe.coparent.persistence.ExpenseRepository;
+import com.simonrowe.coparent.persistence.FamilyContactRepository;
 import com.simonrowe.coparent.persistence.FamilyDocumentRepository;
 import com.simonrowe.coparent.persistence.ParentRepository;
 import com.simonrowe.coparent.persistence.ScheduleChangeRepository;
@@ -77,6 +81,8 @@ public class AssistantProposalService {
   private final ExpenseRepository expenses;
   private final FamilyDocumentRepository documents;
   private final AssistantDocumentLookup documentLookup;
+  private final FamilyContactRepository contacts;
+  private final AssistantContactLookup contactLookup;
   private final MongoTemplate mongoTemplate;
   private final Clock clock;
 
@@ -98,10 +104,12 @@ public class AssistantProposalService {
       final ExpenseRepository expenses,
       final FamilyDocumentRepository documents,
       final AssistantDocumentLookup documentLookup,
+      final FamilyContactRepository contacts,
+      final AssistantContactLookup contactLookup,
       @Qualifier("coparentMongoTemplate") final MongoTemplate mongoTemplate) {
     this(properties, access, inputValidator, contextFactory, inference, batches, events,
         categories, changes, conversations, parents, children, expenses, documents,
-        documentLookup, mongoTemplate, Clock.systemUTC());
+        documentLookup, contacts, contactLookup, mongoTemplate, Clock.systemUTC());
   }
 
   AssistantProposalService(
@@ -120,6 +128,8 @@ public class AssistantProposalService {
       final ExpenseRepository expenses,
       final FamilyDocumentRepository documents,
       final AssistantDocumentLookup documentLookup,
+      final FamilyContactRepository contacts,
+      final AssistantContactLookup contactLookup,
       final MongoTemplate mongoTemplate,
       final Clock clock) {
     this.properties = properties;
@@ -137,6 +147,8 @@ public class AssistantProposalService {
     this.expenses = expenses;
     this.documents = documents;
     this.documentLookup = documentLookup;
+    this.contacts = contacts;
+    this.contactLookup = contactLookup;
     this.mongoTemplate = mongoTemplate;
     this.clock = clock;
   }
@@ -153,7 +165,9 @@ public class AssistantProposalService {
     final AssistantInputValidator.ValidatedInput input = inputValidator.validate(text, image);
     final AssistantContextFactory.Context context = contextFactory.build(familyId);
     final List<ProposedCall> calls = inference.propose(context, input,
-        arguments -> documentLookup.find(familyId, arguments));
+        new AssistantInferenceService.Lookups(
+            arguments -> documentLookup.find(familyId, arguments),
+            arguments -> contactLookup.find(familyId, arguments)));
     final List<AssistantProposalBatch.Action> actions = calls.stream()
         .filter(call -> !"no_action".equals(call.name()))
         .map(call -> normalize(familyId, actor, call)).toList();
@@ -426,6 +440,11 @@ public class AssistantProposalService {
         target = documentTarget(familyId, payload, errors);
         validateDocumentDates(payload, errors);
       }
+      case CREATE_CONTACT -> validateContact(familyId, payload, false, errors);
+      case UPDATE_CONTACT -> {
+        target = contactTarget(familyId, payload, errors);
+        validateContact(familyId, payload, true, errors);
+      }
     }
     final AssistantProposalBatch.ActionStatus status = errors.isEmpty()
         ? AssistantProposalBatch.ActionStatus.PENDING
@@ -546,6 +565,103 @@ public class AssistantProposalService {
       errors.add(new AssistantProposalBatch.FieldError("dueOn",
           "Give the expiry or review date, or clear what kind it is"));
     }
+  }
+
+  /**
+   * Checks a proposed contact the way the Contacts form would. A phone, email or website the
+   * form would refuse is a field error rather than a guess, and a website is stored in the form's
+   * shape ({@code club.example} becomes {@code https://club.example}). On an update every field
+   * is optional, but at least one must say what changes.
+   */
+  private void validateContact(
+      final ObjectId familyId,
+      final Map<String, Object> payload,
+      final boolean update,
+      final List<AssistantProposalBatch.FieldError> errors) {
+    if (!update) {
+      requireText(payload, "name", errors);
+    }
+    maxLength(payload, "name", FamilyContactService.MAX_NAME, errors);
+    maxLength(payload, "organisation", FamilyContactService.MAX_ORGANISATION, errors);
+    maxLength(payload, "role", FamilyContactService.MAX_ROLE, errors);
+    maxLength(payload, "address", FamilyContactService.MAX_ADDRESS, errors);
+    maxLength(payload, "note", FamilyContactService.MAX_NOTE, errors);
+    final String kindText = text(payload.get("kind"));
+    final ContactKind kind = enumValue(ContactKind.class, kindText);
+    if (kind != null) {
+      payload.put("kind", kind.name());
+    } else if (!update || kindText != null) {
+      errors.add(new AssistantProposalBatch.FieldError("kind", "Choose what kind of contact"));
+    }
+    if (payload.get("childIds") == null) {
+      payload.put("childIds", List.of());
+    }
+    optionalFamilyIds(payload, "childIds", children.findByFamilyIdAndDeletedAtIsNull(familyId)
+        .stream().map(child -> child.id()).collect(java.util.stream.Collectors.toSet()), errors);
+    contactDetail(payload, "phone", FamilyContactService::phone, errors);
+    contactDetail(payload, "email", FamilyContactService::email, errors);
+    contactDetail(payload, "website", FamilyContactService::website, errors);
+    final boolean reachable = java.util.stream.Stream.of("phone", "email", "address", "website")
+        .anyMatch(field -> text(payload.get(field)) != null);
+    if (!update && !reachable) {
+      errors.add(new AssistantProposalBatch.FieldError("phone",
+          "Add a phone number, email, address or website"));
+    }
+    if (update && !reachable && stringList(payload.get("childIds")).isEmpty()
+        && java.util.stream.Stream.of("kind", "name", "organisation", "role", "note")
+            .allMatch(field -> text(payload.get(field)) == null)) {
+      errors.add(new AssistantProposalBatch.FieldError("name",
+          "Say what to change about this contact"));
+    }
+  }
+
+  /** Runs the Contacts form's own check on one detail, keeping its cleaned value. */
+  private static void contactDetail(
+      final Map<String, Object> payload,
+      final String field,
+      final java.util.function.UnaryOperator<String> check,
+      final List<AssistantProposalBatch.FieldError> errors) {
+    final String value = text(payload.get(field));
+    if (value == null) {
+      return;
+    }
+    try {
+      payload.put(field, check.apply(value));
+    } catch (ResponseStatusException refused) {
+      errors.add(new AssistantProposalBatch.FieldError(field, refused.getReason()));
+    }
+  }
+
+  private static void maxLength(
+      final Map<String, Object> payload,
+      final String field,
+      final int max,
+      final List<AssistantProposalBatch.FieldError> errors) {
+    final String value = text(payload.get(field));
+    if (value != null && value.length() > max) {
+      errors.add(new AssistantProposalBatch.FieldError(field,
+          "Use up to %d characters".formatted(max)));
+    }
+  }
+
+  private AssistantProposalBatch.TargetSnapshot contactTarget(
+      final ObjectId familyId,
+      final Map<String, Object> payload,
+      final List<AssistantProposalBatch.FieldError> errors) {
+    final ObjectId id = exactTarget(payload, "contactId", errors);
+    if (id == null) {
+      return hintTarget("contact", payload);
+    }
+    final FamilyContact contact = contacts.findByIdAndFamilyId(id, familyId)
+        .filter(found -> found.archivedAt() == null).orElse(null);
+    if (contact == null) {
+      payload.put("contactId", null);
+      errors.add(new AssistantProposalBatch.FieldError("contactId",
+          "Select a contact from this family"));
+      return hintTarget("contact", payload);
+    }
+    return new AssistantProposalBatch.TargetSnapshot(
+        "contact", id, contact.updatedAt(), null);
   }
 
   private AssistantProposalBatch.TargetSnapshot documentTarget(
@@ -1036,6 +1152,12 @@ public class AssistantProposalService {
         Set.of("childIds", "section", "title", "datedOn", "dueOn", "dueKind", "note"));
     result.put(AssistantProposalBatch.ActionType.ADD_DOCUMENT_VERSION,
         Set.of("documentId", "targetHint", "datedOn", "dueOn", "dueKind"));
+    final Set<String> contact = Set.copyOf(AssistantInferenceService.CONTACT_FIELDS);
+    result.put(AssistantProposalBatch.ActionType.CREATE_CONTACT, contact);
+    final Set<String> updateContact = new java.util.HashSet<>(contact);
+    updateContact.add("contactId");
+    updateContact.add("targetHint");
+    result.put(AssistantProposalBatch.ActionType.UPDATE_CONTACT, Set.copyOf(updateContact));
     return Map.copyOf(result);
   }
 

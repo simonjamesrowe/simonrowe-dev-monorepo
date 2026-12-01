@@ -14,7 +14,9 @@ export type AssistantActionType =
   | 'MARK_EXPENSE_PAID'
   | 'CLAIM_EXPENSE_REIMBURSEMENT'
   | 'CREATE_DOCUMENT'
-  | 'ADD_DOCUMENT_VERSION';
+  | 'ADD_DOCUMENT_VERSION'
+  | 'CREATE_CONTACT'
+  | 'UPDATE_CONTACT';
 
 export type AssistantActionStatus =
   | 'BLOCKED'

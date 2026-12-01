@@ -1,5 +1,6 @@
 import { useAuth0 } from '@auth0/auth0-react';
 import {
+  BookUser,
   LayoutDashboard,
   Calendar,
   MessageSquare,
@@ -25,6 +26,7 @@ import { initDB, initSync } from './lib/pwa';
 import { clearIdleActivity } from './lib/auth/idleActivity';
 import AcceptInvitePage from './pages/AcceptInvitePage';
 import CalendarPage from './pages/CalendarPage';
+import ContactsPage from './pages/ContactsPage';
 import DashboardPage from './pages/DashboardPage';
 import DocumentsPage from './pages/DocumentsPage';
 import ExpensesPage from './pages/ExpensesPage';
@@ -118,6 +120,12 @@ const App = () => {
       isActive: location.pathname === '/documents',
     },
     {
+      label: 'Contacts',
+      href: '/contacts',
+      icon: <BookUser className="h-5 w-5" />,
+      isActive: location.pathname === '/contacts',
+    },
+    {
       label: 'Settings',
       href: '/settings',
       icon: <Settings className="h-5 w-5" />,
@@ -153,6 +161,7 @@ const App = () => {
                     <Route path="/expenses" element={<ExpensesPage />} />
                     <Route path="/expenses/statements" element={<StatementsPage />} />
                     <Route path="/documents" element={<DocumentsPage />} />
+                    <Route path="/contacts" element={<ContactsPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                     <Route path="/onboarding" element={<OnboardingPage />} />
                     <Route path="/family-setup" element={<FamilySetupPage />} />

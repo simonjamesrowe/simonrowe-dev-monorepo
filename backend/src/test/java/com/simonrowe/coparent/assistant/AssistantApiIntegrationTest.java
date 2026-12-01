@@ -17,6 +17,8 @@ import com.jayway.jsonpath.JsonPath;
 import com.simonrowe.AbstractIntegrationTest;
 import com.simonrowe.coparent.model.CalendarEvent;
 import com.simonrowe.coparent.model.Child;
+import com.simonrowe.coparent.model.ContactKind;
+import com.simonrowe.coparent.model.ContactMethod;
 import com.simonrowe.coparent.model.Conversation;
 import com.simonrowe.coparent.model.DocumentFile;
 import com.simonrowe.coparent.model.DocumentNotice;
@@ -27,6 +29,7 @@ import com.simonrowe.coparent.model.DueKind;
 import com.simonrowe.coparent.model.EventCategory;
 import com.simonrowe.coparent.model.Expense;
 import com.simonrowe.coparent.model.Family;
+import com.simonrowe.coparent.model.FamilyContact;
 import com.simonrowe.coparent.model.FamilyDocument;
 import com.simonrowe.coparent.model.Parent;
 import com.simonrowe.coparent.model.ScheduleChangeRequest;
@@ -36,6 +39,7 @@ import com.simonrowe.coparent.persistence.ConversationRepository;
 import com.simonrowe.coparent.persistence.EventCategoryRepository;
 import com.simonrowe.coparent.persistence.EventRepository;
 import com.simonrowe.coparent.persistence.ExpenseRepository;
+import com.simonrowe.coparent.persistence.FamilyContactRepository;
 import com.simonrowe.coparent.persistence.FamilyDocumentRepository;
 import com.simonrowe.coparent.persistence.FamilyRepository;
 import com.simonrowe.coparent.persistence.ParentRepository;
@@ -117,6 +121,9 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
   @Autowired
   private FamilyDocumentRepository documents;
 
+  @Autowired
+  private FamilyContactRepository contacts;
+
   private static final java.nio.file.Path DOCUMENT_STORE =
       java.nio.file.Path.of("build/test-assistant-documents");
 
@@ -127,7 +134,7 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
     List.of("families", "parents", "children", "events", "eventcategories",
         "schedulechangerequests", "conversations", "audits", Expense.COLLECTION,
         AssistantProposalBatch.COLLECTION, FamilyDocument.COLLECTION,
-        DocumentNotice.COLLECTION).forEach(collection ->
+        DocumentNotice.COLLECTION, FamilyContact.COLLECTION).forEach(collection ->
         mongoTemplate.getCollection(collection).deleteMany(new Document()));
     org.springframework.util.FileSystemUtils.deleteRecursively(DOCUMENT_STORE.toFile());
   }
@@ -406,7 +413,7 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
             .param("text", "A note with every supported action")
             .with(user("alice")))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.actions.length()", is(14)))
+        .andExpect(jsonPath("$.actions.length()", is(16)))
         .andReturn();
     final String body = created.getResponse().getContentAsString();
     final String batchId = JsonPath.read(body, "$.id");
@@ -428,10 +435,10 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
     }
 
     final AssistantProposalBatch stored = proposals.findById(new ObjectId(batchId)).orElseThrow();
-    assertThat(stored.actions()).hasSize(14).allSatisfy(action ->
+    assertThat(stored.actions()).hasSize(16).allSatisfy(action ->
         assertThat(action.status()).isEqualTo(AssistantProposalBatch.ActionStatus.APPLIED));
     assertThat(mongoTemplate.getCollection("audits")
-        .countDocuments(new Document("entityType", "assistant_action"))).isEqualTo(14);
+        .countDocuments(new Document("entityType", "assistant_action"))).isEqualTo(16);
     assertThat(events.findById(targets.updateEventId()).orElseThrow())
         .satisfies(updated -> {
           assertThat(updated.title()).isEqualTo("Updated appointment");
@@ -462,6 +469,120 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
           assertThat(reimbursement.status()).isEqualTo(Expense.CLAIMED);
           assertThat(reimbursement.note()).isEqualTo("Bank transfer");
         });
+    assertThat(contacts.findAll()).filteredOn(contact -> "Coach Dave".equals(contact.name()))
+        .singleElement().satisfies(coach -> {
+          assertThat(coach.kind()).isEqualTo(ContactKind.ACTIVITY);
+          assertThat(coach.phones()).containsExactly(new ContactMethod(null, "07700 900123"));
+        });
+    assertThat(contacts.findById(targets.contactId()).orElseThrow().emails())
+        .containsExactly(new ContactMethod("Office", "office@new-school.example"));
+  }
+
+  @Test
+  void contactCardIsCreatedOnceAndAnUpdateChangesOnlyWhatItSays() throws Exception {
+    final Fixture fixture = fixture();
+    final FamilyContact tutor = contacts.save(contact(fixture, "Ms Tutor"));
+    when(chatModel.call(any(org.springframework.ai.chat.prompt.Prompt.class)))
+        .thenReturn(toolResponse(
+            toolCall(1, "propose_create_contact", """
+                {"kind":"activity","name":"Coach Dave","organisation":"Hilly Fields FC",
+                "role":"Under 9s coach","childIds":["%s"],"phone":"07700 900123",
+                "email":null,"address":null,"website":"club.example","note":null}
+                """.formatted(fixture.childId())),
+            toolCall(2, "propose_update_contact", """
+                {"contactId":"%s","targetHint":null,"kind":null,"name":null,
+                "organisation":null,"role":null,"childIds":null,"phone":"07700 900999",
+                "email":null,"address":null,"website":null,"note":null}
+                """.formatted(tutor.id()))));
+    final String body = analyse(fixture, "Coach Dave 07700 900123; tutor has a new number");
+    final String batchId = JsonPath.read(body, "$.id");
+    final String createId = actionId(body, "CREATE_CONTACT");
+    final String updateId = actionId(body, "UPDATE_CONTACT");
+    assertThat((List<String>) JsonPath.read(body, "$.actions[*].status"))
+        .containsOnly("PENDING");
+    assertThat((String) JsonPath.read(body, "$.actions[0].payload.kind")).isEqualTo("ACTIVITY");
+    assertThat((String) JsonPath.read(body, "$.actions[0].payload.website"))
+        .isEqualTo("https://club.example");
+
+    final ObjectId operationId = proposals.findById(new ObjectId(batchId)).orElseThrow()
+        .actions().getFirst().operationId();
+    for (int attempt = 0; attempt < 2; attempt++) {
+      mockMvc.perform(post(APPROVE_PATH, fixture.familyId(), batchId, createId)
+              .with(user("alice")).contentType(MediaType.APPLICATION_JSON)
+              .content("{\"version\":0}"))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.status", is("APPLIED")))
+          .andExpect(jsonPath("$.result.route",
+              is("/contacts?contact=" + operationId.toHexString())));
+    }
+    mockMvc.perform(post(APPROVE_PATH, fixture.familyId(), batchId, updateId)
+            .with(user("alice")).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"version\":0}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status", is("APPLIED")))
+        .andExpect(jsonPath("$.result.entityId", is(tutor.id().toHexString())));
+
+    assertThat(contacts.findById(operationId).orElseThrow()).satisfies(coach -> {
+      assertThat(coach.name()).isEqualTo("Coach Dave");
+      assertThat(coach.childIds()).containsExactly(new ObjectId(fixture.childId()));
+      assertThat(coach.website()).isEqualTo("https://club.example");
+    });
+    assertThat(contacts.count()).isEqualTo(2);
+    assertThat(contacts.findById(tutor.id()).orElseThrow()).satisfies(updated -> {
+      assertThat(updated.phones()).as("the first number is replaced, keeping its label")
+          .containsExactly(new ContactMethod("Mobile", "07700 900999"),
+              new ContactMethod("Home", "020 7946 0000"));
+      assertThat(updated.name()).isEqualTo("Ms Tutor");
+      assertThat(updated.kind()).isEqualTo(ContactKind.TUTORING);
+      assertThat(updated.emails()).isEqualTo(tutor.emails());
+      assertThat(updated.version()).isEqualTo(2);
+    });
+  }
+
+  @Test
+  void contactCardsBlockOnWhatTheFormWouldRefuse() throws Exception {
+    final Fixture fixture = fixture();
+    when(chatModel.call(any(org.springframework.ai.chat.prompt.Prompt.class)))
+        .thenReturn(toolResponse(
+            toolCall(1, "propose_create_contact", """
+                {"kind":"SCHOOL","name":"School office","organisation":null,"role":null,
+                "childIds":[],"phone":null,"email":null,"address":null,"website":null,
+                "note":null}"""),
+            toolCall(2, "propose_create_contact", """
+                {"kind":"nonsense","name":"Coach","organisation":null,"role":null,
+                "childIds":[],"phone":"ring me","email":"coach at club","address":null,
+                "website":"javascript:alert(1)","note":null}"""),
+            toolCall(3, "propose_update_contact", """
+                {"contactId":null,"targetHint":"the tutor","kind":null,"name":null,
+                "organisation":null,"role":null,"childIds":null,"phone":"0123 456",
+                "email":null,"address":null,"website":null,"note":null}"""),
+            toolCall(4, "propose_update_contact", """
+                {"contactId":"%s","targetHint":null,"kind":null,"name":null,
+                "organisation":null,"role":null,"childIds":null,"phone":null,
+                "email":null,"address":null,"website":null,"note":null}"""
+                .formatted(contacts.save(contact(fixture, "Ms Tutor")).id()))));
+    final String body = analyse(fixture, "Contacts");
+
+    assertThat((List<String>) JsonPath.read(body, "$.actions[*].status"))
+        .containsOnly("BLOCKED");
+    assertThat((List<String>) JsonPath.read(body, "$.actions[0].fieldErrors[*].field"))
+        .containsExactly("phone");
+    assertThat((List<String>) JsonPath.read(body, "$.actions[1].fieldErrors[*].field"))
+        .containsExactlyInAnyOrder("kind", "phone", "email", "website");
+    assertThat((String) JsonPath.read(body, "$.actions[2].targetSnapshot.hint"))
+        .isEqualTo("the tutor");
+    assertThat((List<String>) JsonPath.read(body, "$.actions[3].fieldErrors[*].field"))
+        .containsExactly("name");
+  }
+
+  private static FamilyContact contact(final Fixture fixture, final String name) {
+    final Instant now = Instant.parse("2026-01-01T10:00:00Z");
+    return new FamilyContact(new ObjectId(), new ObjectId(fixture.familyId()), List.of(),
+        ContactKind.TUTORING, name, null, "Maths tutor",
+        List.of(new ContactMethod("Mobile", "07700 900456"),
+            new ContactMethod("Home", "020 7946 0000")),
+        List.of(new ContactMethod("Office", "tutor@example.com")), null, null, null, null, null,
+        new ObjectId(fixture.aliceId()), now, now, 1);
   }
 
   @Test
@@ -785,8 +906,13 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
     final Expense owed = expenses.save(seededExpense(familyId, childId, aliceId, bobId,
         "Dentist check-up", Expense.PAID, java.time.LocalDate.now().minusDays(5), bobId,
         Expense.OUTSTANDING, now));
+    final FamilyContact office = contacts.save(new FamilyContact(new ObjectId(), familyId,
+        List.of(childId), ContactKind.SCHOOL, "School office", null, null, List.of(),
+        List.of(new ContactMethod("Office", "office@old-school.example")), null, null, null,
+        null, null, aliceId, now, now, 1));
     return new ActionTargets(updateEvent.id(), deleteEvent.id(), updateCategory.id(),
-        deleteCategory.id(), request.id(), conversation.id(), upcoming.id(), owed.id());
+        deleteCategory.id(), request.id(), conversation.id(), upcoming.id(), owed.id(),
+        office.id());
   }
 
   private static Expense seededExpense(final ObjectId familyId, final ObjectId childId,
@@ -877,7 +1003,17 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
             java.time.LocalDate.now().minusDays(1))),
         toolCall(14, "propose_claim_expense_reimbursement", """
             {"expenseId":"%s","targetHint":null,"note":"Bank transfer"}
-            """.formatted(targets.owedExpenseId())));
+            """.formatted(targets.owedExpenseId())),
+        toolCall(15, "propose_create_contact", """
+            {"kind":"ACTIVITY","name":"Coach Dave","organisation":null,"role":null,
+            "childIds":["%s"],"phone":"07700 900123","email":null,"address":null,
+            "website":null,"note":null}
+            """.formatted(childId)),
+        toolCall(16, "propose_update_contact", """
+            {"contactId":"%s","targetHint":null,"kind":null,"name":null,"organisation":null,
+            "role":null,"childIds":null,"phone":null,"email":"office@new-school.example",
+            "address":null,"website":null,"note":null}
+            """.formatted(targets.contactId())));
     final AssistantMessage output = AssistantMessage.builder().content("")
         .toolCalls(calls).build();
     return new ChatResponse(List.of(new Generation(output)));
@@ -947,6 +1083,7 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
       ObjectId requestId,
       ObjectId conversationId,
       ObjectId upcomingExpenseId,
-      ObjectId owedExpenseId) {
+      ObjectId owedExpenseId,
+      ObjectId contactId) {
   }
 }

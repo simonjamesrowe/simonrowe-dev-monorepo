@@ -10,6 +10,7 @@ import com.simonrowe.migration.changeunits.V054CreateCoparentStatements;
 import com.simonrowe.migration.changeunits.V055CreateCoparentSettlements;
 import com.simonrowe.migration.changeunits.V067CreateCoparentSchoolSuggestions;
 import com.simonrowe.migration.changeunits.V069CreateCoparentDocuments;
+import com.simonrowe.migration.changeunits.V072CreateCoparentContacts;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -47,7 +48,8 @@ class CoparentBackupCoverageTest extends AbstractIntegrationTest {
       V067CreateCoparentSchoolSuggestions.SUGGESTIONS,
       V069CreateCoparentDocuments.DOCUMENTS,
       V069CreateCoparentDocuments.OFFERS,
-      V069CreateCoparentDocuments.NOTICES);
+      V069CreateCoparentDocuments.NOTICES,
+      V072CreateCoparentContacts.CONTACTS);
 
   @Autowired
   @Qualifier("coparentMongoTemplate")
@@ -151,6 +153,8 @@ class CoparentBackupCoverageTest extends AbstractIntegrationTest {
     assertThat(indexNames(V069CreateCoparentDocuments.NOTICES))
         .contains("idx_coparent_document_notice_recipient",
             "idx_coparent_document_notice_send_after");
+    assertThat(indexNames(V072CreateCoparentContacts.CONTACTS))
+        .contains("idx_coparent_contact_family_archived_kind");
   }
 
   private List<String> indexNames(final String collection) {

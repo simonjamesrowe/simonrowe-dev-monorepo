@@ -1,11 +1,15 @@
 package com.simonrowe.coparent.assistant;
 
 import com.simonrowe.coparent.calendar.CalendarService;
+import com.simonrowe.coparent.contact.FamilyContactService;
 import com.simonrowe.coparent.document.DocumentService;
 import com.simonrowe.coparent.document.DocumentUploads;
 import com.simonrowe.coparent.expense.ExpenseService;
 import com.simonrowe.coparent.messaging.MessagingService;
 import com.simonrowe.coparent.model.CalendarEvent;
+import com.simonrowe.coparent.model.ContactKind;
+import com.simonrowe.coparent.model.ContactMethod;
+import com.simonrowe.coparent.model.FamilyContact;
 import com.simonrowe.coparent.model.DocumentSection;
 import com.simonrowe.coparent.model.DueKind;
 import com.simonrowe.coparent.model.EventCategory;
@@ -17,11 +21,13 @@ import com.simonrowe.coparent.persistence.ConversationRepository;
 import com.simonrowe.coparent.persistence.EventCategoryRepository;
 import com.simonrowe.coparent.persistence.EventRepository;
 import com.simonrowe.coparent.persistence.ExpenseRepository;
+import com.simonrowe.coparent.persistence.FamilyContactRepository;
 import com.simonrowe.coparent.persistence.FamilyDocumentRepository;
 import com.simonrowe.coparent.persistence.ScheduleChangeRepository;
 import java.time.Instant;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -48,6 +54,8 @@ public class AssistantActionExecutor {
   private final ExpenseRepository expenses;
   private final DocumentService documentService;
   private final FamilyDocumentRepository documents;
+  private final FamilyContactService contactService;
+  private final FamilyContactRepository contacts;
 
   @SuppressWarnings("checkstyle:ParameterNumber")
   public AssistantActionExecutor(
@@ -62,7 +70,9 @@ public class AssistantActionExecutor {
       final ExpenseService expenseService,
       final ExpenseRepository expenses,
       final DocumentService documentService,
-      final FamilyDocumentRepository documents) {
+      final FamilyDocumentRepository documents,
+      final FamilyContactService contactService,
+      final FamilyContactRepository contacts) {
     this.proposals = proposals;
     this.calendar = calendar;
     this.messaging = messaging;
@@ -75,6 +85,8 @@ public class AssistantActionExecutor {
     this.expenses = expenses;
     this.documentService = documentService;
     this.documents = documents;
+    this.contactService = contactService;
+    this.contacts = contacts;
   }
 
   /** Atomically claims, executes, and records one action decision. */
@@ -379,7 +391,74 @@ public class AssistantActionExecutor {
             new DocumentService.VersionDates(date(payload, "datedOn"), date(payload, "dueOn"),
                 dueKind(payload)), uploads, action.operationId()));
       }
+      // The contact's id is the action's operation id, so a retried approval finds the contact
+      // its first attempt created instead of adding a second.
+      case CREATE_CONTACT -> contactResult(contacts
+          .findByIdAndFamilyId(action.operationId(), familyId)
+          .orElseGet(() -> contactService.createFromQuickAdd(familyId,
+              contactValues(payload, null), action.operationId())));
+      case UPDATE_CONTACT -> {
+        final ObjectId contactId = id(payload, "contactId");
+        final FamilyContact current = contacts.findByIdAndFamilyId(contactId, familyId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Contact not found"));
+        final FamilyContactService.ContactValues next = contactValues(payload, current);
+        // Already as the card says: a retried approval whose first attempt saved, or a change
+        // someone else made by hand. Nothing to write either way.
+        if (next.equals(FamilyContactService.ContactValues.of(current))) {
+          yield contactResult(current);
+        }
+        requireUnchanged(action, current.updatedAt());
+        yield contactResult(contactService.edit(familyId, contactId, current.version(), next));
+      }
     };
+  }
+
+  /**
+   * The contact a card describes. On a new contact every field comes from the card; on an
+   * update a blank field keeps what the contact has, a phone or email replaces the first one
+   * (keeping its label) or is added when there is none, and children are replaced only when the
+   * card names some.
+   */
+  static FamilyContactService.ContactValues contactValues(
+      final Map<String, Object> payload, final FamilyContact current) {
+    final String kind = string(payload, "kind", null);
+    final FamilyContactService.ContactValues base = current == null
+        ? new FamilyContactService.ContactValues(List.of(), null, null, null, null, List.of(),
+            List.of(), null, null, null)
+        : FamilyContactService.ContactValues.of(current);
+    final List<ObjectId> childIds = ids(payload, "childIds", List.of());
+    return new FamilyContactService.ContactValues(
+        childIds.isEmpty() ? base.childIds() : childIds,
+        kind == null ? base.kind() : ContactKind.valueOf(kind),
+        string(payload, "name", base.name()),
+        string(payload, "organisation", base.organisation()),
+        string(payload, "role", base.role()),
+        withFirst(base.phones(), string(payload, "phone", null)),
+        withFirst(base.emails(), string(payload, "email", null)),
+        string(payload, "address", base.address()),
+        string(payload, "website", base.website()),
+        string(payload, "note", base.note()));
+  }
+
+  private static List<ContactMethod> withFirst(final List<ContactMethod> methods,
+      final String value) {
+    if (value == null || methods.stream().anyMatch(m -> m.value().equalsIgnoreCase(value))) {
+      return methods;
+    }
+    final List<ContactMethod> next = new ArrayList<>(methods);
+    if (next.isEmpty()) {
+      next.add(new ContactMethod(null, value));
+    } else {
+      next.set(0, new ContactMethod(next.getFirst().label(), value));
+    }
+    return List.copyOf(next);
+  }
+
+  private static AssistantProposalBatch.ResultReference contactResult(
+      final FamilyContact contact) {
+    return new AssistantProposalBatch.ResultReference(
+        "contact", contact.id(), "/contacts?contact=" + contact.id().toHexString());
   }
 
   private static DocumentService.DocumentValues documentValues(

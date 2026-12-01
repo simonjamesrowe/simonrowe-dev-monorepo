@@ -58,6 +58,19 @@ describe('fieldControl', () => {
     });
   });
 
+  it('says "No change" for a blank choice on a contact update, chips or select', () => {
+    const contactUpdate = action('UPDATE_CONTACT');
+    expect(fieldControl(contactUpdate, 'childIds', [], { childIds: options(2) }).kind).toBe('checkboxes');
+    expect(fieldControl(contactUpdate, 'kind', null, { kind: options(7) })).toEqual({
+      kind: 'select', choices: options(7), placeholder: true, placeholderLabel: 'No change',
+    });
+    expect(fieldControl(action('CREATE_CONTACT'), 'kind', null, { kind: options(7) }, new Set(['kind'])))
+      .toEqual({ kind: 'select', choices: options(7), placeholder: true });
+    expect(fieldControl(contactUpdate, 'contactId', 'id-1', { contactId: options(7) }, new Set(['contactId'])))
+      .toEqual({ kind: 'select', choices: options(7), placeholder: false });
+    expect(fieldControl(contactUpdate, 'address', '1 High St', {}).kind).toBe('long');
+  });
+
   it('keeps a text box for a repeat it cannot show as chips', () => {
     expect(fieldControl(event, 'recurringFrequency', 'monthly', {}).kind).toBe('text');
     expect(fieldControl(event, 'recurringDays', ['tuesday'], {})).toEqual({

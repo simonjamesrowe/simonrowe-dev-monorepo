@@ -26,6 +26,8 @@ export const ACTION_LABELS: Record<string, string> = {
   CLAIM_EXPENSE_REIMBURSEMENT: 'Mark expense paid back',
   CREATE_DOCUMENT: 'Add document',
   ADD_DOCUMENT_VERSION: 'Add new version of document',
+  CREATE_CONTACT: 'Add contact',
+  UPDATE_CONTACT: 'Update contact',
 };
 
 /** An event the card may point at, so a target can be named with its child and date. */
@@ -217,6 +219,25 @@ function documentDates(payload: Record<string, unknown>) {
   ];
 }
 
+const CONTACT_KINDS: Record<string, string> = {
+  SCHOOL: 'School',
+  HEALTH: 'Health',
+  ACTIVITY: 'Clubs & activities',
+  CHILDCARE: 'Childcare',
+  TUTORING: 'Tutoring',
+  FAMILY: 'Family & friends',
+  OTHER: 'Other',
+};
+
+/** "Coach Dave · Clubs & activities · 07700 900123": who, what kind, and how to reach them. */
+function contactDetail(payload: Record<string, unknown>) {
+  return [
+    text(payload.name),
+    CONTACT_KINDS[text(payload.kind) ?? ''],
+    text(payload.phone) ?? text(payload.email),
+  ];
+}
+
 const SCHEDULE_CHANGES: Record<string, string> = {
   swap: 'swap',
   extend: 'change',
@@ -331,6 +352,23 @@ export function summarizeAction(action: AssistantAction, context: ActionSummaryC
     }
     case 'ADD_DOCUMENT_VERSION':
       return { label, detail: join(targetName(context, payload, 'documentId'), ...documentDates(payload)) };
+    case 'CREATE_CONTACT':
+      return { label, detail: join(...contactDetail(payload)) };
+    case 'UPDATE_CONTACT': {
+      // An update names only what it changes; a blank field keeps what is there.
+      const [name, kind, reach] = contactDetail(payload);
+      const current = optionLabel(context, ['contactId'], text(payload.contactId))?.split(' · ')[0];
+      const role = text(payload.role);
+      const changes = [
+        name && name !== current && `rename to ${quote(name)}`,
+        kind && `move to ${kind}`,
+        reach,
+        role && `role ${quote(role)}`,
+        text(payload.address) && 'new address',
+        text(payload.website) && 'new website',
+      ].filter(Boolean).join(', ');
+      return { label, detail: join(targetName(context, payload, 'contactId'), changes || 'no changes yet') };
+    }
     default:
       return { label, detail: null };
   }

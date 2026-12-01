@@ -45,6 +45,8 @@ const requiredFields: Record<string, string[]> = {
   CLAIM_EXPENSE_REIMBURSEMENT: ['expenseId'],
   CREATE_DOCUMENT: ['title', 'section', 'datedOn'],
   ADD_DOCUMENT_VERSION: ['documentId', 'datedOn'],
+  CREATE_CONTACT: ['name', 'kind'],
+  UPDATE_CONTACT: ['contactId'],
 };
 
 /** Actions that only apply with files, approved as multipart. */
@@ -80,6 +82,14 @@ const FIELD_LABELS: Record<string, string> = {
   datedOn: 'Dated',
   dueOn: 'Expires or review due',
   dueKind: 'Kind of date',
+  contactId: 'Contact',
+  kind: 'Kind',
+  organisation: 'Organisation',
+  role: 'Role',
+  phone: 'Phone',
+  email: 'Email',
+  address: 'Address',
+  website: 'Website',
 };
 
 /**
@@ -89,7 +99,8 @@ const FIELD_LABELS: Record<string, string> = {
  */
 const FIELD_ORDER = [
   'eventId', 'originalEventId', 'categoryId', 'requestId', 'conversationId', 'expenseId', 'documentId',
-  'targetHint', 'title', 'name', 'subject', 'recipientId', 'section',
+  'contactId', 'targetHint', 'title', 'name', 'subject', 'recipientId', 'section', 'kind',
+  'organisation', 'role', 'phone', 'email', 'website', 'address',
   'type', 'childId',
   'amount', 'currency', 'category', 'timing', 'date', 'payerId', 'sharePercent', 'paidOn',
   'datedOn', 'dueOn', 'dueKind',
@@ -100,7 +111,7 @@ const FIELD_ORDER = [
   'message', 'description', 'reason', 'notes', 'note',
 ];
 
-const LONG_TEXT = new Set(['message', 'notes', 'note', 'description', 'reason']);
+const LONG_TEXT = new Set(['message', 'notes', 'note', 'description', 'reason', 'address']);
 /** Fields that read better across the whole card than squeezed into one column. */
 const FULL_WIDTH = new Set(['title', 'name', 'subject', 'type']);
 /**
@@ -117,6 +128,7 @@ const TARGET_FIELDS: Record<string, string> = {
   conversationId: 'conversation',
   expenseId: 'expense',
   documentId: 'document',
+  contactId: 'contact',
 };
 
 function fieldLabel(key: string) {

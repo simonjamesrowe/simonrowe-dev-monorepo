@@ -37,7 +37,7 @@ class AssistantInferenceServiceTest {
   @Test
   @SuppressWarnings("unchecked")
   void definesCompleteStrictInertToolCatalog() throws Exception {
-    assertThat(service.toolCallbacks()).hasSize(18);
+    assertThat(service.toolCallbacks()).hasSize(21);
     for (var callback : service.toolCallbacks()) {
       final String schemaJson = callback.getToolDefinition().inputSchema();
       assertThat(schemaJson).doesNotContain("%s");
@@ -193,6 +193,59 @@ class AssistantInferenceServiceTest {
     assertThat(results.getResponses().getFirst().responseData()).contains("\"Passport\"");
     assertThat(followUp).allSatisfy(message -> assertThat(message.getMetadata())
         .containsKey("coparent.assistant.suppress-content"));
+  }
+
+  @Test
+  void answersContactLookupsFromTheContactLookupAndDocumentLookupsFromTheOther() {
+    when(chatModel.call(any(Prompt.class))).thenReturn(
+        response(new AssistantMessage.ToolCall("people", "function", "find_contacts",
+                "{\"query\":\"coach\",\"childId\":null,\"kind\":null}"),
+            new AssistantMessage.ToolCall("papers", "function", "find_documents", "{}")),
+        response(new AssistantMessage.ToolCall("update", "function",
+            "propose_update_contact", "{\"contactId\":\"abc\"}")));
+    final List<Map<String, Object>> askedContacts = new java.util.ArrayList<>();
+
+    final List<AssistantInferenceService.ProposedCall> calls = service.propose(context(),
+        new AssistantInputValidator.ValidatedInput("Coach Dave's new number", null, null),
+        new AssistantInferenceService.Lookups(
+            arguments -> List.of(Map.of("id", "doc", "title", "Passport")),
+            arguments -> {
+              askedContacts.add(arguments);
+              return List.of(Map.of("id", "abc", "name", "Coach Dave"));
+            }));
+
+    assertThat(calls).extracting(AssistantInferenceService.ProposedCall::name)
+        .containsExactly("propose_update_contact");
+    assertThat(askedContacts).singleElement().satisfies(arguments ->
+        assertThat(arguments).containsEntry("query", "coach"));
+    final ArgumentCaptor<Prompt> prompt = ArgumentCaptor.forClass(Prompt.class);
+    verify(chatModel, org.mockito.Mockito.times(2)).call(prompt.capture());
+    final ToolResponseMessage results = (ToolResponseMessage) prompt.getAllValues().get(1)
+        .getInstructions().get(3);
+    assertThat(results.getResponses().get(0).responseData())
+        .startsWith("{\"contacts\":").contains("Coach Dave");
+    assertThat(results.getResponses().get(1).responseData())
+        .startsWith("{\"documents\":").contains("Passport");
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void contactsAreProposedWithTheFormsKindsAndAnUpdateLeavesEveryFieldOptional()
+      throws Exception {
+    for (final String tool : List.of("propose_create_contact", "propose_update_contact")) {
+      final String schemaJson = service.toolCallbacks().stream()
+          .filter(callback -> callback.getToolDefinition().name().equals(tool))
+          .findFirst().orElseThrow().getToolDefinition().inputSchema();
+      final Map<String, Object> properties = (Map<String, Object>)
+          new tools.jackson.databind.ObjectMapper().readValue(schemaJson,
+              new tools.jackson.core.type.TypeReference<Map<String, Object>>() { })
+              .get("properties");
+      assertThat((List<Object>) ((Map<String, Object>) properties.get("kind")).get("enum"))
+          .containsExactly("SCHOOL", "HEALTH", "ACTIVITY", "CHILDCARE", "TUTORING", "FAMILY",
+              "OTHER", null);
+      assertThat(((Map<String, Object>) properties.get("name")).get("type").toString())
+          .isEqualTo(tool.contains("update") ? "[string, null]" : "string");
+    }
   }
 
   @Test

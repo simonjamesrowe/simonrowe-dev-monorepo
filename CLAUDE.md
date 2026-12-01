@@ -281,6 +281,25 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- 058-coparent-contacts: **CoParent's `/contacts` is the children's shared address book**
+  (`com.simonrowe.coparent.contact`, collection `contacts`, `V072CreateCoparentContacts`): the
+  school office, a tutor, the football club, the childminder, the GP. Load-bearing bits:
+  - **The classes are `FamilyContactService`/`FamilyContactController`**, because the site's own
+    contact form already owns the bean names `contactService` and `contactController`; a second
+    `ContactService` stops every Spring context starting (`ConflictingBeanDefinitionException`).
+  - **Shared exactly as documents are**: both parents see everything, either edits at a
+    `version` (409 when stale), archive never deletes, works before the co-parent joins, and
+    **no email** is sent. A contact is for any of the children, or the whole family (none ticked).
+  - **Audit records carry the parent and the kind only**, never a name, number or address
+    (someone outside the family's details). A test pins it.
+  - **Quick add gains `CREATE_CONTACT` and `UPDATE_CONTACT`** (JSON approval) and a read-only
+    `find_contacts` lookup that returns who, never how (no phone, email, address or note).
+    `AssistantInferenceService.Lookups` now answers both lookups. An update changes only what
+    the card sets; a phone or email replaces the first one, keeping its label.
+  - CoParent has no Q&A assistant, so "answer from contacts" is that lookup plus the page's
+    search. vCard export and contacts offered from school mail are not built.
+  - In the CoParent backup, and `ensureCoparentIndexes()` re-creates its index.
+  See `specs/058-coparent-contacts/decisions.md`.
 - 057-coparent-documents: **CoParent's `/documents` is a shared library of the children's papers**
   (`com.simonrowe.coparent.document`, collections `documents`, `document_school_offers`,
   `document_notices`, `V069CreateCoparentDocuments`), replacing the placeholder. Load-bearing bits:

@@ -162,7 +162,7 @@ export function AssistantField({ name, label, control, wide, error, form }: {
       <span id={labelId}>{label}</span>
       {control.kind === 'select' ? (
         <select {...aria} {...form.register(name)}>
-          {control.placeholder && <option value="">Select…</option>}
+          {control.placeholder && <option value="">{control.placeholderLabel ?? 'Select…'}</option>}
           {control.choices.map((choice) => (
             <option key={choice.value} value={choice.value}>{choice.label}</option>
           ))}

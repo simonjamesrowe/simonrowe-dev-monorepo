@@ -113,7 +113,9 @@ public class BackupService {
       "school_event_suggestions",
       // The document library (spec 057): the documents, the From school ledger (a dismissed
       // letter is the only record a parent said no) and the emails waiting to be sent.
-      "documents", "document_school_offers", "document_notices"
+      "documents", "document_school_offers", "document_notices",
+      // The children's contacts (spec 058), typed in by parents and kept nowhere else.
+      "contacts"
   );
 
   /** Writes every file under {@code dir} into the archive below {@code prefix}. */
