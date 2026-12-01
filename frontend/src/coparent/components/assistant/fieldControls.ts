@@ -22,8 +22,8 @@ export type FieldControl =
   | { kind: 'percent' }
   /** One of a few: radio chips. A choice whose value is '' clears the field. */
   | { kind: 'radio'; choices: AssistantEditorOption[] }
-  /** One of many: a select. */
-  | { kind: 'select'; choices: AssistantEditorOption[]; placeholder: boolean }
+  /** One of many: a select. `placeholderLabel` names the blank option when it is not "Select…". */
+  | { kind: 'select'; choices: AssistantEditorOption[]; placeholder: boolean; placeholderLabel?: string }
   /** Any of: checkbox chips, stored as an array in the order the choices are listed. */
   | { kind: 'checkboxes'; choices: AssistantEditorOption[]; short?: boolean }
   /** A known type, or the parent's own words. */
@@ -37,7 +37,9 @@ const DATE_FIELDS = new Set([
   'originalStartDate', 'originalEndDate', 'newStartDate', 'newEndDate',
 ]);
 const TIME_FIELDS = new Set(['startTime', 'endTime']);
-const LONG_TEXT = new Set(['message', 'notes', 'note', 'description', 'reason']);
+const LONG_TEXT = new Set(['message', 'notes', 'note', 'description', 'reason', 'address']);
+/** Updates, where a blank field keeps what is there rather than clearing it. */
+const UPDATE_ACTIONS = new Set(['UPDATE_EVENT', 'UPDATE_CONTACT']);
 const EVENT_ACTIONS = new Set(['CREATE_EVENT', 'UPDATE_EVENT']);
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -97,7 +99,7 @@ export function eventTypeChoices(options: AssistantEditorOptions): AssistantEdit
 
 /** On an update a blank field keeps what is there, so clearing it is "No change". */
 function noneLabel(action: AssistantAction, key: string) {
-  return action.actionType === 'UPDATE_EVENT' ? 'No change' : NONE_LABELS[key] ?? 'Not set';
+  return UPDATE_ACTIONS.has(action.actionType) ? 'No change' : NONE_LABELS[key] ?? 'Not set';
 }
 
 function idChoices(
@@ -109,7 +111,11 @@ function idChoices(
 ): FieldControl {
   if (key.endsWith('Ids')) return { kind: 'checkboxes', choices };
   if (choices.length > CHIP_LIMIT) {
-    return { kind: 'select', choices, placeholder: !required.has(key) || isEmpty(value) };
+    const placeholder = !required.has(key) || isEmpty(value);
+    // An optional select on an update says what its blank means, as the chips do.
+    return UPDATE_ACTIONS.has(action.actionType) && !required.has(key)
+      ? { kind: 'select', choices, placeholder, placeholderLabel: 'No change' }
+      : { kind: 'select', choices, placeholder };
   }
   return {
     kind: 'radio',

@@ -62,7 +62,10 @@ public record AssistantProposalBatch(
     /** Needs the document's files to apply, so it is approved by a multipart request. */
     CREATE_DOCUMENT,
     /** Needs the new version's files to apply, so it is approved by a multipart request. */
-    ADD_DOCUMENT_VERSION;
+    ADD_DOCUMENT_VERSION,
+    CREATE_CONTACT,
+    /** Changes only the fields the proposal sets; a blank field keeps what the contact has. */
+    UPDATE_CONTACT;
 
     /** Whether approving this type needs files, which only the multipart approval carries. */
     public boolean needsFiles() {

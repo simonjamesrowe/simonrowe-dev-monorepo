@@ -3,6 +3,7 @@ package com.simonrowe.coparent.assistant;
 import com.simonrowe.coparent.calendar.Recurrence;
 import com.simonrowe.coparent.config.CoparentProperties;
 import com.simonrowe.coparent.expense.ExpenseService;
+import com.simonrowe.coparent.model.ContactKind;
 import com.simonrowe.coparent.model.DocumentSection;
 import com.simonrowe.coparent.model.DueKind;
 import com.simonrowe.observability.LangfuseContentObservationFilter;
@@ -40,6 +41,9 @@ public class AssistantInferenceService {
 
   static final int MAX_ACTIONS = 25;
   static final String FIND_DOCUMENTS = "find_documents";
+  static final String FIND_CONTACTS = "find_contacts";
+  /** The read-only lookups, whose calls are answered rather than returned as proposals. */
+  static final Set<String> LOOKUPS = Set.of(FIND_DOCUMENTS, FIND_CONTACTS);
   /** Lookups the model may make before it must propose; a third round ignores any more. */
   static final int MAX_LOOKUP_ROUNDS = 2;
 
@@ -105,6 +109,25 @@ public class AssistantInferenceService {
       second one. If more than one kept document could be the one, set documentId to null and
       describe it in targetHint.
 
+      Contacts: a message, email signature, club flyer, letter or business card that gives a
+      way to reach someone who teaches or looks after the children is a contact to keep: a
+      class teacher, the school office, a tutor, a coach or club, a childminder, nursery or
+      babysitter, a GP, dentist or optician, a grandparent. Use propose_create_contact only
+      when the source gives a phone number, email address, postal address or website for them,
+      and never for the parents themselves. kind is SCHOOL, HEALTH, ACTIVITY for clubs, sport,
+      music and lessons, CHILDCARE, TUTORING, FAMILY for relatives and friends, or OTHER. name
+      is the person, or the place when no person is named ("School office"); organisation is
+      the school, club or practice; role is what they do for the children ("Class teacher",
+      "Under 9s coach"). Copy a phone number, email address or website exactly as written: never
+      invent, complete or reformat one. Give at most one phone and one email; put any other
+      number in note. childIds are the children they are for; leave the list empty when they
+      are for the whole family or the source does not say. Before proposing a contact, call
+      find_contacts on its own, with nothing else in that response, to see who the family
+      already keeps. When the person is already kept, use propose_update_contact with that
+      contact's id instead of creating a second one, setting only the fields that change and
+      leaving every other field null. If more than one kept contact could be the one, set
+      contactId to null and describe it in targetHint.
+
       FAMILY_CONTEXT:
       """;
 
@@ -135,27 +158,39 @@ public class AssistantInferenceService {
   public List<ProposedCall> propose(
       final AssistantContextFactory.Context context,
       final AssistantInputValidator.ValidatedInput input) {
-    return propose(context, input, arguments -> List.of());
+    return propose(context, input, Lookups.none());
   }
 
   /**
-   * Proposes actions, answering the model's read-only {@code find_documents} lookups in between.
-   *
-   * <p>Every proposal function stays inert: the model's proposals are returned, never run. The
-   * lookup is the one function whose call is answered, by {@code documentLookup}, which reads
-   * the family's document details and nothing else. A response that asks for a lookup has its
-   * proposals discarded, because the model makes them again once it has the results; after
-   * {@link #MAX_LOOKUP_ROUNDS} lookups any further one is ignored.
-   *
-   * @param context the family context
-   * @param input the untrusted note or photo
-   * @param documentLookup answers {@code find_documents} with document details
-   * @return the proposals, lookups excluded
+   * Proposes actions, answering {@code find_documents} only; any {@code find_contacts} lookup
+   * is answered with nothing.
    */
   public List<ProposedCall> propose(
       final AssistantContextFactory.Context context,
       final AssistantInputValidator.ValidatedInput input,
       final Function<Map<String, Object>, List<Map<String, Object>>> documentLookup) {
+    return propose(context, input, new Lookups(documentLookup, arguments -> List.of()));
+  }
+
+  /**
+   * Proposes actions, answering the model's read-only {@code find_documents} and
+   * {@code find_contacts} lookups in between.
+   *
+   * <p>Every proposal function stays inert: the model's proposals are returned, never run. The
+   * lookups are the only functions whose calls are answered, by {@code lookups}, which read the
+   * family's document and contact details and nothing else. A response that asks for a lookup
+   * has its proposals discarded, because the model makes them again once it has the results;
+   * after {@link #MAX_LOOKUP_ROUNDS} lookups any further one is ignored.
+   *
+   * @param context the family context
+   * @param input the untrusted note or photo
+   * @param lookups answers the lookups with document and contact details
+   * @return the proposals, lookups excluded
+   */
+  public List<ProposedCall> propose(
+      final AssistantContextFactory.Context context,
+      final AssistantInputValidator.ValidatedInput input,
+      final Lookups lookups) {
     final Map<String, Object> privateMetadata =
         Map.of(LangfuseContentObservationFilter.SUPPRESS_CONTENT, true);
     final SystemMessage system = SystemMessage.builder()
@@ -190,17 +225,16 @@ public class AssistantInferenceService {
           .filter(java.util.Objects::nonNull)
           .flatMap(List::stream)
           .toList();
-      final List<AssistantMessage.ToolCall> lookups = toolCalls.stream()
-          .filter(call -> FIND_DOCUMENTS.equals(call.name())).toList();
-      if (lookups.isEmpty() || round >= MAX_LOOKUP_ROUNDS) {
+      final boolean lookedUp = toolCalls.stream().anyMatch(call -> LOOKUPS.contains(call.name()));
+      if (!lookedUp || round >= MAX_LOOKUP_ROUNDS) {
         return proposals(toolCalls);
       }
       messages.add(AssistantMessage.builder().content("").toolCalls(toolCalls)
           .properties(privateMetadata).build());
       messages.add(ToolResponseMessage.builder()
           .responses(toolCalls.stream().map(call -> new ToolResponseMessage.ToolResponse(
-              call.id(), call.name(), FIND_DOCUMENTS.equals(call.name())
-                  ? lookupResult(documentLookup, call.arguments())
+              call.id(), call.name(), LOOKUPS.contains(call.name())
+                  ? lookupResult(lookups, call.name(), call.arguments())
                   : "{\"ignored\":\"Make this proposal again after reading the results.\"}"))
               .toList())
           .metadata(privateMetadata)
@@ -211,7 +245,7 @@ public class AssistantInferenceService {
   private List<ProposedCall> proposals(final List<AssistantMessage.ToolCall> toolCalls) {
     final List<ProposedCall> calls = new ArrayList<>();
     for (final AssistantMessage.ToolCall call : toolCalls) {
-      if (FIND_DOCUMENTS.equals(call.name())) {
+      if (LOOKUPS.contains(call.name())) {
         continue;
       }
       if (!toolNames.contains(call.name())) {
@@ -228,14 +262,15 @@ public class AssistantInferenceService {
     return List.copyOf(calls);
   }
 
-  private String lookupResult(
-      final Function<Map<String, Object>, List<Map<String, Object>>> documentLookup,
+  private String lookupResult(final Lookups lookups, final String name,
       final String arguments) {
+    final boolean contacts = FIND_CONTACTS.equals(name);
     try {
-      return objectMapper.writeValueAsString(Map.of("documents",
-          documentLookup.apply(parse(arguments))));
+      return objectMapper.writeValueAsString(contacts
+          ? Map.of("contacts", lookups.contacts().apply(parse(arguments)))
+          : Map.of("documents", lookups.documents().apply(parse(arguments))));
     } catch (JacksonException exception) {
-      throw new IllegalStateException("Unable to serialise document lookup", exception);
+      throw new IllegalStateException("Unable to serialise " + name, exception);
     }
   }
 
@@ -327,6 +362,18 @@ public class AssistantInferenceService {
                     "dueKind":%s""").formatted(nullableString(), nullableString(),
                     nullableDate(), nullableDate(), nullableEnum(enumNames(DueKind.values()))),
                 "documentId", "targetHint", "datedOn", "dueOn", "dueKind")),
+        tool("propose_create_contact",
+            "Keep how to reach someone who teaches or looks after the children",
+            objectSchema(contactFields(false), contactRequired(false))),
+        tool("propose_update_contact",
+            "Change a contact the family already keeps; null fields stay as they are",
+            objectSchema(contactFields(true), contactRequired(true))),
+        tool(FIND_CONTACTS,
+            "Look up contacts the family already keeps. Read-only; returns their names",
+            objectSchema("\"query\":%s,\"childId\":%s,\"kind\":%s".formatted(
+                nullableString(), nullableString(),
+                nullableEnum(enumNames(ContactKind.values()))),
+                "query", "childId", "kind")),
         tool(FIND_DOCUMENTS,
             "Look up documents the family already keeps. Read-only; returns their details",
             objectSchema("\"query\":%s,\"childId\":%s,\"section\":%s".formatted(
@@ -366,6 +413,32 @@ public class AssistantInferenceService {
         "allDay", "parentId", "parentIds", "childIds", "location", "notes",
         "recurringFrequency", "recurringDays"));
     return objectSchema(properties, required.toArray(String[]::new));
+  }
+
+  /** The contact fields Quick add proposes; an update adds its target and leaves each optional. */
+  static final List<String> CONTACT_FIELDS = List.of("kind", "name", "organisation", "role",
+      "childIds", "phone", "email", "address", "website", "note");
+
+  private static String contactFields(final boolean update) {
+    final String targets = update
+        ? "\"contactId\":%s,\"targetHint\":%s,".formatted(nullableString(), nullableString())
+        : "";
+    return targets + """
+        "kind":%s,"name":%s,"organisation":%s,"role":%s,"childIds":%s,"phone":%s,\
+        "email":%s,"address":%s,"website":%s,"note":%s""".formatted(
+        nullableEnum(enumNames(ContactKind.values())), update ? nullableString() : stringType(),
+        nullableString(), nullableString(), stringArray(), nullableString(), nullableString(),
+        nullableString(), nullableString(), nullableString());
+  }
+
+  private static String[] contactRequired(final boolean update) {
+    final List<String> required = new ArrayList<>();
+    if (update) {
+      required.add("contactId");
+      required.add("targetHint");
+    }
+    required.addAll(CONTACT_FIELDS);
+    return required.toArray(String[]::new);
   }
 
   private static String targetSchema(final String idField) {
@@ -438,5 +511,22 @@ public class AssistantInferenceService {
   }
 
   public record ProposedCall(String name, Map<String, Object> arguments) {
+  }
+
+  /**
+   * What answers the model's read-only lookups. Each returns details only and is scoped to the
+   * batch's family by the caller.
+   *
+   * @param documents answers {@code find_documents}
+   * @param contacts answers {@code find_contacts}
+   */
+  public record Lookups(
+      Function<Map<String, Object>, List<Map<String, Object>>> documents,
+      Function<Map<String, Object>, List<Map<String, Object>>> contacts) {
+
+    /** Lookups that find nothing. */
+    public static Lookups none() {
+      return new Lookups(arguments -> List.of(), arguments -> List.of());
+    }
   }
 }

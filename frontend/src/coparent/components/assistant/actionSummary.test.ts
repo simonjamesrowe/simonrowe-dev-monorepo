@@ -45,6 +45,7 @@ const context: ActionSummaryContext = {
     requestId: [{ value: 'req-1', label: 'Half term trip' }],
     conversationId: [{ value: 'conv-1', label: 'Half term pickup' }],
     expenseId: [{ value: 'exp-1', label: 'School trip · £45.00' }],
+    contactId: [{ value: 'dave', label: 'Coach Dave · Hilly Fields FC' }],
   },
   events: {
     swim: { title: 'Swimming', startDate: '2026-10-12', childIds: ['ava'] },
@@ -208,6 +209,25 @@ describe('summarizeAction', () => {
       .toBe('Mark expense as paid · School trip · £45.00 · Rhian paid on Fri 9 Oct');
     expect(line('CLAIM_EXPENSE_REIMBURSEMENT', { expenseId: 'exp-1', note: null }))
       .toBe('Mark expense paid back · School trip · £45.00 · you paid Rhian back');
+  });
+
+  it('says who a new contact is, what kind, and how to reach them', () => {
+    expect(line('CREATE_CONTACT', {
+      kind: 'ACTIVITY', name: 'Coach Dave', organisation: 'Hilly Fields FC', childIds: ['ethan'],
+      phone: '07700 900123', email: 'dave@example.com',
+    })).toBe('Add contact · Coach Dave · Clubs & activities · 07700 900123');
+    expect(line('CREATE_CONTACT', { kind: 'HEALTH', name: 'Dr Rao', phone: '', email: 'rao@example.com' }))
+      .toBe('Add contact · Dr Rao · Health · rao@example.com');
+    expect(line('CREATE_CONTACT', { kind: null, name: null })).toBe('Add contact');
+  });
+
+  it('names the contact an update changes, and only what it changes', () => {
+    expect(line('UPDATE_CONTACT', { contactId: 'dave', phone: '07700 900999', name: 'Coach Dave' }))
+      .toBe('Update contact · Coach Dave · Hilly Fields FC · 07700 900999');
+    expect(line('UPDATE_CONTACT', { contactId: 'dave', name: 'Dave Jones', kind: 'TUTORING' }))
+      .toBe('Update contact · Coach Dave · Hilly Fields FC · rename to “Dave Jones”, move to Tutoring');
+    expect(line('UPDATE_CONTACT', { contactId: null, targetHint: 'the football coach' }))
+      .toBe('Update contact · the football coach (choose which) · no changes yet');
   });
 
   it('has a summary for every action type', () => {

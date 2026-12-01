@@ -16,6 +16,7 @@ import {
   useAssistantBatches,
   useAssistantEventCategories,
   useChildren,
+  useContacts,
   useConversations,
   useCurrentUser,
   useDocuments,
@@ -28,6 +29,7 @@ import {
 } from '../../hooks/api';
 import { useOnlineStatus } from '../../lib/pwa/useOnlineStatus';
 
+import { KINDS } from '../contacts/contactText';
 import { CloseButton } from '../ui/CloseButton';
 
 import { AssistantActionCard } from './AssistantActionCard';
@@ -63,6 +65,7 @@ export function QuickAddDrawer({ open, onClose }: { open: boolean; onClose: () =
   const currentUser = useCurrentUser();
   const expenses = useExpenses(familyId || undefined);
   const documents = useDocuments(familyId || undefined);
+  const contacts = useContacts(familyId || undefined);
   // The photo each batch was read from, kept only in this tab, so an approved expense can
   // attach it as the receipt. Never sent anywhere unless the parent approves with it ticked.
   const [batchImages, setBatchImages] = useState<Record<string, File>>({});
@@ -124,7 +127,13 @@ export function QuickAddDrawer({ open, onClose }: { open: boolean; onClose: () =
       { value: 'OTHER', label: 'Activities and other' },
     ],
     dueKind: [{ value: 'EXPIRES', label: 'Expires' }, { value: 'REVIEW', label: 'Review due' }],
-  }), [categories.data, children.data, conversations.data, currentParentId, documents.data, events.data,
+    // The family's unarchived contacts (the list never holds archived ones).
+    contactId: contacts.data?.map((contact) => ({
+      value: contact.id,
+      label: contact.organisation ? `${contact.name} · ${contact.organisation}` : contact.name,
+    })) ?? [],
+    kind: KINDS.map((kind) => ({ value: kind.key, label: kind.label })),
+  }), [categories.data, children.data, contacts.data, conversations.data, currentParentId, documents.data, events.data,
     expenseParents.data, expenses.data, parents.data, requests.data]);
 
   // Lets a collapsed card name the event it changes: "Ava — Swimming (Mon 12 Oct)".
