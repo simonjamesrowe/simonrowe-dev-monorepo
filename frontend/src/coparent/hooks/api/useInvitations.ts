@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { track } from '../../../analytics/analytics';
-import type { Invitation, CreateInvitationRequest } from '../../lib/api/client';
+import type { Invitation, CreateInvitationRequest, InvitationLink } from '../../lib/api/client';
 import { apiClient } from '../../lib/api/client';
 
 import { familyKeys } from './useFamilies';
@@ -60,6 +60,15 @@ export function useResendInvitation() {
       queryClient.invalidateQueries({ queryKey: invitationKeys.list(data.familyId) });
     },
   });
+}
+
+/**
+ * Reads a pending invitation's current accept link. Deliberately a plain call made on click,
+ * not a cached query: the link carries the invitation's secret, and a resend replaces it.
+ */
+export async function fetchInvitationLink(id: string): Promise<InvitationLink> {
+  const { data } = await apiClient.get<InvitationLink>(`/invitations/${id}/link`);
+  return data;
 }
 
 export function useCancelInvitation() {

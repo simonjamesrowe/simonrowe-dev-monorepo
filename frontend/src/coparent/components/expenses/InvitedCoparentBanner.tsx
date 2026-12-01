@@ -1,9 +1,16 @@
-import { Check, Mail, Pencil } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Link2, Mail, Pencil } from 'lucide-react';
+import { useCallback, useState } from 'react';
 
-import { useInvitations, useRenameInvitedParent, useResendInvitation } from '../../hooks/api';
+import {
+  fetchInvitationLink,
+  useInvitations,
+  useRenameInvitedParent,
+  useResendInvitation,
+} from '../../hooks/api';
 import type { Parent } from '../../lib/api/client';
 import { apiErrorMessage } from '../../lib/api/errorMessage';
+import { useCopyInviteLink } from '../family/copyInviteLink';
+import { InviteLinkFeedback } from '../family/InviteLinkFeedback';
 import { useToast } from '../ui/ToastProvider';
 
 import { firstName } from './parentTone';
@@ -11,8 +18,8 @@ import { firstName } from './parentTone';
 /**
  * Shown while the co-parent has not accepted their invitation. Expenses can be logged against
  * them already, and until they join the parent here agrees to every one, whoever paid, and can
- * agree to them all at once. The primary parent can resend the invitation, and rename them
- * until they join and set their own name.
+ * agree to them all at once. The primary parent can resend the invitation, copy its link to
+ * send some other way, and rename them until they join and set their own name.
  */
 export function InvitedCoparentBanner({
   familyId,
@@ -44,6 +51,13 @@ export function InvitedCoparentBanner({
       (candidate.status === 'pending' || candidate.status === 'expired'),
   );
 
+  const invitationId = invitation?.id;
+  const getLink = useCallback(
+    () => (invitationId ? fetchInvitationLink(invitationId) : Promise.reject(new Error('No invitation'))),
+    [invitationId],
+  );
+  const inviteLink = useCopyInviteLink(getLink);
+
   const resendInvite = async () => {
     if (!invitation) return;
     try {
@@ -73,6 +87,7 @@ export function InvitedCoparentBanner({
           yourself, whoever paid, and settle up without waiting for them. Once they join, anything
           new waits for them to agree.
         </p>
+        <InviteLinkFeedback state={inviteLink.state} onDismiss={inviteLink.dismiss} />
         {editing && (
           <div className="expense-invited__rename">
             <input
@@ -106,6 +121,11 @@ export function InvitedCoparentBanner({
               {invitation && (
                 <button type="button" className="cp-button cp-button--secondary cp-button--sm" disabled={resend.isPending} onClick={resendInvite}>
                   Resend invitation
+                </button>
+              )}
+              {invitation?.status === 'pending' && (
+                <button type="button" className="cp-button cp-button--secondary cp-button--sm" disabled={inviteLink.pending} onClick={() => void inviteLink.copy()}>
+                  <Link2 size={14} aria-hidden="true" /> {inviteLink.pending ? 'Copying…' : 'Copy invite link'}
                 </button>
               )}
             </>

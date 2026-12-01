@@ -13838,6 +13838,12 @@ body[data-narration-bar] .app-layout__main {
   .coparent-app .expense-invited { flex-wrap: wrap; }
   .coparent-app .expense-invited__actions { width: 100%; }
 }
+/* copied invite link: always names the one email address the link works for */
+.coparent-app .invite-link { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--expense-teal-line, rgba(13, 148, 136, 0.35)); border-radius: 12px; background: var(--expense-teal-tint, rgba(13, 148, 136, 0.08)); color: inherit; font-size: 13px; line-height: 1.5; }
+.coparent-app .invite-link--error { border-color: rgba(225, 29, 72, 0.4); background: rgba(225, 29, 72, 0.08); }
+.coparent-app .invite-link__text { margin: 0; }
+.coparent-app .invite-link__message { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--expense-border, rgba(100, 116, 139, 0.4)); border-radius: 8px; background: transparent; color: inherit; font: inherit; resize: vertical; }
+.coparent-app .invite-link__dismiss { margin-top: 6px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 12px; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .coparent-app .expense-callout--teal { border: 1px solid var(--expense-teal-line); background: var(--expense-teal-tint); color: var(--expense-teal-strong); }
 .coparent-app .expense-callout--button { width: 100%; text-align: left; }
 

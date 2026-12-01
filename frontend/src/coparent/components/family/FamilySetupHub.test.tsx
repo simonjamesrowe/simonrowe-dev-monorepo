@@ -289,3 +289,73 @@ describe('FamilySetupHub school calendar link', () => {
     });
   });
 });
+
+describe('FamilySetupHub copy invite link', () => {
+  const link = {
+    url: 'https://coparents.simonrowe.dev/invitations/accept#token=abc-123',
+    email: 'sam@example.com',
+    expiresAt: '2026-02-08T00:00:00Z',
+  };
+
+  const renderHub = (onGetInviteLink?: (id: string) => Promise<typeof link>) =>
+    render(
+      <FamilySetupHub
+        families={[family]}
+        parents={[parent]}
+        children={[]}
+        invitations={[invitation]}
+        activeFamilyId="fam-1"
+        onResendInvite={vi.fn()}
+        onCancelInvite={vi.fn()}
+        onGetInviteLink={onGetInviteLink}
+      />,
+    );
+
+  it('copies the link with the one email address it works for, and says so', async () => {
+    const user = userEvent.setup();
+    const onGetInviteLink = vi.fn().mockResolvedValue(link);
+    renderHub(onGetInviteLink);
+
+    await user.click(screen.getByRole('button', { name: 'Copy invite link' }));
+
+    expect(onGetInviteLink).toHaveBeenCalledWith('inv-1');
+    const copied = await navigator.clipboard.readText();
+    expect(copied).toContain(link.url);
+    expect(copied).toContain('with sam@example.com');
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('Invite link copied.');
+    expect(within(status).getByText('sam@example.com')).toBeInTheDocument();
+  });
+
+  it('shows the message to copy by hand when the clipboard refuses', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('NotAllowedError'));
+    renderHub(vi.fn().mockResolvedValue(link));
+
+    await user.click(screen.getByRole('button', { name: 'Copy invite link' }));
+
+    const message = await screen.findByLabelText('Invitation message');
+    expect((message as HTMLTextAreaElement).value).toContain(link.url);
+    expect((message as HTMLTextAreaElement).value).toContain('sam@example.com');
+    expect(screen.getByRole('status')).toHaveTextContent('Copy this message and send it');
+  });
+
+  it('reports a link that could not be fetched', async () => {
+    const user = userEvent.setup();
+    renderHub(
+      vi.fn().mockRejectedValue({
+        response: { data: { message: 'This invitation has expired. Resend it to get a new link' } },
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Copy invite link' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This invitation has expired');
+  });
+
+  it('offers no copy button without a way to fetch the link', () => {
+    renderHub(undefined);
+    expect(screen.getByRole('button', { name: 'Resend invitation' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy invite link' })).not.toBeInTheDocument();
+  });
+});

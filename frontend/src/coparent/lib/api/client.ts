@@ -121,6 +121,16 @@ export interface Invitation {
   canceledAt?: string;
 }
 
+/**
+ * A pending invitation's accept link, for passing on by hand. It only works for `email`: the
+ * server refuses anyone signed in with another address.
+ */
+export interface InvitationLink {
+  url: string;
+  email: string;
+  expiresAt: string;
+}
+
 export interface OnboardingState {
   id?: string;
   familyId: string;
