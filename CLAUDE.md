@@ -281,6 +281,19 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-calendar-invited-parent: **The calendar can name a co-parent who has not accepted their
+  invite yet**: custody blocks, rota turns, an event's parents and the custody parent that marks
+  activities. Custody usually starts before the co-parent joins, and refusing them meant the
+  arrangement could not be entered at all. Accepting adopts the invited `parents` row with the
+  same id, so every event naming them is theirs from then on (`CustodyMarkingIntegrationTest`
+  pins it). Load-bearing bits:
+  - **One list of statuses, `CalendarService.CALENDAR_PARENT_STATUSES` (`active`, `invited`)**,
+    checked by `countByIdInAndFamilyIdAndStatusIn` for `parentId`, `parentIds` and rota turns;
+    Quick add's `AssistantProposalService.calendarParents` asks for the same two. `uninvited` (a
+    cancelled invitation) names nobody new; events already naming them stay.
+  - The calendar page and Quick add's parent options read `useParentsWithInvited`, and the Quick
+    add prompt now lets an `invitedCoParents` entry be an event's or a custody turn's parent.
+  - Both checks are mutation-checked: switching either back to `active` alone fails a test.
 - coparent-custody-rota: **CoParent holds a custody rota, and activities are marked with whoever
   has the children.** Quick add turns "I have them 2 days, Rhian 2, me 5, Rhian 5 from the 30th"
   into one `CREATE_CUSTODY_ROTA` card, and a holiday into ordinary one-off custody events.
@@ -1129,8 +1142,8 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
     `MessagingService.recipients()` fall back to the invited parent when no other parent is
     active, so a thread or permission request can wait for them, and arrives unread when they
     accept. `GET …/parents?includeInvited=true` is opt-in, and only the Expenses and Messages
-    pages, the dashboard's expense widgets and Quick add's payer list use it. The calendar
-    still cannot name someone with no account.
+    pages, the dashboard's expense widgets and Quick add's payer list use it. (The calendar
+    now does too: see `coparent-calendar-invited-parent`.)
   - **Accepting deletes the invitee's own unassigned profile** after copying its name, colour
     and avatar onto the placeholder. Before this change, accept kept that profile and minted a
     new id, the reverse.

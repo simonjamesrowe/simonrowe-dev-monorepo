@@ -40,9 +40,9 @@ export function useParents(familyId: string | undefined) {
 }
 
 /**
- * The family's parents plus a co-parent who has been invited and not joined yet. Only for
- * expenses and messages: an invited parent can share a cost or be written to, but cannot be put
- * on the calendar, so every other screen keeps using useParents.
+ * The family's parents plus a co-parent who has been invited and not joined yet, for every
+ * screen that can name them: expenses, messages, contacts, documents and the calendar
+ * (custody included). useParents stays for what only a signed-in parent can be.
  */
 export function useParentsWithInvited(familyId: string | undefined) {
   return useQuery({

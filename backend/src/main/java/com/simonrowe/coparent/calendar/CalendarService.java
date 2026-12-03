@@ -31,7 +31,14 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class CalendarService {
 
-  private static final String ACTIVE = CoparentAccessPolicy.ACTIVE;
+  /**
+   * Who an event may name: the family's parents, and a co-parent invited and not yet joined.
+   * Custody usually starts before the co-parent accepts, and accepting adopts the invited row,
+   * so every event naming them is theirs the moment they join. A cancelled invitation
+   * ({@code uninvited}) names nobody new.
+   */
+  static final List<String> CALENDAR_PARENT_STATUSES =
+      List.of(CoparentAccessPolicy.ACTIVE, CoparentAccessPolicy.INVITED);
 
   /** Roughly two years of weekly cancellations; bounds a document that grows by user action. */
   static final int MAX_EXCLUDED_DATES = 104;
@@ -516,13 +523,13 @@ public class CalendarService {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
           "At least one valid family child is required");
     }
-    if (values.parentId() != null
-        && parents.findByIdAndFamilyIdAndStatus(values.parentId(), familyId, ACTIVE).isEmpty()) {
+    if (values.parentId() != null && parents.countByIdInAndFamilyIdAndStatusIn(
+        List.of(values.parentId()), familyId, CALENDAR_PARENT_STATUSES) != 1) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid parent identifier");
     }
     if (values.parentIds() != null && !values.parentIds().isEmpty()
-        && parents.countByIdInAndFamilyIdAndStatus(values.parentIds(), familyId, ACTIVE)
-        != values.parentIds().size()) {
+        && parents.countByIdInAndFamilyIdAndStatusIn(values.parentIds(), familyId,
+            CALENDAR_PARENT_STATUSES) != values.parentIds().size()) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
           "One or more parent identifiers are invalid");
     }
@@ -578,7 +585,8 @@ public class CalendarService {
         .toList();
     final List<ObjectId> distinct = rotaParents.stream().distinct().toList();
     if (distinct.contains(null)
-        || parents.countByIdInAndFamilyIdAndStatus(distinct, familyId, ACTIVE)
+        || parents.countByIdInAndFamilyIdAndStatusIn(distinct, familyId,
+            CALENDAR_PARENT_STATUSES)
         != distinct.size()) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
           "Every rota block needs a parent from this family");
