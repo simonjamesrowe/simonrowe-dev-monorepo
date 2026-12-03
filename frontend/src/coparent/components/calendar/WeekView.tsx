@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import type { Event, Parent } from '../../types/calendar';
 
 import { EventPill } from './EventPill';
+import { custodyOnDay, isCustody } from './custody';
 import { getEventOwnerLabel } from './eventOwners';
 import { eventsOnDay } from './multiDay';
 import { dateToYmd as toYmd, expandRecurringEvents, occurrenceTarget } from './recurrence';
@@ -35,12 +36,10 @@ const WEEK_COLUMNS = '60px repeat(7, minmax(0, 1fr))';
 const WEEK_MIN_WIDTH = '40rem';
 const ALL_DAY_SHOWN = 2;
 
-const isCustodyType = (value: string) => value.trim().toLowerCase() === 'custody';
-
 // A multi-day event is shown on every day it covers, not only the day it starts.
 const getEventsForDay = (date: Date, list: Event[]) =>
   eventsOnDay(
-    list.filter((e) => !isCustodyType(e.type)),
+    list.filter((e) => !isCustody(e)),
     toYmd(date),
   );
 
@@ -51,10 +50,6 @@ export function WeekView({
   onDayClick,
   onEventClick,
 }: WeekViewProps) {
-  const toLocalDay = (value: string) => {
-    const ymd = value.includes('T') ? value.slice(0, 10) : value;
-    return new Date(`${ymd}T12:00:00`);
-  };
   const dateToYmd = (date: Date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -84,17 +79,6 @@ export function WeekView({
   };
 
   const isTimed = (event: Event) => Boolean(event.startTime) && !event.allDay;
-
-  const getCustodyForDay = (date: Date, list: Event[]) => {
-    return list.find((e) => {
-      if (!isCustodyType(e.type)) return false;
-      const start = toLocalDay(e.startDate);
-      const end = e.endDate ? toLocalDay(e.endDate) : start;
-      const day = new Date(date);
-      day.setHours(12, 0, 0, 0);
-      return day >= start && day <= end;
-    });
-  };
 
   const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const expandedEvents = useMemo(() => {
@@ -127,10 +111,8 @@ export function WeekView({
           <div className="grid" style={{ gridTemplateColumns: WEEK_COLUMNS }}>
             <div className="p-2" /> {/* Empty corner */}
             {weekDays.map((date, i) => {
-              const custodyEvent = getCustodyForDay(date, expandedEvents);
-              const custodyParent = custodyEvent?.parentId
-                ? (parents[custodyEvent.parentId] ?? null)
-                : null;
+              const custody = custodyOnDay(expandedEvents, toYmd(date));
+              const custodyParent = custody ? (parents[custody.parentId] ?? null) : null;
               const isToday = isSameDay(date, now);
               // All-day events live in the header, so they never cover the first hours of the grid.
               const allDay = getEventsForDay(date, expandedEvents).filter((e) => !isTimed(e));
@@ -166,8 +148,8 @@ export function WeekView({
                       type="button"
                       onClick={(event) => {
                         event.stopPropagation();
-                        if (custodyEvent) {
-                          onEventClick?.(custodyEvent.id);
+                        if (custody) {
+                          onEventClick?.(...occurrenceTarget(custody.event));
                         }
                       }}
                       className={`mt-2 inline-block rounded-full px-2 py-1 text-[10px] font-medium ${
@@ -177,6 +159,7 @@ export function WeekView({
                       } `}
                     >
                       {custodyParent.name}'s day
+                      {custody?.handover && <span className="custody-handover"> · handover</span>}
                     </button>
                   )}
                   {allDay.length > 0 && (
@@ -185,7 +168,7 @@ export function WeekView({
                         <EventPill
                           key={event.id}
                           event={event}
-                          ownerLabel={getEventOwnerLabel(event, parents)}
+                          ownerLabel={getEventOwnerLabel(event, parents, custody?.parentId)}
                           onClick={(clickEvent) => {
                             clickEvent.stopPropagation();
                             onEventClick?.(...occurrenceTarget(event));
@@ -237,6 +220,7 @@ export function WeekView({
           {/* Day columns */}
           {weekDays.map((date, dayIndex) => {
             const timedEvents = getEventsForDay(date, expandedEvents).filter(isTimed);
+            const custodyParentId = custodyOnDay(expandedEvents, toYmd(date))?.parentId;
             const lanes = overlapLanes(timedEvents, (MIN_BOX_PX / HOUR_PX) * 60);
             const showNow = nowTop !== null && isSameDay(date, now);
 
@@ -274,7 +258,7 @@ export function WeekView({
                     >
                       <EventPill
                         event={event}
-                        ownerLabel={getEventOwnerLabel(event, parents)}
+                        ownerLabel={getEventOwnerLabel(event, parents, custodyParentId)}
                         onClick={() => onEventClick?.(...occurrenceTarget(event))}
                         dense={dense}
                         showTime

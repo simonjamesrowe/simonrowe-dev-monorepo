@@ -89,6 +89,9 @@ public class ScheduleChangeDecisions {
           log.warn("Could not undo part of schedule change {}", requestId, undoFailure);
         }
       }
+      // The undo writes events back directly, so whoever was marked from the moved custody
+      // is marked again from the custody that was restored.
+      calendar.remarkFromCustody(familyId);
       calendar.reopenChange(familyId, requestId, resolved.resolvedBy());
       final String why = exception instanceof ResponseStatusException status
           && status.getReason() != null ? status.getReason() : "the calendar could not be updated";
@@ -159,9 +162,14 @@ public class ScheduleChangeDecisions {
       return;
     }
     final CalendarService.EventValues values = moved(original, request.proposedChange());
+    // A rota has no parent of its own: the copy belongs to whoever's day was moved.
+    final String movedDay = request.proposedChange().originalStartDate();
+    final ObjectId parentId = movedDay == null ? values.parentId()
+        : CustodyCalendar.rotaParentOn(original, LocalDate.parse(movedDay))
+            .orElse(values.parentId());
     calendar.createEvent(familyId, new CalendarService.EventValues(values.type(), values.title(),
         values.startDate(), values.endDate(), values.startTime(), values.endTime(),
-        values.allDay(), values.parentId(), values.parentIds(), values.childIds(),
+        values.allDay(), parentId, values.parentIds(), values.childIds(),
         values.location(), values.notes(), null), request.id(), null);
     undo.push(() -> events.deleteById(request.id()));
   }

@@ -221,7 +221,7 @@ class CalendarServiceValidationTest {
 
   private CalendarEvent calendarEvent(final ObjectId id) {
     return new CalendarEvent(id, FAMILY_ID, "school", "Pickup", START, null, null, null, true,
-        null, List.of(), List.of(CHILD_ID), null, null, null, null, null, START, START);
+        null, List.of(), List.of(CHILD_ID), null, null, null, null, null, null, START, START);
   }
 
   private ScheduleChangeRequest.ProposedChange proposed(

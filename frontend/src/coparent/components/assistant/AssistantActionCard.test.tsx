@@ -82,6 +82,74 @@ describe('AssistantActionCard', () => {
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
   });
 
+  it('shows a custody rota turn by turn, with the dates its first cycle gives each', async () => {
+    const user = userEvent.setup();
+    const rota: AssistantAction = {
+      id: 'action-rota',
+      actionType: 'CREATE_CUSTODY_ROTA',
+      status: 'PENDING',
+      payload: {
+        title: null,
+        startDate: '2026-11-30',
+        endDate: null,
+        blocks: [
+          { parentId: 'parent-1', days: 2 },
+          { parentId: 'parent-2', days: 2 },
+          { parentId: 'parent-1', days: 5 },
+          { parentId: 'parent-2', days: 5 },
+        ],
+        childIds: ['child-1'],
+        notes: null,
+      },
+      fieldErrors: [],
+      revision: 0,
+      targetSnapshot: null,
+      result: null,
+      failureMessage: null,
+    };
+    render(
+      <AssistantActionCard
+        familyId="family-1"
+        batchId="batch-1"
+        action={rota}
+        online
+        options={{
+          childIds: [{ value: 'child-1', label: 'Robin Rowe' }],
+          parentId: [
+            { value: 'parent-1', label: 'Simon Rowe' },
+            { value: 'parent-2', label: 'Rhian Rowe' },
+          ],
+        }}
+        expenseContext={{ meId: 'parent-1', otherName: 'Rhian' }}
+      />,
+    );
+
+    expect(screen.getByText('You 2 days, Rhian 2, you 5, Rhian 5 · every 14 days · from Mon 30 Nov'))
+      .toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Add custody rota/ }));
+
+    const turns = screen.getByRole('group', { name: 'Turns, in order' });
+    expect(within(turns).getByLabelText('Turn 2: who has the children')).toHaveValue('parent-2');
+    expect(within(turns).getByLabelText('Turn 3: days')).toHaveValue(5);
+    expect(within(turns).getByText('Mon 30 Nov – Tue 1 Dec')).toBeInTheDocument();
+    expect(within(turns).getByText('Fri 4 Dec – Tue 8 Dec')).toBeInTheDocument();
+    expect(within(turns).getByText('Wed 9 Dec – Sun 13 Dec')).toBeInTheDocument();
+
+    await user.click(within(turns).getByRole('button', { name: 'Remove turn 4' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(editMutation.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
+      action: expect.objectContaining({
+        payload: expect.objectContaining({
+          blocks: [
+            { parentId: 'parent-1', days: 2 },
+            { parentId: 'parent-2', days: 2 },
+            { parentId: 'parent-1', days: 5 },
+          ],
+        }),
+      }),
+    }));
+  });
+
   it('explains blocked uncertainty and disables approval', () => {
     const action: AssistantAction = {
       id: 'action-1',

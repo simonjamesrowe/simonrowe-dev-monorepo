@@ -281,6 +281,29 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-custody-rota: **CoParent holds a custody rota, and activities are marked with whoever
+  has the children.** Quick add turns "I have them 2 days, Rhian 2, me 5, Rhian 5 from the 30th"
+  into one `CREATE_CUSTODY_ROTA` card, and a holiday into ordinary one-off custody events.
+  Load-bearing bits:
+  - **A rota is one custody event with `recurring.frequency: "rota"`** and ordered
+    `recurring.rota` blocks (`parentId` hex, `days`), repeating from its start date. It names no
+    parent of its own: `expandRecurringEvents` gives each day's occurrence its turn's parent.
+    Only custody may be a rota; `Recurrence.FREQUENCIES` stays daily/weekly, which is what
+    `propose_create_event` may use. The model copies the turns; it never works out dates.
+  - **One precedence rule, in `CustodyCalendar` (Java) and `custody.ts` (browser):** a one-off
+    custody event beats a repeating one (a holiday sits on the rota, which resumes in step the
+    day after), otherwise the later start wins (the incoming parent has a handover day; a newer
+    rota supersedes an older one), ties to the newer id. Both are tested on the same December
+    2026 arrangement; change one, change both.
+  - **`parentsFromCustody` on an event** means its `parentIds` came from custody, not a person.
+    Creating or editing a non-custody event with no parents (or the flag) stores the custody
+    parent of its start day; any custody create, edit, skip or delete re-marks every such
+    one-off event (`CalendarService.remarkFromCustody`, each write conditional on what it read).
+    A repeating activity stores nobody and the calendar names each occurrence's custody parent.
+    Events saved before this count as marked only while they name nobody: the old form
+    pre-selected the creator, and those stay as they are.
+  - The event form defaults to "Whoever has the children (Sam that day)"; choosing a parent ends
+    it, unchoosing everyone brings it back. A rota opened in the form is kept whole.
 - 058-coparent-contacts: **CoParent's `/contacts` is the children's shared address book**
   (`com.simonrowe.coparent.contact`, collection `contacts`, `V072CreateCoparentContacts`): the
   school office, a tutor, the football club, the childminder, the GP. Load-bearing bits:

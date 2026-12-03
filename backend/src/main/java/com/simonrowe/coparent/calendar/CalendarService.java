@@ -78,14 +78,18 @@ public class CalendarService {
       final ObjectId assistantActionId) {
     access.requireMember(familyId);
     validateEvent(familyId, values);
+    final Marking marking = marking(familyId, values, null);
     final Instant now = Instant.now();
     final CalendarEvent saved = events.save(new CalendarEvent(eventId, familyId, values.type(),
         values.title().trim(), values.startDate(), values.endDate(), values.startTime(),
-        values.endTime(), values.allDay(), values.parentId(), values.parentIds(),
-        values.childIds(), values.location(), values.notes(), values.recurring(), assistantActionId,
-        null, now, now));
+        values.endTime(), values.allDay(), values.parentId(), marking.parentIds(),
+        values.childIds(), values.location(), values.notes(), values.recurring(),
+        marking.fromCustody(), assistantActionId, null, now, now));
     audits.record(familyId, "event", saved.id(), "create",
         Map.of("type", saved.type(), "title", saved.title(), "startDate", saved.startDate()));
+    if (saved.custody()) {
+      remarkFromCustody(familyId);
+    }
     return saved;
   }
 
@@ -118,14 +122,19 @@ public class CalendarService {
       final ObjectId assistantActionId) {
     final CalendarEvent current = getEvent(familyId, eventId);
     validateEvent(familyId, values);
+    final Marking marking = marking(familyId, values, current);
     final CalendarEvent saved = events.save(new CalendarEvent(current.id(), familyId, values.type(),
         values.title().trim(), values.startDate(), values.endDate(), values.startTime(),
-        values.endTime(), values.allDay(), values.parentId(), values.parentIds(),
+        values.endTime(), values.allDay(), values.parentId(), marking.parentIds(),
         values.childIds(), values.location(), values.notes(), values.recurring(),
+        marking.fromCustody(),
         assistantActionId == null ? current.assistantActionId() : assistantActionId,
         null, current.createdAt(), Instant.now()));
     audits.record(familyId, "event", saved.id(), "update",
         Map.of("type", saved.type(), "title", saved.title(), "startDate", saved.startDate()));
+    if (current.custody() || saved.custody()) {
+      remarkFromCustody(familyId);
+    }
     return saved;
   }
 
@@ -142,10 +151,13 @@ public class CalendarService {
     events.save(new CalendarEvent(current.id(), familyId, current.type(), current.title(),
         current.startDate(), current.endDate(), current.startTime(), current.endTime(),
         current.allDay(), current.parentId(), current.parentIds(), current.childIds(),
-        current.location(), current.notes(), current.recurring(),
+        current.location(), current.notes(), current.recurring(), current.parentsFromCustody(),
         assistantActionId == null ? current.assistantActionId() : assistantActionId,
         now, current.createdAt(), now));
     audits.record(familyId, "event", eventId, "delete", Map.of("deletedAt", now));
+    if (current.custody()) {
+      remarkFromCustody(familyId);
+    }
   }
 
   /**
@@ -192,6 +204,9 @@ public class CalendarService {
     }
     audits.record(familyId, "event", eventId, skip ? "skip_occurrence" : "restore_occurrence",
         Map.of("date", day));
+    if (saved.custody()) {
+      remarkFromCustody(familyId);
+    }
     return saved;
   }
 
@@ -417,6 +432,73 @@ public class CalendarService {
     audits.record(familyId, "schedule_change_request", requestId, "withdraw", Map.of());
   }
 
+  /**
+   * Who an event is marked with. A custody block names its own parent. Anything else is marked
+   * with whoever has the children on its day, unless a person chose its parents: a request that
+   * says {@code parentsFromCustody}, or names nobody, takes the custody parent; one that leaves
+   * the flag out on an update keeps how the parents were chosen while it keeps the same parents.
+   * A repeating event falls on different parents' days, so it stores nobody and the calendar
+   * names the parent of each occurrence.
+   */
+  private Marking marking(
+      final ObjectId familyId, final EventValues values, final CalendarEvent current) {
+    if (values.type() != null && "custody".equalsIgnoreCase(values.type().trim())) {
+      return new Marking(values.parentIds(), false);
+    }
+    final boolean keptFromCustody = current != null
+        && Boolean.TRUE.equals(current.parentsFromCustody())
+        && values.parentIds().equals(current.parentIds());
+    final boolean fromCustody = values.parentsFromCustody() != null
+        ? values.parentsFromCustody()
+        : keptFromCustody || values.parentIds().isEmpty();
+    if (!fromCustody) {
+      return new Marking(values.parentIds(), false);
+    }
+    if (values.recurring() != null) {
+      return new Marking(List.of(), true);
+    }
+    final List<CalendarEvent> custody =
+        events.findByFamilyIdAndDeletedAtIsNullOrderByStartDateAsc(familyId).stream()
+            .filter(CalendarEvent::custody).toList();
+    return new Marking(markedWith(values.startDate(), custody), true);
+  }
+
+  /**
+   * Re-marks every one-off event whose parents came from custody, after a custody block was
+   * added, changed, skipped or removed. Each write is conditional on the parents it read and on
+   * still being marked from custody, so a person choosing a parent at the same moment is never
+   * overwritten. Events saved before marking existed count as from custody only while they name
+   * nobody.
+   */
+  void remarkFromCustody(final ObjectId familyId) {
+    final List<CalendarEvent> all =
+        events.findByFamilyIdAndDeletedAtIsNullOrderByStartDateAsc(familyId);
+    final List<CalendarEvent> custody = all.stream().filter(CalendarEvent::custody).toList();
+    for (final CalendarEvent event : all) {
+      if (!event.markedFromCustody() || event.recurring() != null
+          || event.startDate() == null) {
+        continue;
+      }
+      final List<ObjectId> marked = markedWith(event.startDate(), custody);
+      if (marked.equals(event.parentIds()) && event.parentsFromCustody() != null) {
+        continue;
+      }
+      mongoTemplate.updateFirst(
+          Query.query(Criteria.where("_id").is(event.id()).and("familyId").is(familyId)
+              .and("deletedAt").is(null).and("parentIds").is(event.parentIds())
+              .and("parentsFromCustody").is(event.parentsFromCustody())),
+          new Update().set("parentIds", marked).set("parentsFromCustody", true)
+              .set("updatedAt", Instant.now()),
+          CalendarEvent.class);
+    }
+  }
+
+  private static List<ObjectId> markedWith(
+      final Instant startDate, final List<CalendarEvent> custody) {
+    return CustodyCalendar.parentOn(CustodyCalendar.day(startDate), custody)
+        .map(List::of).orElse(List.of());
+  }
+
   private void validateEvent(final ObjectId familyId, final EventValues values) {
     if (values.type() == null || values.type().isBlank()
         || values.title() == null || values.title().isBlank()
@@ -445,9 +527,11 @@ public class CalendarService {
           "One or more parent identifiers are invalid");
     }
     if (values.recurring() != null
-        && !Recurrence.FREQUENCIES.contains(values.recurring().frequency())) {
+        && !Recurrence.FREQUENCIES.contains(values.recurring().frequency())
+        && !Recurrence.ROTA.equals(values.recurring().frequency())) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid recurrence frequency");
     }
+    validateRota(familyId, values);
     if (values.recurring() != null
         && !Recurrence.DAYS.containsAll(values.recurring().days())) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -459,6 +543,45 @@ public class CalendarService {
             "A series can skip at most " + MAX_EXCLUDED_DATES + " dates");
       }
       values.recurring().excludedDates().forEach(CalendarService::parseOccurrenceDate);
+    }
+  }
+
+  private void validateRota(final ObjectId familyId, final EventValues values) {
+    final CalendarEvent.Recurring recurring = values.recurring();
+    if (recurring == null) {
+      return;
+    }
+    if (!Recurrence.ROTA.equals(recurring.frequency())) {
+      if (!recurring.rota().isEmpty()) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+            "Only a rota has rota blocks");
+      }
+      return;
+    }
+    if (!"custody".equalsIgnoreCase(values.type().trim())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "Only a custody event can repeat as a rota");
+    }
+    if (recurring.rota().isEmpty() || recurring.rota().size() > Recurrence.MAX_ROTA_BLOCKS) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "A rota needs between 1 and " + Recurrence.MAX_ROTA_BLOCKS + " blocks");
+    }
+    if (recurring.rota().stream().anyMatch(block -> block.days() < 1)
+        || recurring.rotaLength() > Recurrence.MAX_ROTA_DAYS) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "Each rota block needs at least one day, and one turn at most %d"
+              .formatted(Recurrence.MAX_ROTA_DAYS));
+    }
+    final List<ObjectId> rotaParents = recurring.rota().stream()
+        .map(CalendarEvent.RotaBlock::parentId)
+        .map(id -> id != null && ObjectId.isValid(id) ? new ObjectId(id) : null)
+        .toList();
+    final List<ObjectId> distinct = rotaParents.stream().distinct().toList();
+    if (distinct.contains(null)
+        || parents.countByIdInAndFamilyIdAndStatus(distinct, familyId, ACTIVE)
+        != distinct.size()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "Every rota block needs a parent from this family");
     }
   }
 
@@ -520,12 +643,27 @@ public class CalendarService {
       List<ObjectId> childIds,
       String location,
       String notes,
-      CalendarEvent.Recurring recurring
+      CalendarEvent.Recurring recurring,
+      // True to mark the event with whoever has the children; null lets the parents decide.
+      Boolean parentsFromCustody
   ) {
     public EventValues {
       parentIds = parentIds == null ? List.of() : List.copyOf(parentIds);
       childIds = childIds == null ? List.of() : List.copyOf(childIds);
     }
+
+    /** Values that leave the marking to the parents they name. */
+    public EventValues(
+        final String type, final String title, final Instant startDate, final Instant endDate,
+        final String startTime, final String endTime, final boolean allDay,
+        final ObjectId parentId, final List<ObjectId> parentIds, final List<ObjectId> childIds,
+        final String location, final String notes, final CalendarEvent.Recurring recurring) {
+      this(type, title, startDate, endDate, startTime, endTime, allDay, parentId, parentIds,
+          childIds, location, notes, recurring, null);
+    }
+  }
+
+  private record Marking(List<ObjectId> parentIds, Boolean fromCustody) {
   }
 
   /** Complete values accepted for category create and replacement. */

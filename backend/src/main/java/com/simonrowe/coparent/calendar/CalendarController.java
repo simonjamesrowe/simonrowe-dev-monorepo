@@ -140,12 +140,13 @@ public class CalendarController {
       List<String> childIds,
       String location,
       String notes,
-      CalendarEvent.Recurring recurring
+      CalendarEvent.Recurring recurring,
+      Boolean parentsFromCustody
   ) {
     CalendarService.EventValues values() {
       return new CalendarService.EventValues(type, title, startDate, endDate, startTime, endTime,
           allDay == null || allDay, id(parentId), ids(parentIds), ids(childIds), location, notes,
-          recurring);
+          recurring, parentsFromCustody);
     }
 
     private static ObjectId id(final String value) {
@@ -184,13 +185,15 @@ public class CalendarController {
       List<String> childIds,
       String location,
       String notes,
-      CalendarEvent.Recurring recurring
+      CalendarEvent.Recurring recurring,
+      boolean parentsFromCustody
   ) {
     static EventResponse from(final CalendarEvent event) {
       return new EventResponse(event.id().toHexString(), event.familyId().toHexString(),
           event.type(), event.title(), event.startDate(), event.endDate(), event.startTime(),
           event.endTime(), event.allDay(), hex(event.parentId()), ids(event.parentIds()),
-          ids(event.childIds()), event.location(), event.notes(), event.recurring());
+          ids(event.childIds()), event.location(), event.notes(), event.recurring(),
+          event.markedFromCustody());
     }
 
     private static String hex(final ObjectId id) {

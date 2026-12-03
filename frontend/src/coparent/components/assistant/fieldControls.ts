@@ -27,7 +27,9 @@ export type FieldControl =
   /** Any of: checkbox chips, stored as an array in the order the choices are listed. */
   | { kind: 'checkboxes'; choices: AssistantEditorOption[]; short?: boolean }
   /** A known type, or the parent's own words. */
-  | { kind: 'eventType'; choices: AssistantEditorOption[] };
+  | { kind: 'eventType'; choices: AssistantEditorOption[] }
+  /** A custody rota's turns in order: a parent and a number of days each. */
+  | { kind: 'rota'; choices: AssistantEditorOption[] };
 
 /** Up to this many choices show as chips; more become a select. */
 const CHIP_LIMIT = 4;
@@ -140,6 +142,9 @@ export function fieldControl(
       choices.push({ value, label: value });
     }
     return { kind: 'select', choices, placeholder: false };
+  }
+  if (key === 'blocks' && action.actionType === 'CREATE_CUSTODY_ROTA') {
+    return { kind: 'rota', choices: options.parentId ?? [] };
   }
   const choices = options[key];
   if (choices) return idChoices(action, key, value, choices, required);

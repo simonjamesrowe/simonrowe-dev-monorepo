@@ -59,6 +59,7 @@ export const expandRecurringEvents = (events: Event[], rangeStart: string, range
           ...event,
           id: `${event.id}:${startYmd}`,
           sourceId: event.id,
+          seriesStartDate: toYmd(event.startDate),
           startDate: startYmd,
           endDate: startYmd,
         });
@@ -85,6 +86,29 @@ export const expandRecurringEvents = (events: Event[], rangeStart: string, range
           ...event,
           id: `${event.id}:${startYmd}`,
           sourceId: event.id,
+          seriesStartDate: toYmd(event.startDate),
+          startDate: startYmd,
+          endDate: startYmd,
+        });
+      }
+      return days;
+    }
+
+    if (frequency === 'rota') {
+      const blocks = (event.recurring.rota ?? []).filter((block) => block.days > 0);
+      const length = blocks.reduce((total, block) => total + block.days, 0);
+      if (length === 0) return [];
+      const days: Event[] = [];
+      for (let day = new Date(effectiveStart); day <= effectiveEnd; day = addDays(day, 1)) {
+        const startYmd = dateToYmd(day);
+        if (skipped.has(startYmd)) continue;
+        days.push({
+          ...event,
+          id: `${event.id}:${startYmd}`,
+          sourceId: event.id,
+          seriesStartDate: toYmd(event.startDate),
+          // Each day of a rota belongs to its turn's parent.
+          parentId: rotaParentOn(event, startYmd),
           startDate: startYmd,
           endDate: startYmd,
         });
@@ -94,6 +118,32 @@ export const expandRecurringEvents = (events: Event[], rangeStart: string, range
 
     return [event];
   });
+};
+
+const MS_PER_DAY = 86_400_000;
+
+/** Whole days from one YYYY-MM-DD to another, counted on the calendar, not in hours. */
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.UTC(+to.slice(0, 4), +to.slice(5, 7) - 1, +to.slice(8, 10))
+    - Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10))) / MS_PER_DAY);
+
+/**
+ * The parent whose turn a rota gives a YYYY-MM-DD day, or null outside the rota. The turns
+ * repeat in order from the event's start: the backend's `CustodyCalendar.rotaParentOn` does
+ * the same sum.
+ */
+export const rotaParentOn = (event: Event, ymd: string): string | null => {
+  const blocks = (event.recurring?.rota ?? []).filter((block) => block.days > 0);
+  const length = blocks.reduce((total, block) => total + block.days, 0);
+  const start = toYmd(event.startDate);
+  if (event.recurring?.frequency !== 'rota' || length === 0 || ymd < start) return null;
+  if (event.endDate && ymd > toYmd(event.endDate)) return null;
+  let offset = ((daysBetween(start, ymd) % length) + length) % length;
+  for (const block of blocks) {
+    if (offset < block.days) return block.parentId;
+    offset -= block.days;
+  }
+  return null;
 };
 
 /**

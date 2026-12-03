@@ -19,11 +19,20 @@ export interface Child {
   avatarUrl: string | null;
 }
 
+/** One parent's turn in a custody rota. */
+export interface RotaBlock {
+  parentId: string;
+  days: number;
+}
+
 export interface RecurringPattern {
-  frequency: 'daily' | 'weekly';
+  /** A `rota` is a custody event whose turns repeat in order from its start date. */
+  frequency: 'daily' | 'weekly' | 'rota';
   days?: string[];
   /** YYYY-MM-DD dates on which one occurrence is skipped, e.g. a cancelled week. */
   excludedDates?: string[];
+  /** A rota's turns in order, such as Simon 2, Rhian 2, Simon 5, Rhian 5. */
+  rota?: RotaBlock[];
 }
 
 export interface Event {
@@ -42,6 +51,13 @@ export interface Event {
   location?: string;
   notes: string | null;
   recurring: RecurringPattern | null;
+  /**
+   * True when the parents were filled in from whoever has the children that day, so the
+   * calendar names the custody parent of each occurrence rather than a stored choice.
+   */
+  parentsFromCustody?: boolean;
+  /** On an occurrence of a repeating event, the date the series began. */
+  seriesStartDate?: string;
 }
 
 export interface ProposedChange {
