@@ -39,6 +39,16 @@ public record CalendarEvent(
     childIds = childIds == null ? List.of() : List.copyOf(childIds);
   }
 
+  /**
+   * Whether this event is marked with whoever has the children rather than a parent somebody
+   * chose. An event saved before marking existed counts only while it names nobody. The
+   * browser's {@code markedFromCustody} in {@code custody.ts} applies the same rule.
+   */
+  public boolean markedFromCustody() {
+    return !custody() && (Boolean.TRUE.equals(parentsFromCustody)
+        || (parentsFromCustody == null && parentIds.isEmpty()));
+  }
+
   /** Whether this is a custody block rather than something the children do. */
   public boolean custody() {
     return type != null && "custody".equalsIgnoreCase(type.trim());

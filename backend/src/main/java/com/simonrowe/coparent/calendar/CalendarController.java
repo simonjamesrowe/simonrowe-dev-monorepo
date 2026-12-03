@@ -193,13 +193,7 @@ public class CalendarController {
           event.type(), event.title(), event.startDate(), event.endDate(), event.startTime(),
           event.endTime(), event.allDay(), hex(event.parentId()), ids(event.parentIds()),
           ids(event.childIds()), event.location(), event.notes(), event.recurring(),
-          fromCustody(event));
-    }
-
-    // An event saved before marking existed counts as from custody only while it names nobody.
-    private static boolean fromCustody(final CalendarEvent event) {
-      return !event.custody() && (Boolean.TRUE.equals(event.parentsFromCustody())
-          || (event.parentsFromCustody() == null && event.parentIds().isEmpty()));
+          event.markedFromCustody());
     }
 
     private static String hex(final ObjectId id) {

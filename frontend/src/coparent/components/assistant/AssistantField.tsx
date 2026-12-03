@@ -130,7 +130,8 @@ function RotaTurns({ name, control, choices, value, onChange }: {
               type="number"
               inputMode="numeric"
               min={1}
-              max={28}
+              // The server caps the whole cycle (MAX_ROTA_DAYS), not one turn.
+              max={56}
               step={1}
               aria-label={`Turn ${index + 1}: days`}
               value={turn.days ?? ''}

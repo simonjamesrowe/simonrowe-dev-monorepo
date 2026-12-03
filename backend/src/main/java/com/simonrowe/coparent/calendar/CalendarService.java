@@ -475,9 +475,7 @@ public class CalendarService {
         events.findByFamilyIdAndDeletedAtIsNullOrderByStartDateAsc(familyId);
     final List<CalendarEvent> custody = all.stream().filter(CalendarEvent::custody).toList();
     for (final CalendarEvent event : all) {
-      final boolean fromCustody = Boolean.TRUE.equals(event.parentsFromCustody())
-          || (event.parentsFromCustody() == null && event.parentIds().isEmpty());
-      if (event.custody() || event.recurring() != null || !fromCustody
+      if (!event.markedFromCustody() || event.recurring() != null
           || event.startDate() == null) {
         continue;
       }
