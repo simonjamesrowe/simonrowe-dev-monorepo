@@ -8,7 +8,6 @@ import { ScheduleChangeDrawer } from '../components/calendar/ScheduleChangeDrawe
 import { ScheduleChangeRequestModal } from '../components/calendar/ScheduleChangeRequestModal';
 import {
   useFamilies,
-  useParents,
   useParentsWithInvited,
   useChildren,
   useEvents,
@@ -108,9 +107,8 @@ const CalendarPage = () => {
   const isEditing = Boolean(editingEventId);
   const initialDate = searchParams.get('date') || todayYmd;
 
-  const { data: parents = [] } = useParents(activeFamilyId);
-  // A change request names the co-parent even before they join; nothing else on the calendar
-  // shows an invited parent.
+  // A co-parent invited and not yet joined is on the calendar too: custody usually starts
+  // before they accept, and accepting keeps their id, so their events become theirs.
   const { data: parentsWithInvited = [] } = useParentsWithInvited(activeFamilyId);
   const { data: children = [] } = useChildren(activeFamilyId);
   const { data: events = [] } = useEvents(activeFamilyId);
@@ -139,7 +137,7 @@ const CalendarPage = () => {
   const currentParentId = useCurrentParentId(activeFamilyId) ?? '';
 
   // Transform data to match component expectations
-  const transformedParents: Parent[] = parents.map((p) => ({
+  const transformedParents: Parent[] = parentsWithInvited.map((p) => ({
     id: p.id,
     name: p.fullName.split(' ')[0] || p.fullName,
     fullName: p.fullName,

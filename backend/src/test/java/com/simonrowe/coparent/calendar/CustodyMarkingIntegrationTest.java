@@ -103,6 +103,36 @@ class CustodyMarkingIntegrationTest extends AbstractIntegrationTest {
   }
 
   @Test
+  void namesCoParentWhoHasNotJoinedAndKeepsThemWhenTheyDo() throws Exception {
+    final Fixture fixture = invitedFamily();
+    create(fixture, rota(fixture)).andExpect(status().isCreated());
+    create(fixture, custody(fixture, fixture.bob(), "2026-12-18", "2026-12-25"))
+        .andExpect(status().isCreated());
+    final String inTheRota = activity(fixture, "2026-12-02");
+    final String inTheHoliday = activity(fixture, "2026-12-20");
+    expectMarked(fixture, inTheRota, fixture.bob());
+    expectMarked(fixture, inTheHoliday, fixture.bob());
+
+    accept();
+    org.assertj.core.api.Assertions.assertThat(parentId("bob")).isEqualTo(fixture.bob());
+    mockMvc.perform(get(EVENT, fixture.familyId(), inTheHoliday).with(user("bob")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.parentIds", contains(fixture.bob())));
+  }
+
+  @Test
+  void refusesCoParentWhoseInvitationWasCancelled() throws Exception {
+    final Fixture fixture = invitedFamily();
+    final Invitation invitation = invitations.findAll().getFirst();
+    mockMvc.perform(post("/api/coparent/invitations/{id}/cancel", invitation.id())
+            .with(user("alice")))
+        .andExpect(status().is2xxSuccessful());
+    create(fixture, custody(fixture, fixture.bob(), "2026-12-18", "2026-12-25"))
+        .andExpect(status().isBadRequest());
+    create(fixture, rota(fixture)).andExpect(status().isBadRequest());
+  }
+
+  @Test
   void neverRemarksParentSomebodyChose() throws Exception {
     final Fixture fixture = family();
     create(fixture, rota(fixture)).andExpect(status().isCreated());
@@ -200,6 +230,13 @@ class CustodyMarkingIntegrationTest extends AbstractIntegrationTest {
   }
 
   private Fixture family() throws Exception {
+    final Fixture fixture = invitedFamily();
+    accept();
+    return fixture;
+  }
+
+  // Bob's row is reserved at invitation and adopted, same id, when he accepts.
+  private Fixture invitedFamily() throws Exception {
     mockMvc.perform(get("/api/coparent/me").with(user("alice"))).andExpect(status().isOk());
     final MvcResult familyResult = mockMvc.perform(post("/api/coparent/families")
             .with(user("alice"))
@@ -214,12 +251,6 @@ class CustodyMarkingIntegrationTest extends AbstractIntegrationTest {
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"email\":\"bob@example.com\",\"role\":\"co-parent\"}"))
         .andExpect(status().isCreated());
-    final Invitation invitation = invitations.findAll().getFirst();
-    mockMvc.perform(post("/api/coparent/invitations/accept")
-            .with(user("bob"))
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"token\":\"" + invitation.token() + "\"}"))
-        .andExpect(status().isOk());
     final MvcResult childResult = mockMvc.perform(post(
             "/api/coparent/families/{familyId}/children", familyId)
             .with(user("alice"))
@@ -228,7 +259,21 @@ class CustodyMarkingIntegrationTest extends AbstractIntegrationTest {
         .andExpect(status().isCreated()).andReturn();
     return new Fixture(familyId,
         JsonPath.read(childResult.getResponse().getContentAsString(), "$.id"),
-        parentId("alice"), parentId("bob"));
+        parentId("alice"), invitedParentId("bob@example.com"));
+  }
+
+  private void accept() throws Exception {
+    final Invitation invitation = invitations.findAll().getFirst();
+    mockMvc.perform(post("/api/coparent/invitations/accept")
+            .with(user("bob"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"token\":\"" + invitation.token() + "\"}"))
+        .andExpect(status().isOk());
+  }
+
+  private String invitedParentId(final String email) {
+    return mongoTemplate.findOne(Query.query(Criteria.where("email").is(email)
+        .and("status").is("invited")), Parent.class).id().toHexString();
   }
 
   private String parentId(final String subject) {

@@ -82,13 +82,11 @@ class CalendarServiceValidationTest {
         .thenReturn(0L, 1L, 1L);
     assertBadRequest(() -> service.createEvent(FAMILY_ID, validEvent()));
 
-    when(parents.findByIdAndFamilyIdAndStatus(PARENT_ID, FAMILY_ID, "active"))
-        .thenReturn(Optional.empty());
+    // A parent the family does not have, active or invited, is refused either way it is named.
+    when(parents.countByIdInAndFamilyIdAndStatusIn(List.of(PARENT_ID), FAMILY_ID,
+        List.of("active", "invited"))).thenReturn(0L);
     assertBadRequest(() -> service.createEvent(FAMILY_ID, event("school", "Pickup", START, null,
         List.of(CHILD_ID), PARENT_ID, List.of(), null)));
-
-    when(parents.countByIdInAndFamilyIdAndStatus(List.of(PARENT_ID), FAMILY_ID, "active"))
-        .thenReturn(0L);
     assertBadRequest(() -> service.createEvent(FAMILY_ID, event("school", "Pickup", START, null,
         List.of(CHILD_ID), null, List.of(PARENT_ID), null)));
 

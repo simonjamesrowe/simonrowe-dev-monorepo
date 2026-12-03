@@ -98,8 +98,9 @@ export function QuickAddDrawer({ open, onClose }: { open: boolean; onClose: () =
     })) ?? [],
     childId: children.data?.map((child) => ({ value: child.id, label: child.fullName })) ?? [],
     childIds: children.data?.map((child) => ({ value: child.id, label: child.fullName })) ?? [],
-    parentId: parents.data?.map((parent) => ({ value: parent.id, label: parent.fullName })) ?? [],
-    parentIds: parents.data?.map((parent) => ({ value: parent.id, label: parent.fullName })) ?? [],
+    // Events, custody and rota turns can name a co-parent who has not joined yet.
+    parentId: expenseParents.data?.map((parent) => ({ value: parent.id, label: parent.fullName })) ?? [],
+    parentIds: expenseParents.data?.map((parent) => ({ value: parent.id, label: parent.fullName })) ?? [],
     recipientId: parents.data?.filter((parent) => parent.id !== currentParentId)
       .map((parent) => ({ value: parent.id, label: parent.fullName })) ?? [],
     payerId: expenseParents.data?.map((parent) => ({ value: parent.id, label: parent.fullName })) ?? [],

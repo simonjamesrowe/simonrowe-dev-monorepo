@@ -31,4 +31,7 @@ public interface ParentRepository extends MongoRepository<Parent, ObjectId> {
       ObjectId familyId, String email, String status);
 
   long countByIdInAndFamilyIdAndStatus(List<ObjectId> ids, ObjectId familyId, String status);
+
+  long countByIdInAndFamilyIdAndStatusIn(
+      List<ObjectId> ids, ObjectId familyId, Collection<String> statuses);
 }

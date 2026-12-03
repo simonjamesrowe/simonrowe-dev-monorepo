@@ -748,6 +748,16 @@ public class AssistantProposalService {
   }
 
   /**
+   * Who an event, a custody block or a rota turn can name: the family's parents and a
+   * co-parent invited to join, exactly as {@code CalendarService} accepts them.
+   */
+  private Set<ObjectId> calendarParents(final ObjectId familyId) {
+    return parents.findByFamilyIdAndStatusIn(familyId,
+            List.of(CoparentAccessPolicy.ACTIVE, CoparentAccessPolicy.INVITED)).stream()
+        .map(Parent::id).collect(java.util.stream.Collectors.toSet());
+  }
+
+  /**
    * Who a new thread can go to: the other active parents, or the invited co-parent while
    * nobody else has joined, exactly as {@code MessagingService} decides it.
    */
@@ -800,9 +810,7 @@ public class AssistantProposalService {
     final Set<ObjectId> allowedChildren = children.findByFamilyIdAndDeletedAtIsNull(familyId)
         .stream().map(child -> child.id()).collect(java.util.stream.Collectors.toSet());
     requiredFamilyIds(payload, "childIds", allowedChildren, errors);
-    final Set<ObjectId> allowedParents = parents
-        .findByFamilyIdAndStatus(familyId, CoparentAccessPolicy.ACTIVE).stream()
-        .map(Parent::id).collect(java.util.stream.Collectors.toSet());
+    final Set<ObjectId> allowedParents = calendarParents(familyId);
     optionalFamilyId(payload, "parentId", allowedParents, errors);
     optionalFamilyIds(payload, "parentIds", allowedParents, errors);
   }
@@ -823,10 +831,8 @@ public class AssistantProposalService {
       errors.add(new AssistantProposalBatch.FieldError("endDate",
           "The rota cannot end before it starts"));
     }
-    final Set<String> allowedParents = parents
-        .findByFamilyIdAndStatus(familyId, CoparentAccessPolicy.ACTIVE).stream()
-        .map(parent -> parent.id().toHexString())
-        .collect(java.util.stream.Collectors.toSet());
+    final Set<String> allowedParents = calendarParents(familyId).stream()
+        .map(ObjectId::toHexString).collect(java.util.stream.Collectors.toSet());
     final List<Map<String, Object>> blocks = new ArrayList<>();
     boolean unmatched = false;
     boolean badDays = false;
@@ -884,9 +890,7 @@ public class AssistantProposalService {
     } else {
       optionalFamilyIds(payload, "childIds", allowedChildren, errors);
     }
-    final Set<ObjectId> allowedParents = parents
-        .findByFamilyIdAndStatus(familyId, CoparentAccessPolicy.ACTIVE).stream()
-        .map(Parent::id).collect(java.util.stream.Collectors.toSet());
+    final Set<ObjectId> allowedParents = calendarParents(familyId);
     optionalFamilyId(payload, "parentId", allowedParents, errors);
     optionalFamilyIds(payload, "parentIds", allowedParents, errors);
   }
