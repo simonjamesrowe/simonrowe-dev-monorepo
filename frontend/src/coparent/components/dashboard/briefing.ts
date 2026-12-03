@@ -1,6 +1,7 @@
 import { type DayEvent, eventOnDay } from '../calendar/multiDay';
 import { dateToYmd, expandRecurringEvents } from '../calendar/recurrence';
 import type { Event } from '../../types/calendar';
+import { custodyParentOn, isCustody } from '../calendar/custody';
 
 /** The parts of a child the briefing needs: who they are and the colour that marks them. */
 export interface BriefingChild {
@@ -43,7 +44,6 @@ export const addDaysTo = (ymd: string, offset: number): Date => {
   date.setDate(date.getDate() + offset);
   return date;
 };
-const isCustody = (event: Event) => event.type.trim().toLowerCase() === 'custody';
 
 /**
  * Titles are often written "Ethan - Football training". The child is already named beside the
@@ -138,22 +138,8 @@ export const isFinished = (item: BriefingItem, now: Date): boolean => {
   return now.getHours() * 60 + now.getMinutes() >= end;
 };
 
-const custodyParentOf = (event: Event) => event.parentIds?.[0] ?? event.parentId ?? null;
-
 /** Which parent has the children on a day, read from custody events, or null if none says. */
-export const custodyParentOn = (events: Event[], ymd: string): string | null => {
-  const day = expandRecurringEvents(
-    events.filter(isCustody).map((event) => ({ ...event, startDate: toYmd(event.startDate) })),
-    ymd,
-    ymd,
-  ).find((event) => {
-    const start = toYmd(event.startDate);
-    // A repeating custody day is that day alone; a one-off block runs to its end date.
-    const end = event.recurring ? start : toYmd(event.endDate ?? event.startDate);
-    return start <= ymd && ymd <= end;
-  });
-  return day ? custodyParentOf(day) : null;
-};
+export { custodyParentOn };
 
 /** The next day within a fortnight on which the children move to a different parent. */
 export const nextHandover = (

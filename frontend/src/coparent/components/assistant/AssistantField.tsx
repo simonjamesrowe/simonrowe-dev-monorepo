@@ -1,6 +1,11 @@
+import { Plus, X } from 'lucide-react';
 import { useId, useState } from 'react';
-import { Controller, type Control, type UseFormRegister } from 'react-hook-form';
+import { Controller, useWatch, type Control, type UseFormRegister } from 'react-hook-form';
 
+import { formatDay } from '../calendar/eventSummary';
+import { addDays, dateToYmd } from '../calendar/recurrence';
+
+import { rotaBlocks } from './actionSummary';
 import { toggleChoice, type AssistantEditorOption, type FieldControl } from './fieldControls';
 
 type Values = Record<string, unknown>;
@@ -73,6 +78,90 @@ function EventTypeChoice({ name, choices, value, onChange }: {
   );
 }
 
+type Turn = { parentId: string | null; days: number | null };
+
+/** "Mon 30 Nov – Tue 1 Dec": the days one turn covers in the rota's first cycle. */
+function turnDates(start: string, turns: Turn[]): string[] {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return [];
+  let day = new Date(`${start}T12:00:00`);
+  return turns.map((turn) => {
+    const days = Math.max(turn.days ?? 0, 0);
+    if (days === 0) return '';
+    const first = dateToYmd(day);
+    const last = dateToYmd(addDays(day, days - 1));
+    day = addDays(day, days);
+    return first === last ? formatDay(first) : `${formatDay(first)} – ${formatDay(last)}`;
+  });
+}
+
+/**
+ * A rota's turns in order, each a parent and a number of days, with the dates the first cycle
+ * gives each one so the arithmetic can be checked before approving.
+ */
+function RotaTurns({ name, control, choices, value, onChange }: {
+  name: string;
+  control: Control<Values>;
+  choices: AssistantEditorOption[];
+  value: unknown;
+  onChange: (value: Turn[]) => void;
+}) {
+  const turns = rotaBlocks(value);
+  const start = useWatch({ control, name: 'startDate' });
+  const dates = turnDates(typeof start === 'string' ? start : '', turns);
+  const change = (index: number, turn: Partial<Turn>) =>
+    onChange(turns.map((current, at) => (at === index ? { ...current, ...turn } : current)));
+  return (
+    <div className="assistant-rota">
+      <ol className="assistant-rota__turns">
+        {turns.map((turn, index) => (
+          <li className="assistant-rota__turn" key={index}>
+            <select
+              aria-label={`Turn ${index + 1}: who has the children`}
+              name={`${name}-${index}-parent`}
+              value={turn.parentId ?? ''}
+              onChange={(event) => change(index, { parentId: event.target.value || null })}
+            >
+              <option value="">Choose…</option>
+              {choices.map((choice) => (
+                <option key={choice.value} value={choice.value}>{choice.label}</option>
+              ))}
+            </select>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={28}
+              step={1}
+              aria-label={`Turn ${index + 1}: days`}
+              value={turn.days ?? ''}
+              onChange={(event) => change(index, {
+                days: event.target.value === '' ? null : Number(event.target.value),
+              })}
+            />
+            <span className="assistant-rota__days">days</span>
+            {dates[index] && <span className="assistant-rota__dates">{dates[index]}</span>}
+            <button
+              type="button"
+              className="assistant-rota__remove"
+              aria-label={`Remove turn ${index + 1}`}
+              onClick={() => onChange(turns.filter((_, at) => at !== index))}
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button"
+        className="cp-button cp-button--quiet cp-button--sm"
+        onClick={() => onChange([...turns, { parentId: null, days: 1 }])}
+      >
+        <Plus size={14} aria-hidden="true" /> Add a turn
+      </button>
+    </div>
+  );
+}
+
 /**
  * One field of a Quick add card. Chips and other controls that are not a single input are a
  * labelled group rather than a label, since a label may hold only one control.
@@ -88,7 +177,8 @@ export function AssistantField({ name, label, control, wide, error, form }: {
   const id = useId();
   const labelId = `${id}-label`;
   const errorId = `${id}-error`;
-  const grouped = control.kind === 'radio' || control.kind === 'checkboxes' || control.kind === 'eventType';
+  const grouped = control.kind === 'radio' || control.kind === 'checkboxes'
+    || control.kind === 'eventType' || control.kind === 'rota';
   const className = [
     'assistant-field',
     wide ? 'assistant-field--wide' : '',
@@ -103,7 +193,7 @@ export function AssistantField({ name, label, control, wide, error, form }: {
     return (
       <div
         className={className}
-        role={control.kind === 'checkboxes' ? 'group' : 'radiogroup'}
+        role={control.kind === 'checkboxes' || control.kind === 'rota' ? 'group' : 'radiogroup'}
         aria-labelledby={labelId}
         aria-describedby={described}
       >
@@ -112,6 +202,12 @@ export function AssistantField({ name, label, control, wide, error, form }: {
           name={name}
           control={form.control}
           render={({ field }) => {
+            if (control.kind === 'rota') {
+              return (
+                <RotaTurns name={id} control={form.control} choices={control.choices}
+                  value={field.value} onChange={field.onChange} />
+              );
+            }
             if (control.kind === 'eventType') {
               return <EventTypeChoice name={id} choices={control.choices} value={field.value} onChange={field.onChange} />;
             }

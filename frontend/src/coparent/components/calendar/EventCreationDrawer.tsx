@@ -22,6 +22,8 @@ export interface EventCreationDrawerProps {
   /** Skips (or, with `skip` false, restores) one occurrence of the event being edited. */
   onSkipOccurrence?: (date: string, skip: boolean) => Promise<void>;
   currentParentId: string;
+  /** The family's events, so the form can say who has the children on the chosen day. */
+  familyEvents?: Event[];
   onSubmit: (eventData: Omit<Event, 'id'>) => Promise<void>;
   /** Deletes the event being edited (the whole series, for a repeating event). */
   onDelete?: () => Promise<void>;
@@ -51,6 +53,7 @@ export function EventCreationDrawer({
   occurrenceDate,
   onSkipOccurrence,
   currentParentId,
+  familyEvents,
   onSubmit,
   onDelete,
   onRequestChange,
@@ -211,6 +214,7 @@ export function EventCreationDrawer({
                     parents={parents}
                     children={children}
                     currentParentId={currentParentId}
+                    familyEvents={familyEvents}
                     initialDate={initialDate}
                     initialEvent={event}
                     onSubmit={handleFormSubmit}

@@ -4,7 +4,7 @@
 // than shown as an id.
 
 import type { AssistantAction } from '../../types/assistant';
-import { describeEvent, describeWhen, describeRepeat, formatDay, joinNames } from '../calendar/eventSummary';
+import { describeEvent, describeRota, describeWhen, describeRepeat, formatDay, joinNames } from '../calendar/eventSummary';
 import { formatMoney, parsePounds, previewShares, type PayerChoice } from '../expenses/money';
 
 import type { AssistantEditorOptions } from './fieldControls';
@@ -28,6 +28,7 @@ export const ACTION_LABELS: Record<string, string> = {
   ADD_DOCUMENT_VERSION: 'Add new version of document',
   CREATE_CONTACT: 'Add contact',
   UPDATE_CONTACT: 'Update contact',
+  CREATE_CUSTODY_ROTA: 'Add custody rota',
 };
 
 /** An event the card may point at, so a target can be named with its child and date. */
@@ -263,6 +264,17 @@ function scheduleChange(context: ActionSummaryContext, payload: Record<string, u
   return join(eventName(context, payload, 'originalEventId'), change);
 }
 
+/** A rota's turns from a payload, skipping anything that is not one. */
+export function rotaBlocks(value: unknown): { parentId: string | null; days: number | null }[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
+    .map((item) => ({
+      parentId: typeof item.parentId === 'string' && item.parentId ? item.parentId : null,
+      days: typeof item.days === 'number' && Number.isFinite(item.days) ? item.days : null,
+    }));
+}
+
 /** The summary for one proposed action. Never throws on a payload missing fields. */
 export function summarizeAction(action: AssistantAction, context: ActionSummaryContext = {}): ActionSummary {
   const payload = action.payload ?? {};
@@ -279,6 +291,14 @@ export function summarizeAction(action: AssistantAction, context: ActionSummaryC
     }
     case 'DELETE_EVENT':
       return { label, detail: eventName(context, payload, 'eventId') };
+    case 'CREATE_CUSTODY_ROTA': {
+      const blocks = rotaBlocks(payload.blocks);
+      const start = text(payload.startDate);
+      const turns = blocks.length > 0
+        ? describeRota(blocks, (id) => personName(context, id, ['parentId', 'parentIds']))
+        : null;
+      return { label, detail: join(turns, start && `from ${formatDay(start)}`) };
+    }
     case 'CREATE_CATEGORY':
       return { label, detail: text(payload.name) };
     case 'UPDATE_CATEGORY': {

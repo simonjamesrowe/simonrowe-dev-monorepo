@@ -14274,6 +14274,15 @@ body[data-narration-bar] .app-layout__main {
 .assistant-drawer .assistant-field__other { margin-top: 0.5rem; }
 .assistant-drawer .assistant-field .assistant-field__error { color: var(--expense-rose-text); font-size: 0.72rem; font-weight: 600; line-height: 1.4; }
 
+/* Quick add custody rota: one row per turn, with the dates the first cycle gives it. */
+.assistant-drawer .assistant-rota { display: flex; flex-direction: column; gap: 0.5rem; }
+.assistant-drawer .assistant-rota__turns { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.assistant-drawer .assistant-rota__turn { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem auto auto; align-items: center; gap: 0.5rem; }
+.assistant-drawer .assistant-rota__days { color: var(--expense-muted); font-size: 0.78rem; }
+.assistant-drawer .assistant-rota__dates { grid-column: 1 / -2; grid-row: 2; color: var(--expense-text-2); font-size: 0.75rem; font-weight: 600; }
+.assistant-drawer .assistant-rota__remove { grid-column: 4; grid-row: 1; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 1px solid var(--expense-border-strong); border-radius: 999px; background: var(--expense-surface); color: var(--expense-muted); cursor: pointer; }
+.assistant-drawer .assistant-rota > .cp-button { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.3rem; }
+
 /* A number with its unit inside the box: "50 %". */
 .assistant-drawer .assistant-field > .assistant-input-suffix { position: relative; display: block; color: inherit; font-size: inherit; font-weight: inherit; }
 .assistant-drawer .assistant-input-suffix input { padding-right: 2rem !important; }

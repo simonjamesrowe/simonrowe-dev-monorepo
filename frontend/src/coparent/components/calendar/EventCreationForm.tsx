@@ -12,13 +12,16 @@ import {
 
 import type { Child, Event, Parent, RecurringPattern } from '../../types/calendar';
 
-import { describeEvent } from './eventSummary';
+import { custodyParentOn, markedFromCustody } from './custody';
+import { describeEvent, describeRota } from './eventSummary';
 import { DEFAULT_EVENT_TYPES } from './eventTypeColors';
 
 export interface EventCreationFormProps {
   parents: Parent[];
   children: Child[];
   currentParentId: string;
+  /** The family's events, so the form can say who has the children on the chosen day. */
+  familyEvents?: Event[];
   initialDate?: string;
   initialEvent?: Partial<Event>;
   onSubmit?: (data: Omit<Event, 'id'>) => void | Promise<void>;
@@ -55,6 +58,7 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
       parents,
       children,
       currentParentId,
+      familyEvents,
       initialDate,
       initialEvent,
       onSubmit,
@@ -83,6 +87,8 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
     );
     const [custodyParentId, setCustodyParentId] = useState(currentParentId);
     const [selectedParentIds, setSelectedParentIds] = useState<string[]>([]);
+    // Anything but custody is marked with whoever has the children unless somebody is chosen.
+    const [fromCustody, setFromCustody] = useState(true);
     const [recurrence, setRecurrence] = useState<RecurringPattern | null>(null);
     const stopDrawerDrag = useCallback((event: PointerEvent | MouseEvent) => {
       event.stopPropagation();
@@ -90,6 +96,7 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
     const resolvedType = type.trim() || 'activity';
     const normalizedType = resolvedType.toLowerCase();
     const isCustody = normalizedType === 'custody';
+    const isRota = recurrence?.frequency === 'rota';
     const normalizeDate = (value: string) => (value.includes('T') ? value.slice(0, 10) : value);
     const normalizedStartDate = normalizeDate(startDate);
     // A repeating event's end date is when the series stops; leaving it empty means it keeps
@@ -145,23 +152,34 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
       setNotes(initialEvent.notes ?? '');
       setSelectedChildIds(initialEvent.childIds ?? children.map((child) => child.id));
       setCustodyParentId(initialEvent.parentId ?? currentParentId);
+      const marked = markedFromCustody({
+        type: initialEvent.type ?? 'activity',
+        parentId: initialEvent.parentId ?? null,
+        parentIds: initialEvent.parentIds,
+        parentsFromCustody: initialEvent.parentsFromCustody,
+      } as Event);
+      setFromCustody(marked);
       setSelectedParentIds(
-        initialEvent.parentIds && initialEvent.parentIds.length > 0
-          ? initialEvent.parentIds
-          : initialEvent.parentId
-            ? [initialEvent.parentId]
-            : [],
+        marked
+          ? []
+          : initialEvent.parentIds && initialEvent.parentIds.length > 0
+            ? initialEvent.parentIds
+            : initialEvent.parentId
+              ? [initialEvent.parentId]
+              : [],
       );
       setRecurrence(initialEvent.recurring ?? null);
     }, [initialEvent, children, currentParentId, today]);
 
     useEffect(() => {
-      if (isCustody) {
-        setSelectedParentIds([]);
-      } else if (selectedParentIds.length === 0 && currentParentId) {
-        setSelectedParentIds([currentParentId]);
-      }
-    }, [isCustody, currentParentId]);
+      if (isCustody) setSelectedParentIds([]);
+    }, [isCustody]);
+
+    // Who has the children on the event's day, so "whoever has them" can name them.
+    const parentWithChildren = useMemo(
+      () => (familyEvents ? custodyParentOn(familyEvents, normalizeDate(startDate)) : null),
+      [familyEvents, startDate],
+    );
 
     const previewEvent: Event = useMemo(() => {
       return {
@@ -173,8 +191,10 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
         startTime: isCustody || allDay ? undefined : startTime,
         endTime: isCustody || allDay ? undefined : endTime,
         allDay: isCustody ? true : allDay,
-        parentId: isCustody ? custodyParentId : null,
-        parentIds: isCustody ? [] : selectedParentIds,
+        // A rota names each turn's parent, so the event itself names nobody.
+        parentId: isCustody && !isRota ? custodyParentId : null,
+        parentIds: isCustody || fromCustody ? [] : selectedParentIds,
+        parentsFromCustody: !isCustody && fromCustody,
         childIds: selectedChildIds,
         location: location || undefined,
         notes: notes.trim() || null,
@@ -190,6 +210,8 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
       allDay,
       custodyParentId,
       selectedParentIds,
+      fromCustody,
+      isRota,
       selectedChildIds,
       location,
       notes,
@@ -205,9 +227,18 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
 
     const handleToggleParent = (parentId: string) => {
       if (isCustody) return;
-      setSelectedParentIds((prev) =>
-        prev.includes(parentId) ? prev.filter((id) => id !== parentId) : [...prev, parentId],
-      );
+      // Choosing somebody ends "whoever has the children"; choosing nobody brings it back.
+      const current = fromCustody ? [] : selectedParentIds;
+      const next = current.includes(parentId)
+        ? current.filter((id) => id !== parentId)
+        : [...current, parentId];
+      setSelectedParentIds(next);
+      setFromCustody(next.length === 0);
+    };
+
+    const handleWhoeverHasThem = () => {
+      setSelectedParentIds([]);
+      setFromCustody(true);
     };
 
     const handleChangeType = (nextType: string) => {
@@ -256,6 +287,7 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
         parentId: previewEvent.parentId,
         // The update API replaces the whole event, so a field left out here is erased.
         parentIds: previewEvent.parentIds,
+        parentsFromCustody: previewEvent.parentsFromCustody,
         childIds: previewEvent.childIds,
         location: previewEvent.location,
         notes: previewEvent.notes,
@@ -583,6 +615,12 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
                 })}
               </div>
 
+              {isRota && recurrence?.rota && (
+                <p className="mt-3 text-sm text-slate-600 dark:text-slate-300" data-testid="rota-summary">
+                  {describeRota(recurrence.rota, (id) => parents.find((parent) => parent.id === id)?.name)}
+                </p>
+              )}
+
               {recurrence?.frequency === 'weekly' && (
                 // Seven 32px chips with 6px gaps fit a phone's form column on one row.
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -607,13 +645,38 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
 
             {/* One question about parents, never two lists of the same names: custody has one
                 parent, any other event can involve either or both. */}
+            {isRota ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Each turn of the rota says who has the children.
+              </p>
+            ) : (
             <div>
               <p className={labelClass}>{isCustody ? 'Who has the children?' : 'Who is going?'}</p>
               <div className="grid gap-2 sm:grid-cols-2">
+                {!isCustody && (
+                  <button
+                    type="button"
+                    aria-pressed={fromCustody}
+                    onClick={handleWhoeverHasThem}
+                    className={`flex items-center gap-3 rounded-xl border px-4 py-2.5 text-left transition sm:col-span-2 ${
+                      fromCustody
+                        ? 'border-teal-500 bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-100'
+                        : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <span className="flex-1 text-sm font-medium">
+                      Whoever has the children
+                      {parentWithChildren && parents.find((p) => p.id === parentWithChildren)
+                        ? ` (${parents.find((p) => p.id === parentWithChildren)?.name} that day)`
+                        : ''}
+                    </span>
+                    {fromCustody && <Check size={16} aria-hidden="true" />}
+                  </button>
+                )}
                 {parents.map((parent) => {
                   const selected = isCustody
                     ? custodyParentId === parent.id
-                    : selectedParentIds.includes(parent.id);
+                    : !fromCustody && selectedParentIds.includes(parent.id);
                   return (
                     <button
                       key={parent.id}
@@ -644,9 +707,10 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
               <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                 {isCustody
                   ? 'The children stay with this parent for the whole block.'
-                  : 'Choose one of you or both. You can both always see it.'}
+                  : 'Follows the custody calendar unless you choose one of you or both. You can both always see it.'}
               </p>
             </div>
+            )}
           </section>
         </div>
       </div>

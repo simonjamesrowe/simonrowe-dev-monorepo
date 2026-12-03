@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import type { Event, Parent } from '../../types/calendar';
 
 import { EventPill } from './EventPill';
+import { custodyOnDay, isCustody, type CustodyDay } from './custody';
 import { getEventOwnerLabel } from './eventOwners';
 import { eventsOnDay } from './multiDay';
 import { expandRecurringEvents, occurrenceTarget } from './recurrence';
@@ -21,7 +22,7 @@ interface DayData {
   isCurrentMonth: boolean;
   isToday: boolean;
   custodyParent: Parent | null;
-  custodyEventId: string | null;
+  custody: CustodyDay | null;
   events: Event[];
 }
 
@@ -33,11 +34,6 @@ export function MonthView({
   onEventClick,
 }: MonthViewProps) {
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const isCustodyType = (value: string) => value.trim().toLowerCase() === 'custody';
-  const toLocalDay = (value: string) => {
-    const ymd = value.includes('T') ? value.slice(0, 10) : value;
-    return new Date(`${ymd}T12:00:00`);
-  };
   const dateToYmd = (date: Date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -72,19 +68,12 @@ export function MonthView({
     while (current <= endDate) {
       const dateStr = dateToYmd(current);
 
-      // Find custody parent for this day
-      const custodyEvent = expandedEvents.find((e) => {
-        if (!isCustodyType(e.type)) return false;
-        const start = toLocalDay(e.startDate);
-        const end = e.endDate ? toLocalDay(e.endDate) : start;
-        const currentDay = new Date(current);
-        currentDay.setHours(12, 0, 0, 0);
-        return currentDay >= start && currentDay <= end;
-      });
+      // Who has the children: a holiday over the rota wins, and so does the incoming parent.
+      const custody = custodyOnDay(expandedEvents, dateStr);
 
       // Non-custody events on this day, including every day of a multi-day one
       const dayEvents = eventsOnDay(
-        expandedEvents.filter((e) => !isCustodyType(e.type)),
+        expandedEvents.filter((e) => !isCustody(e)),
         dateStr,
       );
 
@@ -92,8 +81,8 @@ export function MonthView({
         date: new Date(current),
         isCurrentMonth: current.getMonth() === month,
         isToday: current.toDateString() === todayKey,
-        custodyParent: custodyEvent?.parentId ? (parents[custodyEvent.parentId] ?? null) : null,
-        custodyEventId: custodyEvent?.id ?? null,
+        custodyParent: custody ? (parents[custody.parentId] ?? null) : null,
+        custody,
         events: dayEvents,
       });
 
@@ -207,13 +196,14 @@ export function MonthView({
                     type="button"
                     onClick={(event) => {
                       event.stopPropagation();
-                      if (day.custodyEventId) {
-                        onEventClick?.(day.custodyEventId);
+                      if (day.custody) {
+                        onEventClick?.(...occurrenceTarget(day.custody.event));
                       }
                     }}
                     className="absolute right-1 top-1 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-medium text-slate-600 shadow-sm hover:bg-white"
                   >
                     {day.custodyParent.name}'s day
+                    {day.custody?.handover && <span className="custody-handover"> · handover</span>}
                   </button>
                 )}
 
@@ -223,7 +213,7 @@ export function MonthView({
                   <EventPill
                     key={event.id}
                     event={event}
-                    ownerLabel={getEventOwnerLabel(event, parents)}
+                    ownerLabel={getEventOwnerLabel(event, parents, day.custody?.parentId)}
                     onClick={(e) => {
                       e.stopPropagation();
                       onEventClick?.(...occurrenceTarget(event));

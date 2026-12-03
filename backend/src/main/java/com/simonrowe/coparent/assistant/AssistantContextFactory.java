@@ -176,6 +176,14 @@ public class AssistantContextFactory {
     result.put("startDate", event.startDate().toString());
     result.put("endDate", event.endDate() == null ? null : event.endDate().toString());
     result.put("allDay", event.allDay());
+    // On a custody event, who the children are with; a rota names each turn's parent instead.
+    result.put("parentId", event.parentId() == null ? null : event.parentId().toHexString());
+    result.put("repeats", event.recurring() == null ? null : event.recurring().frequency());
+    if (event.recurring() != null && !event.recurring().rota().isEmpty()) {
+      result.put("rota", event.recurring().rota().stream()
+          .map(block -> Map.of("parentId", String.valueOf(block.parentId()), "days", block.days()))
+          .toList());
+    }
     result.put("parentIds", event.parentIds().stream().map(ObjectId::toHexString).toList());
     result.put("childIds", event.childIds().stream().map(ObjectId::toHexString).toList());
     result.put("location", event.location());

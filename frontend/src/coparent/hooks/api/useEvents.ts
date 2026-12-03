@@ -25,9 +25,13 @@ export interface CreateEventRequest {
   location?: string;
   notes?: string | null;
   recurring?: {
-    frequency: 'daily' | 'weekly';
+    frequency: 'daily' | 'weekly' | 'rota';
     days?: string[];
+    excludedDates?: string[];
+    rota?: { parentId: string; days: number }[];
   } | null;
+  /** True to mark the event with whoever has the children that day. */
+  parentsFromCustody?: boolean;
 }
 
 export type UpdateEventRequest = Partial<CreateEventRequest>;

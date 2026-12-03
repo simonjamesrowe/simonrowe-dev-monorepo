@@ -350,6 +350,31 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
   }
 
   @Test
+  void blocksRotaTurnWhoseParentCannotBeMatched() throws Exception {
+    final Fixture fixture = fixture();
+    when(chatModel.call(any(org.springframework.ai.chat.prompt.Prompt.class)))
+        .thenReturn(new ChatResponse(List.of(new Generation(AssistantMessage.builder()
+            .content("")
+            .toolCalls(List.of(toolCall(1, "propose_create_custody_rota", """
+                {"title":null,"startDate":"2026-11-30","endDate":null,"blocks":[
+                {"parentId":"%s","days":2},{"parentId":null,"days":2}],"childIds":null,
+                "notes":null}
+                """.formatted(fixture.aliceId()))))
+            .build()))));
+
+    mockMvc.perform(multipart(
+            "/api/coparent/families/{familyId}/assistant/batches", fixture.familyId())
+            .param("text", "Me two days, then the other one two days")
+            .with(user("alice")))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.actions[0].actionType", is("CREATE_CUSTODY_ROTA")))
+        .andExpect(jsonPath("$.actions[0].status", is("BLOCKED")))
+        .andExpect(jsonPath("$.actions[0].fieldErrors[0].field", is("blocks")))
+        .andExpect(jsonPath("$.actions[0].payload.blocks[1].days", is(2)))
+        .andExpect(jsonPath("$.actions[0].payload.childIds", contains(fixture.childId())));
+  }
+
+  @Test
   void acceptsEditableDateOnlyEventValuesFromTheAssistant() throws Exception {
     final Fixture fixture = fixture();
     final String arguments = """
@@ -413,7 +438,7 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
             .param("text", "A note with every supported action")
             .with(user("alice")))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.actions.length()", is(16)))
+        .andExpect(jsonPath("$.actions.length()", is(17)))
         .andReturn();
     final String body = created.getResponse().getContentAsString();
     final String batchId = JsonPath.read(body, "$.id");
@@ -435,10 +460,22 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
     }
 
     final AssistantProposalBatch stored = proposals.findById(new ObjectId(batchId)).orElseThrow();
-    assertThat(stored.actions()).hasSize(16).allSatisfy(action ->
+    assertThat(stored.actions()).hasSize(17).allSatisfy(action ->
         assertThat(action.status()).isEqualTo(AssistantProposalBatch.ActionStatus.APPLIED));
     assertThat(mongoTemplate.getCollection("audits")
-        .countDocuments(new Document("entityType", "assistant_action"))).isEqualTo(16);
+        .countDocuments(new Document("entityType", "assistant_action"))).isEqualTo(17);
+    // A rota for nobody in particular is for every child, and its turns keep their order.
+    assertThat(events.findAll()).filteredOn(event -> event.recurring() != null
+            && "rota".equals(event.recurring().frequency()))
+        .singleElement()
+        .satisfies(rota -> {
+          assertThat(rota.type()).isEqualTo("custody");
+          assertThat(rota.childIds()).containsExactly(new ObjectId(fixture.childId()));
+          assertThat(rota.recurring().rota()).extracting(CalendarEvent.RotaBlock::days)
+              .containsExactly(2, 2, 5, 5);
+          assertThat(rota.recurring().rota().getFirst().parentId())
+              .isEqualTo(fixture.aliceId());
+        });
     assertThat(events.findById(targets.updateEventId()).orElseThrow())
         .satisfies(updated -> {
           assertThat(updated.title()).isEqualTo("Updated appointment");
@@ -801,7 +838,8 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
     events.save(new CalendarEvent(target.id(), target.familyId(), target.type(), target.title(),
         target.startDate(), target.endDate(), target.startTime(), target.endTime(),
         target.allDay(), target.parentId(), target.parentIds(), target.childIds(),
-        target.location(), target.notes(), target.recurring(), null, null, target.createdAt(),
+        target.location(), target.notes(), target.recurring(), target.parentsFromCustody(),
+        null, null, target.createdAt(),
         observedAt.plusSeconds(60)));
     mockMvc.perform(post(APPROVE_PATH, fixture.familyId(), batchId, staleTargetId)
             .with(user("alice"))
@@ -833,7 +871,7 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
     events.save(new CalendarEvent(action.operationId(), new ObjectId(fixture.familyId()),
         "school", "School fair", Instant.parse("2026-09-29T16:00:00Z"),
         Instant.parse("2026-09-29T18:00:00Z"), null, null, false, null, List.of(),
-        List.of(new ObjectId(fixture.childId())), "School", null, null, action.id(), null,
+        List.of(new ObjectId(fixture.childId())), "School", null, null, null, action.id(), null,
         now, now));
     mongoTemplate.updateFirst(Query.query(Criteria.where("_id").is(batch.id())), new Update()
         .set("actions.0.status", AssistantProposalBatch.ActionStatus.APPLYING)
@@ -884,7 +922,8 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
         "Appointment", Instant.parse("2026-10-03T09:00:00Z"), now);
     final CalendarEvent updateEvent = events.save(new CalendarEvent(null, familyId,
         seeded.type(), seeded.title(), seeded.startDate(), seeded.endDate(), null, null, false,
-        null, List.of(), List.of(childId), null, null, SKIPPING_SERIES, null, null, now, now));
+        null, List.of(), List.of(childId), null, null, SKIPPING_SERIES, null, null, null, now,
+        now));
     final CalendarEvent deleteEvent = events.save(event(familyId, childId,
         "Old event", Instant.parse("2026-10-04T09:00:00Z"), now));
     final EventCategory updateCategory = categories.save(new EventCategory(null, familyId,
@@ -935,7 +974,7 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
       final Instant now) {
     return new CalendarEvent(null, familyId, "appointment", title, start,
         start.plusSeconds(3600), null, null, false, null, List.of(), List.of(childId),
-        null, null, null, null, null, now, now);
+        null, null, null, null, null, null, now, now);
   }
 
   private static ChatResponse proposalResponse(final String childId) {
@@ -1013,7 +1052,13 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
             {"contactId":"%s","targetHint":null,"kind":null,"name":null,"organisation":null,
             "role":null,"childIds":null,"phone":null,"email":"office@new-school.example",
             "address":null,"website":null,"note":null}
-            """.formatted(targets.contactId())));
+            """.formatted(targets.contactId())),
+        toolCall(17, "propose_create_custody_rota", """
+            {"title":null,"startDate":"2026-11-30","endDate":null,"blocks":[
+            {"parentId":"%s","days":2},{"parentId":"%s","days":2},
+            {"parentId":"%s","days":5},{"parentId":"%s","days":5}],"childIds":[],"notes":null}
+            """.formatted(fixture.aliceId(), fixture.bobId(), fixture.aliceId(),
+            fixture.bobId())));
     final AssistantMessage output = AssistantMessage.builder().content("")
         .toolCalls(calls).build();
     return new ChatResponse(List.of(new Generation(output)));

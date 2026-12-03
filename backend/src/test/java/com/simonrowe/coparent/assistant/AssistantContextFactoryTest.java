@@ -70,7 +70,7 @@ class AssistantContextFactoryTest {
       final Instant start = now.plusSeconds(index * 60L);
       allEvents.add(new CalendarEvent(new ObjectId(), familyId, "school", "Event " + index,
           start, null, null, null, true, parentId, List.of(parentId), List.of(new ObjectId()),
-          null, "private note", null, null, null, now, now));
+          null, "private note", null, null, null, null, now, now));
     }
     when(events.findByFamilyIdAndDeletedAtIsNullOrderByStartDateAsc(familyId))
         .thenReturn(allEvents);

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import type { Event, Parent, Child } from '../../types/calendar';
 
+import { custodyOnDay, isCustody } from './custody';
 import { getEventOwnerLabel } from './eventOwners';
 import { getEventTypeColor } from './eventTypeColors';
 import { eventsOnDay, timeLabel } from './multiDay';
@@ -46,11 +47,6 @@ export function DayView({
     return `${year}-${month}-${day}`;
   };
   const dateStr = dateToYmd(currentDate);
-  const isCustodyType = (value: string) => value.trim().toLowerCase() === 'custody';
-  const toLocalDay = (value: string) => {
-    const ymd = value.includes('T') ? value.slice(0, 10) : value;
-    return new Date(`${ymd}T12:00:00`);
-  };
 
   const expandedEvents = useMemo(() => {
     return expandRecurringEvents(events, dateToYmd(currentDate), dateToYmd(currentDate));
@@ -58,22 +54,14 @@ export function DayView({
 
   // A multi-day event is shown on every day it covers, not only the day it starts.
   const dayEvents = useMemo(
-    () => eventsOnDay(expandedEvents.filter((e) => !isCustodyType(e.type)), dateStr),
+    () => eventsOnDay(expandedEvents.filter((e) => !isCustody(e)), dateStr),
     [expandedEvents, dateStr],
   );
 
-  const custodyEvent = useMemo(() => {
-    return expandedEvents.find((e) => {
-      if (!isCustodyType(e.type)) return false;
-      const start = toLocalDay(e.startDate);
-      const end = e.endDate ? toLocalDay(e.endDate) : start;
-      const day = new Date(currentDate);
-      day.setHours(12, 0, 0, 0);
-      return day >= start && day <= end;
-    });
-  }, [expandedEvents, currentDate]);
-
-  const custodyParent = custodyEvent?.parentId ? parents[custodyEvent.parentId] : null;
+  // A holiday over the rota wins, and on a handover day so does the incoming parent.
+  const custody = useMemo(() => custodyOnDay(expandedEvents, dateStr), [expandedEvents, dateStr]);
+  const custodyParent = custody ? parents[custody.parentId] : null;
+  const ownerLabel = (event: Event) => getEventOwnerLabel(event, parents, custody?.parentId);
 
   const formatHour = (hour: number) => {
     if (hour === 0) return '12 AM';
@@ -186,8 +174,8 @@ export function DayView({
           <button
             type="button"
             onClick={() => {
-              if (custodyEvent) {
-                onEventClick?.(custodyEvent.id);
+              if (custody) {
+                onEventClick?.(...occurrenceTarget(custody.event));
               }
             }}
             className={`mb-6 w-full rounded-xl border p-4 text-left transition ${
@@ -211,6 +199,7 @@ export function DayView({
                   } `}
                 >
                   {custodyParent.name}'s day
+                  {custody?.handover && <span className="custody-handover"> · handover</span>}
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400">
                   {children.map((c) => c.name).join(' & ')} with {custodyParent.name}
@@ -236,9 +225,9 @@ export function DayView({
                     className={`w-full rounded-xl border p-3 text-left transition-all duration-150 hover:shadow-md ${colors.bg} ${colors.border} `}
                   >
                     <div className={`text-sm font-medium ${colors.text}`}>{event.title}</div>
-                    {getEventOwnerLabel(event, parents) && (
+                    {ownerLabel(event) && (
                       <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                        {getEventOwnerLabel(event, parents)}
+                        {ownerLabel(event)}
                       </div>
                     )}
                     {event.location && (
@@ -314,7 +303,7 @@ export function DayView({
 
             const colors = getEventColors(event.type);
             const eventChildren = children.filter((c) => event.childIds.includes(c.id));
-            const ownerLabel = getEventOwnerLabel(event, parents);
+            const label = ownerLabel(event);
             const timeRange = timeLabel(event);
             const short = position.height < FULL_CARD_PX;
 
@@ -345,9 +334,9 @@ export function DayView({
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className={`truncate font-semibold ${colors.text}`}>{event.title}</div>
-                        {ownerLabel && (
+                        {label && (
                           <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                            {ownerLabel}
+                            {label}
                           </div>
                         )}
                         <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">

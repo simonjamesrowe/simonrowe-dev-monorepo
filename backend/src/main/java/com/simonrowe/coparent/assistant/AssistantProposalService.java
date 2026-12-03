@@ -440,6 +440,7 @@ public class AssistantProposalService {
         target = documentTarget(familyId, payload, errors);
         validateDocumentDates(payload, errors);
       }
+      case CREATE_CUSTODY_ROTA -> validateRota(familyId, payload, errors);
       case CREATE_CONTACT -> validateContact(familyId, payload, false, errors);
       case UPDATE_CONTACT -> {
         target = contactTarget(familyId, payload, errors);
@@ -806,6 +807,70 @@ public class AssistantProposalService {
     optionalFamilyIds(payload, "parentIds", allowedParents, errors);
   }
 
+  /**
+   * Checks a proposed custody rota. The blocks are kept in the order the note gave them, since
+   * the order is the rota; a block whose parent cannot be matched has its parent cleared so the
+   * parent picks it. A rota for nobody in particular is for every child.
+   */
+  private void validateRota(
+      final ObjectId familyId,
+      final Map<String, Object> payload,
+      final List<AssistantProposalBatch.FieldError> errors) {
+    requireText(payload, "startDate", errors);
+    final Instant start = parsedInstant(payload, "startDate", errors);
+    final Instant end = parsedInstant(payload, "endDate", errors);
+    if (start != null && end != null && end.isBefore(start)) {
+      errors.add(new AssistantProposalBatch.FieldError("endDate",
+          "The rota cannot end before it starts"));
+    }
+    final Set<String> allowedParents = parents
+        .findByFamilyIdAndStatus(familyId, CoparentAccessPolicy.ACTIVE).stream()
+        .map(parent -> parent.id().toHexString())
+        .collect(java.util.stream.Collectors.toSet());
+    final List<Map<String, Object>> blocks = new ArrayList<>();
+    boolean unmatched = false;
+    boolean badDays = false;
+    int total = 0;
+    if (payload.get("blocks") instanceof List<?> supplied) {
+      for (final Object item : supplied) {
+        if (!(item instanceof Map<?, ?> block)) {
+          continue;
+        }
+        final String parentId = text(block.get("parentId"));
+        final boolean known = parentId != null && allowedParents.contains(parentId);
+        unmatched |= !known;
+        final Integer days = block.get("days") instanceof Number number
+            && number.doubleValue() == Math.rint(number.doubleValue())
+            ? number.intValue() : null;
+        badDays |= days == null || days < 1;
+        total += days == null ? 0 : Math.max(days, 0);
+        final Map<String, Object> kept = new LinkedHashMap<>();
+        kept.put("parentId", known ? parentId : null);
+        kept.put("days", days);
+        blocks.add(kept);
+      }
+    }
+    payload.put("blocks", List.copyOf(blocks));
+    if (blocks.isEmpty() || blocks.size() > Recurrence.MAX_ROTA_BLOCKS) {
+      errors.add(new AssistantProposalBatch.FieldError("blocks",
+          "Give the rota between 1 and %d turns".formatted(Recurrence.MAX_ROTA_BLOCKS)));
+    } else if (unmatched) {
+      errors.add(new AssistantProposalBatch.FieldError("blocks",
+          "Choose which parent has the children in each turn"));
+    } else if (badDays || total > Recurrence.MAX_ROTA_DAYS) {
+      errors.add(new AssistantProposalBatch.FieldError("blocks",
+          "Each turn needs at least one day, and the whole rota at most %d"
+              .formatted(Recurrence.MAX_ROTA_DAYS)));
+    }
+    final List<String> liveChildren = children.findByFamilyIdAndDeletedAtIsNull(familyId).stream()
+        .map(child -> child.id().toHexString()).toList();
+    if (stringList(payload.get("childIds")).isEmpty()) {
+      payload.put("childIds", liveChildren);
+    }
+    requiredFamilyIds(payload, "childIds", liveChildren.stream().map(ObjectId::new)
+        .collect(java.util.stream.Collectors.toSet()), errors);
+  }
+
   private void validateEventUpdateReferences(
       final ObjectId familyId,
       final Map<String, Object> payload,
@@ -1152,6 +1217,8 @@ public class AssistantProposalService {
         Set.of("childIds", "section", "title", "datedOn", "dueOn", "dueKind", "note"));
     result.put(AssistantProposalBatch.ActionType.ADD_DOCUMENT_VERSION,
         Set.of("documentId", "targetHint", "datedOn", "dueOn", "dueKind"));
+    result.put(AssistantProposalBatch.ActionType.CREATE_CUSTODY_ROTA,
+        Set.of("title", "startDate", "endDate", "blocks", "childIds", "notes"));
     final Set<String> contact = Set.copyOf(AssistantInferenceService.CONTACT_FIELDS);
     result.put(AssistantProposalBatch.ActionType.CREATE_CONTACT, contact);
     final Set<String> updateContact = new java.util.HashSet<>(contact);

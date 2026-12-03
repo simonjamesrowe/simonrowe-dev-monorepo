@@ -70,7 +70,24 @@ public class AssistantInferenceService {
       startDate to its first occurrence and endDate to the last date the series runs; the
       calendar repeats the event on recurringDays between those two dates. Use a null endDate
       only when the source gives no end at all. The calendar cannot pause a series, so when an
-      activity stops for holidays or half terms, say so in notes.
+      activity stops for holidays or half terms, say so in notes. For anything other than
+      custody, leave parentId null and parentIds empty unless the source says which parent goes
+      or takes them: the calendar marks it with whoever has the children that day.
+
+      Custody: who the children are with. A custody event's parentId is the parent the children
+      are with, and "I", "me" and "my" mean the signed-in parent. A repeating arrangement ("I
+      have them 2 days, then Rhian 2, then me 5, then Rhian 5") is one
+      propose_create_custody_rota: startDate is the first day of the first turn, and blocks are
+      the turns in the order the source gives them, each a parentId and a whole number of days.
+      Copy the numbers as written and never work out dates for them: the calendar repeats the
+      turns from startDate. endDate is the last day of the rota, or null when it has no end. A
+      holiday, a swap or any other stretch that departs from the rota is a separate
+      propose_create_event with type custody, allDay true, parentId the parent who has the
+      children, and startDate and endDate the first and last day as the source gives them. Make
+      one event per parent's stretch. The calendar shows a one-off custody event over the rota
+      and goes back to the rota, in step, the day after it ends, so never restate or restart the
+      rota after a holiday. Two stretches may share their handover day: the parent whose stretch
+      starts that day has it. Never set recurringFrequency on a custody event.
 
       Expenses: money is pounds sterling. Write amount as pounds with two decimals, such as
       45.00, and set currency to GBP. If the source gives an amount in another currency, such
@@ -292,6 +309,13 @@ public class AssistantInferenceService {
         tool("propose_create_event", "Create a calendar event", eventSchema(false)),
         tool("propose_update_event", "Update an existing calendar event", eventSchema(true)),
         tool("propose_delete_event", "Delete an existing calendar event", targetSchema("eventId")),
+        tool("propose_create_custody_rota",
+            "Set up a repeating custody arrangement: whose turn it is, for how many days, in order",
+            objectSchema(("""
+                    "title":%s,"startDate":%s,"endDate":%s,"blocks":%s,"childIds":%s,\
+                    "notes":%s""").formatted(nullableString(), date(), nullableDate(),
+                    rotaBlocks(), stringArray(), nullableString()),
+                "title", "startDate", "endDate", "blocks", "childIds", "notes")),
         tool("propose_create_category", "Create a non-system event category",
             objectSchema("\"name\":%s,\"icon\":%s,\"color\":%s".formatted(
                 stringType(), stringType(), nullableString()), "name", "icon", "color")),
@@ -471,6 +495,20 @@ public class AssistantInferenceService {
     return """
         {"type":["string","null"],\
         "description":"24-hour HH:mm. 6pm is 18:00 and 6:30pm is 18:30."}""";
+  }
+
+  private static String date() {
+    return """
+        {"type":"string","description":"YYYY-MM-DD"}""";
+  }
+
+  /** A rota's turns in order. Days are whole numbers copied from the source, never derived. */
+  private static String rotaBlocks() {
+    return """
+        {"type":"array","items":{"type":"object","properties":{\
+        "parentId":{"type":["string","null"],"description":"The parent the children are with"},\
+        "days":{"type":"integer","description":"How many days this turn lasts"}},\
+        "required":["parentId","days"],"additionalProperties":false}}""";
   }
 
   private static String nullableDate() {

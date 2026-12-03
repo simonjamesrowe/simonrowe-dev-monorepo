@@ -1,6 +1,7 @@
 package com.simonrowe.coparent.assistant;
 
 import com.simonrowe.coparent.calendar.CalendarService;
+import com.simonrowe.coparent.calendar.Recurrence;
 import com.simonrowe.coparent.contact.FamilyContactService;
 import com.simonrowe.coparent.document.DocumentService;
 import com.simonrowe.coparent.document.DocumentUploads;
@@ -227,6 +228,9 @@ public class AssistantActionExecutor {
     return switch (action.actionType()) {
       case CREATE_EVENT -> eventResult(events.findByAssistantActionId(action.id())
           .orElseGet(() -> calendar.createEvent(familyId, eventValues(payload, null),
+              action.operationId(), action.id())));
+      case CREATE_CUSTODY_ROTA -> eventResult(events.findByAssistantActionId(action.id())
+          .orElseGet(() -> calendar.createEvent(familyId, rotaValues(payload),
               action.operationId(), action.id())));
       case UPDATE_EVENT -> {
         final ObjectId eventId = id(payload, "eventId");
@@ -526,7 +530,34 @@ public class AssistantActionExecutor {
         recurrence == null ? null : new CalendarEvent.Recurring(recurrence, recurringDays,
             // The assistant cannot see or propose skipped dates, so an update keeps them.
             current == null || current.recurring() == null
-                ? List.of() : current.recurring().excludedDates()));
+                ? List.of() : current.recurring().excludedDates(),
+            // Nor a rota's turns: an update that leaves a rota a rota keeps them.
+            current == null || current.recurring() == null
+                || !recurrence.equals(current.recurring().frequency())
+                ? List.of() : current.recurring().rota()));
+  }
+
+  /**
+   * A rota is one all-day custody event whose turns repeat from its start. It names no parent
+   * of its own: each day belongs to its turn's parent.
+   */
+  private static CalendarService.EventValues rotaValues(final Map<String, Object> payload) {
+    final List<CalendarEvent.RotaBlock> blocks = new java.util.ArrayList<>();
+    if (payload.get("blocks") instanceof List<?> supplied) {
+      for (final Object item : supplied) {
+        if (item instanceof Map<?, ?> block && block.get("days") instanceof Number days) {
+          blocks.add(new CalendarEvent.RotaBlock(
+              block.get("parentId") instanceof String parentId ? parentId : null,
+              days.intValue()));
+        }
+      }
+    }
+    return new CalendarService.EventValues("custody",
+        string(payload, "title", "Custody rota"),
+        instant(payload, "startDate", null), instant(payload, "endDate", null),
+        null, null, true, null, List.of(), ids(payload, "childIds", List.of()), null,
+        string(payload, "notes", null),
+        new CalendarEvent.Recurring(Recurrence.ROTA, List.of(), List.of(), blocks), false);
   }
 
   private static CalendarService.CategoryValues categoryValues(

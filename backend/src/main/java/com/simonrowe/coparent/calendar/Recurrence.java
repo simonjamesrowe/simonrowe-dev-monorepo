@@ -14,7 +14,21 @@ import java.util.Optional;
  */
 public final class Recurrence {
 
+  /** What an ordinary event repeats by, and what Quick add may propose for one. */
   public static final List<String> FREQUENCIES = List.of("daily", "weekly");
+
+  /**
+   * A custody rota: blocks of days per parent, repeated in order. Only a custody event can be
+   * one, and only Quick add's rota card or the API makes one, so it is not in
+   * {@link #FREQUENCIES}.
+   */
+  public static final String ROTA = "rota";
+
+  /** The most days one turn of a rota may take: eight weeks covers every common arrangement. */
+  public static final int MAX_ROTA_DAYS = 56;
+
+  /** The most blocks in one turn of a rota. */
+  public static final int MAX_ROTA_BLOCKS = 12;
 
   public static final List<String> DAYS = List.of(
       "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday");

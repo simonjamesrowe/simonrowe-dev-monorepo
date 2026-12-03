@@ -65,7 +65,9 @@ public record AssistantProposalBatch(
     ADD_DOCUMENT_VERSION,
     CREATE_CONTACT,
     /** Changes only the fields the proposal sets; a blank field keeps what the contact has. */
-    UPDATE_CONTACT;
+    UPDATE_CONTACT,
+    /** One custody event that repeats its parents' turns, such as 2-2-5-5 days a fortnight. */
+    CREATE_CUSTODY_ROTA;
 
     /** Whether approving this type needs files, which only the multipart approval carries. */
     public boolean needsFiles() {

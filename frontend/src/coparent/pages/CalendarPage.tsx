@@ -45,6 +45,7 @@ type ApiEvent = {
   location?: string;
   notes?: string | null;
   recurring?: Event['recurring'] | null;
+  parentsFromCustody?: boolean;
 };
 
 type ApiScheduleChangeRequest = {
@@ -172,6 +173,7 @@ const CalendarPage = () => {
       location: e.location ?? undefined,
       notes: e.notes ?? null,
       recurring: e.recurring ?? null,
+      parentsFromCustody: e.parentsFromCustody,
     };
   });
 
@@ -356,6 +358,7 @@ const CalendarPage = () => {
         onDelete={editingEventId ? () => handleDeleteEvent(editingEventId) : undefined}
         onRequestChange={handleRequestChange}
         currentParentId={currentParentId}
+        familyEvents={transformedEvents}
         onSubmit={(eventData) => {
           if (drawerMode === 'edit' && editingEventId) {
             return handleUpdateEvent(editingEventId, eventData);

@@ -31,6 +31,24 @@ export function joinNames(names: string[]): string {
 }
 
 /** "every Tuesday", "every Mon and Thu", "every day", plus "until Fri 18 Dec" when it stops. */
+/**
+ * A rota in words: "Simon 2 days, Rhian 2, Simon 5, Rhian 5 · every 14 days". A parent who
+ * cannot be named is "someone", so a turn is never silently dropped from the count.
+ */
+export function describeRota(
+  blocks: { parentId: string | null; days: number | null }[],
+  nameOf: (parentId: string) => string | null | undefined,
+): string {
+  const turns = blocks.map((block, index) => {
+    const who = (block.parentId && nameOf(block.parentId)) || 'someone';
+    const days = block.days ?? 0;
+    if (index > 0) return `${who} ${days}`;
+    return `${who.charAt(0).toUpperCase()}${who.slice(1)} ${days} ${days === 1 ? 'day' : 'days'}`;
+  });
+  const length = blocks.reduce((total, block) => total + (block.days ?? 0), 0);
+  return turns.length > 0 ? `${turns.join(', ')} · every ${length} days` : 'No turns yet';
+}
+
 export function describeRepeat(
   frequency: string | null | undefined,
   days: string[] | null | undefined,

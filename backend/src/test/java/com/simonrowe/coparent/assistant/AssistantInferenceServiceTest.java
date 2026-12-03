@@ -37,7 +37,7 @@ class AssistantInferenceServiceTest {
   @Test
   @SuppressWarnings("unchecked")
   void definesCompleteStrictInertToolCatalog() throws Exception {
-    assertThat(service.toolCallbacks()).hasSize(21);
+    assertThat(service.toolCallbacks()).hasSize(22);
     for (var callback : service.toolCallbacks()) {
       final String schemaJson = callback.getToolDefinition().inputSchema();
       assertThat(schemaJson).doesNotContain("%s");

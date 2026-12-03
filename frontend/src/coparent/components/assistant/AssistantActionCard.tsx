@@ -47,6 +47,7 @@ const requiredFields: Record<string, string[]> = {
   ADD_DOCUMENT_VERSION: ['documentId', 'datedOn'],
   CREATE_CONTACT: ['name', 'kind'],
   UPDATE_CONTACT: ['contactId'],
+  CREATE_CUSTODY_ROTA: ['startDate', 'blocks'],
 };
 
 /** Actions that only apply with files, approved as multipart. */
@@ -90,6 +91,7 @@ const FIELD_LABELS: Record<string, string> = {
   email: 'Email',
   address: 'Address',
   website: 'Website',
+  blocks: 'Turns, in order',
 };
 
 /**
@@ -105,7 +107,7 @@ const FIELD_ORDER = [
   'amount', 'currency', 'category', 'timing', 'date', 'payerId', 'sharePercent', 'paidOn',
   'datedOn', 'dueOn', 'dueKind',
   'originalStartDate', 'originalEndDate', 'newStartDate', 'newEndDate',
-  'startDate', 'endDate', 'startTime', 'endTime',
+  'startDate', 'endDate', 'blocks', 'startTime', 'endTime',
   'location', 'allDay', 'recurringFrequency', 'recurringDays', 'parentId',
   'icon', 'color', 'childIds', 'parentIds',
   'message', 'description', 'reason', 'notes', 'note',
@@ -433,6 +435,7 @@ export function AssistantActionCard({
               {editorFields.map(([key]) => {
                 const control = controls[key];
                 const wide = (control.kind === 'checkboxes' && !control.short)
+                  || control.kind === 'rota'
                   || LONG_TEXT.has(key) || FULL_WIDTH.has(key);
                 const clientError = form.formState.errors[key]?.message;
                 return (

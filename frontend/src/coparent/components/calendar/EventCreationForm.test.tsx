@@ -219,13 +219,108 @@ describe('EventCreationForm', () => {
         startTime: '09:30',
         endTime: '10:30',
         parentId: null,
-        parentIds: ['parent-1', 'parent-2'],
+        // Choosing Sam replaces "whoever has the children", so Sam is a person's choice.
+        parentIds: ['parent-2'],
+        parentsFromCustody: false,
         childIds: ['child-1'],
         location: 'Community Centre',
         notes: 'Bring paperwork',
         recurring: expect.objectContaining({ frequency: 'weekly' }),
       }),
     );
+  });
+
+  it('marks a new activity with whoever has the children unless somebody is chosen', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const ref = createRef<EventCreationFormRef>();
+    const rota = {
+      id: 'rota',
+      type: 'custody',
+      title: 'Custody rota',
+      startDate: '2026-11-30',
+      allDay: true,
+      parentId: null,
+      childIds: ['child-1'],
+      notes: null,
+      recurring: {
+        frequency: 'rota' as const,
+        rota: [
+          { parentId: 'parent-1', days: 2 },
+          { parentId: 'parent-2', days: 2 },
+          { parentId: 'parent-1', days: 5 },
+          { parentId: 'parent-2', days: 5 },
+        ],
+      },
+    };
+    render(
+      <EventCreationForm
+        ref={ref}
+        parents={parents}
+        children={children}
+        currentParentId="parent-1"
+        initialDate="2026-12-02"
+        familyEvents={[rota]}
+        onSubmit={onSubmit}
+      />,
+    );
+    await user.type(screen.getByPlaceholderText('e.g. Football training'), 'Football');
+
+    const whoever = screen.getByRole('button', { name: /Whoever has the children \(Sam that day\)/ });
+    expect(whoever).toHaveAttribute('aria-pressed', 'true');
+    await act(async () => {
+      ref.current?.submit();
+    });
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ parentIds: [], parentsFromCustody: true }),
+    );
+
+    // Choosing a parent and then unchoosing them goes back to whoever has the children.
+    await user.click(screen.getAllByRole('button', { name: /^Alex/ })[0]);
+    expect(whoever).toHaveAttribute('aria-pressed', 'false');
+    await user.click(screen.getAllByRole('button', { name: /^Alex/ })[0]);
+    expect(whoever).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('keeps a rota whole when it is edited, naming no parent of its own', async () => {
+    const onSubmit = vi.fn();
+    const ref = createRef<EventCreationFormRef>();
+    const blocks = [
+      { parentId: 'parent-1', days: 2 },
+      { parentId: 'parent-2', days: 2 },
+    ];
+    render(
+      <EventCreationForm
+        ref={ref}
+        parents={parents}
+        children={children}
+        currentParentId="parent-1"
+        initialEvent={{
+          id: 'rota',
+          type: 'custody',
+          title: 'Custody rota',
+          startDate: '2026-11-30',
+          allDay: true,
+          parentId: null,
+          childIds: ['child-1'],
+          recurring: { frequency: 'rota', rota: blocks },
+          parentsFromCustody: false,
+        }}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    expect(screen.getByTestId('rota-summary')).toHaveTextContent(
+      'Alex 2 days, Sam 2 · every 4 days',
+    );
+    expect(screen.queryByText('Who has the children?')).not.toBeInTheDocument();
+    await act(async () => {
+      ref.current?.submit();
+    });
+    const [[submitted]] = onSubmit.mock.calls;
+    expect(submitted.parentId).toBeNull();
+    expect(submitted.parentsFromCustody).toBe(false);
+    expect(submitted.recurring).toEqual({ frequency: 'rota', rota: blocks, excludedDates: [] });
   });
 
   it('keeps an open-ended series open-ended when it is edited', async () => {
