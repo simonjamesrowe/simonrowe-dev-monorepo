@@ -36,7 +36,7 @@ const NAV = [
 
 const renderShell = () =>
   render(
-    <ShellWithBadges navigationItems={NAV} assistantEnabled>
+    <ShellWithBadges navigationItems={NAV} assistantEnabled user={{ name: 'Pat Morgan' }}>
       <p>Content</p>
     </ShellWithBadges>,
   );
@@ -60,6 +60,16 @@ describe('ShellWithBadges', () => {
     }
     expect(screen.getAllByText('Quick add').length).toBeGreaterThan(0);
     expect(apiHooks.useExpenseSummary).toHaveBeenCalledWith('fam');
+    expect(screen.getByText('Parent')).toBeInTheDocument();
+  });
+
+  it('labels a viewer as a family viewer, not a parent', () => {
+    families(viewerMembership());
+
+    renderShell();
+
+    expect(screen.getByText('Family viewer')).toBeInTheDocument();
+    expect(screen.queryByText('Parent')).not.toBeInTheDocument();
   });
 
   it('shows a viewer only what they can read, and never asks for expenses or school letters', () => {

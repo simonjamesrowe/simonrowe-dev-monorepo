@@ -4,9 +4,19 @@ import { useNavigate } from 'react-router-dom';
 import { FamilyViewers } from '../components/family/FamilyViewers';
 import { useToast } from '../components/ui/ToastProvider';
 import { useLeaveFamily } from '../hooks/api';
-import { useActiveFamily } from '../hooks/useMembership';
+import { membershipOf, useActiveFamily } from '../hooks/useMembership';
 import type { Family } from '../lib/api/client';
 import { apiErrorMessage } from '../lib/api/errorMessage';
+
+/** What a viewer can see, in words, from their own permissions. */
+function viewerAccessSummary(family: Family): string {
+  const { permissions } = membershipOf(family);
+  const parts = ["this family's calendar", 'contacts'];
+  if (permissions.includes('CHILD_MEDICAL_READ')) parts.push("the children's medical notes");
+  if (permissions.includes('DOCUMENTS_READ_SHARED')) parts.push('documents the parents share with you');
+  const last = parts.pop();
+  return `You can view ${parts.join(', ')} and ${last}.`;
+}
 
 /** A family viewer stepping away from a family they view. Nothing of theirs is kept there. */
 function LeaveFamily({ family }: { family: Family }) {
@@ -38,8 +48,8 @@ function LeaveFamily({ family }: { family: Family }) {
         {family.name}
       </h2>
       <p className="viewer-settings__intro">
-        You can view this family&apos;s calendar and contacts. Leaving removes your access; a parent
-        would have to invite you again.
+        {viewerAccessSummary(family)} Leaving removes your access; a parent would have to invite you
+        again.
       </p>
       {error && (
         <p className="viewer-settings__error" role="alert">

@@ -27,6 +27,8 @@ export interface AppShellProps {
   user?: {
     name: string;
     avatarUrl?: string;
+    /** What the signed-in member is in this family: "Parent" or "Family viewer". */
+    roleLabel?: string;
   };
   onNavigate?: (href: string) => void;
   onLogout?: () => void;

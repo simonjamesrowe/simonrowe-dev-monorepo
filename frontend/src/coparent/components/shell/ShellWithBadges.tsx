@@ -9,7 +9,7 @@ import { AppShell, type AppShellProps } from './AppShell';
  * queries only run once someone is signed in, and each only for a member allowed to make it.
  */
 export function ShellWithBadges(props: AppShellProps) {
-  const { familyId, can } = useActiveFamily();
+  const { familyId, can, membership } = useActiveFamily();
   const { data: summary } = useExpenseSummary(can('EXPENSES') ? familyId : undefined);
   // Letters from school waiting to be kept or dismissed.
   const { data: offers } = useSchoolOffers(can('SCHOOL_OFFERS') ? familyId : undefined);
@@ -30,6 +30,10 @@ export function ShellWithBadges(props: AppShellProps) {
     <AppShell
       {...props}
       navigationItems={navigationItems}
+      user={props.user && {
+        ...props.user,
+        roleLabel: membership?.kind === 'viewer' ? 'Family viewer' : 'Parent',
+      }}
       assistantEnabled={Boolean(props.assistantEnabled) && can('ASSISTANT')}
     />
   );

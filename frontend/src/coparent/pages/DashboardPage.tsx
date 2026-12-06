@@ -308,6 +308,17 @@ const DashboardPage = () => {
     [canAct, children, today],
   );
 
+  // Family setup is where parents see the children's school and medical notes; a member who
+  // cannot open it (a viewer) sees them here, the notes only with that grant.
+  const aboutChildren = useMemo(() => {
+    if (can('CHILDREN_EDIT') || !can('CHILDREN_READ')) return undefined;
+    return children.map((child, index) => ({
+      child: kids[index],
+      school: child.school?.trim() || null,
+      medicalNotes: can('CHILD_MEDICAL_READ') ? child.medicalNotes?.trim() || null : null,
+    }));
+  }, [can, children, kids]);
+
   const handleSaveProfile = async (_parentId: string, update: ParentProfileUpdate) => {
     await updateCurrentUser.mutateAsync({ fullName: update.fullName });
     setIsProfileOpen(false);
@@ -350,6 +361,7 @@ const DashboardPage = () => {
         needs={canAct ? needs : null}
         money={money}
         birthdays={birthdays}
+        aboutChildren={aboutChildren}
         onQuickAdd={quickAdd.available ? quickAdd.open : undefined}
         onAddEvent={can('CALENDAR_EDIT') ? () => navigate('/calendar?create=true') : undefined}
         onOpenCalendar={() => navigate('/calendar')}

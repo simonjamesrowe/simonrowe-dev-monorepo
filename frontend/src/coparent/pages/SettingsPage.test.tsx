@@ -179,10 +179,26 @@ describe('SettingsPage', () => {
     it('shows only leaving, and never asks for viewers or invitations', () => {
       renderPage();
 
+      expect(screen.getByText(/You can view this family's calendar and contacts\./)).toBeInTheDocument();
+
       expect(screen.queryByRole('heading', { name: 'Family viewers' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Leave this family' })).toBeInTheDocument();
       expect(apiHooks.useViewers).not.toHaveBeenCalled();
       expect(apiHooks.useInvitations).not.toHaveBeenCalled();
+    });
+
+    it('says what the grants add to what they can see', () => {
+      vi.mocked(apiHooks.useFamilies).mockReturnValue(
+        query([familyWith(viewerMembership({ medicalNotes: true, sharedDocuments: true }), { name: 'The Rowes' })]),
+      );
+
+      renderPage();
+
+      expect(
+        screen.getByText(
+          /calendar, contacts, the children's medical notes and documents the parents share with you\./,
+        ),
+      ).toBeInTheDocument();
     });
 
     it('leaves after confirming, and goes home', async () => {

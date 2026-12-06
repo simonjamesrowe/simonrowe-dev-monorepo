@@ -234,7 +234,14 @@ describe('DashboardPage', () => {
       vi.mocked(apiHooks.useCurrentParentId).mockReturnValue(undefined);
       vi.mocked(apiHooks.useChildren).mockReturnValue(
         query([
-          { id: 'ethan', familyId: 'fam', fullName: 'Ethan Rowe', dateOfBirth: '2016-05-01' },
+          {
+            id: 'ethan',
+            familyId: 'fam',
+            fullName: 'Ethan Rowe',
+            dateOfBirth: '2016-05-01',
+            school: 'Kilmorie Primary',
+            medicalNotes: null,
+          },
           { id: 'ava', familyId: 'fam', fullName: 'Ava Rowe', dateOfBirth: '2019-10-25' },
         ]),
       );
@@ -273,6 +280,51 @@ describe('DashboardPage', () => {
       vi.mocked(apiHooks.useConversations).mockImplementation(onlyWithFamily([]));
       vi.mocked(apiHooks.useScheduleChangeRequests).mockImplementation(onlyWithFamily([]));
       vi.mocked(apiHooks.useDocuments).mockImplementation(onlyWithFamily([]));
+    });
+
+    it("lists the children's schools, and medical notes only with that grant", () => {
+      vi.mocked(apiHooks.useFamilies).mockReturnValue(
+        query([familyWith(viewerMembership({ medicalNotes: true }))]),
+      );
+      vi.mocked(apiHooks.useChildren).mockReturnValue(
+        query([
+          {
+            id: 'ethan',
+            familyId: 'fam',
+            fullName: 'Ethan Rowe',
+            dateOfBirth: '2016-05-01',
+            school: 'Kilmorie Primary',
+            medicalNotes: 'Peanut allergy',
+          },
+        ]),
+      );
+
+      renderPage();
+
+      const section = screen.getByRole('region', { name: 'The children' });
+      expect(section).toHaveTextContent('Kilmorie Primary');
+      expect(section).toHaveTextContent('Medical notes: Peanut allergy');
+    });
+
+    it('shows no medical notes without the grant, even if the server sent some', () => {
+      vi.mocked(apiHooks.useChildren).mockReturnValue(
+        query([
+          {
+            id: 'ethan',
+            familyId: 'fam',
+            fullName: 'Ethan Rowe',
+            dateOfBirth: '2016-05-01',
+            school: 'Kilmorie Primary',
+            medicalNotes: 'Peanut allergy',
+          },
+        ]),
+      );
+
+      renderPage();
+
+      const section = screen.getByRole('region', { name: 'The children' });
+      expect(section).toHaveTextContent('Kilmorie Primary');
+      expect(section).not.toHaveTextContent('Peanut allergy');
     });
 
     it('never asks for expenses, messages, invitations, change requests or the whole library', () => {

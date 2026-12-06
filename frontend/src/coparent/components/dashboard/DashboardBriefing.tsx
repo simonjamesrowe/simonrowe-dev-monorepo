@@ -38,6 +38,14 @@ export interface BriefingMoney {
   actions: BriefingAction[];
 }
 
+/** One child's school and medical notes, as a viewer's dashboard lists them. */
+export interface AboutChild {
+  child: BriefingChild;
+  school: string | null;
+  /** Null when there are none, or the member may not see them. */
+  medicalNotes: string | null;
+}
+
 export interface DashboardBriefingProps {
   /** Passed in so tests can fix the time; the page passes the live clock. */
   now: Date;
@@ -51,6 +59,11 @@ export interface DashboardBriefingProps {
   money: BriefingMoney | null;
   /** The children's next birthdays; the section is left out when this is not given. */
   birthdays?: UpcomingBirthday[];
+  /**
+   * The children's school and, where the member may see them, medical notes. Given to a member
+   * who cannot open family setup (a viewer), which is the only other place these are shown.
+   */
+  aboutChildren?: AboutChild[];
   onQuickAdd?: () => void;
   /** Each of these is left out for a member who may not do it. */
   onAddEvent?: () => void;
@@ -223,6 +236,7 @@ export function DashboardBriefing({
   needs,
   money,
   birthdays,
+  aboutChildren,
   onQuickAdd,
   onAddEvent,
   onOpenCalendar,
@@ -371,6 +385,29 @@ export function DashboardBriefing({
               ))}
             </ul>
           )}
+        </section>
+      )}
+
+      {aboutChildren && aboutChildren.length > 0 && (
+        <section className="cp-brief__section" aria-labelledby="cp-brief-children">
+          <h2 id="cp-brief-children" className="cp-brief__section-title">
+            The children
+          </h2>
+          <ul className="cp-brief__rows">
+            {aboutChildren.map((about) => (
+              <li key={about.child.id} className="cp-brief__row cp-brief__row--static cp-brief__about">
+                <span className="cp-brief__what">
+                  <Kids children={[about.child]} />
+                  {about.school && <span className="cp-brief__title">{about.school}</span>}
+                </span>
+                {about.medicalNotes && (
+                  <p className="cp-brief__about-notes">
+                    <strong>Medical notes:</strong> {about.medicalNotes}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

@@ -421,6 +421,7 @@ export function AddDocumentDrawer({
             <span>
               JPEG, PNG, WebP or PDF, up to 20 MB each. Stored privately
               {otherActiveName ? ` and shared with ${otherActiveName}: everything here is visible to you both.` : '; everything here is visible to both parents.'}
+              {' '}Family viewers see a document only if you share it with them.
             </span>
           </p>
           {error && <p className="document-callout document-callout--rose" role="alert"><CircleAlert size={16} aria-hidden="true" /><span>{error}</span></p>}
