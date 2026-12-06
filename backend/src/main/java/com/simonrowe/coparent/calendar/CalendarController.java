@@ -4,6 +4,8 @@ import com.simonrowe.coparent.model.CalendarEvent;
 import com.simonrowe.coparent.model.EventCategory;
 import com.simonrowe.coparent.model.ScheduleChangeRequest;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import java.time.Instant;
 import java.util.List;
 import org.bson.types.ObjectId;
@@ -29,6 +31,7 @@ public class CalendarController {
     this.service = service;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CALENDAR_EDIT)
   @PostMapping("/events")
   @ResponseStatus(HttpStatus.CREATED)
   EventResponse createEvent(
@@ -38,12 +41,14 @@ public class CalendarController {
         CoparentIds.parse(familyId), request.values()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CALENDAR_READ)
   @GetMapping("/events")
   List<EventResponse> listEvents(@PathVariable final String familyId) {
     return service.listEvents(CoparentIds.parse(familyId)).stream()
         .map(EventResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CALENDAR_READ)
   @GetMapping("/events/{eventId}")
   EventResponse getEvent(
       @PathVariable final String familyId,
@@ -52,6 +57,7 @@ public class CalendarController {
         CoparentIds.parse(familyId), CoparentIds.parse(eventId)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CALENDAR_EDIT)
   @PutMapping("/events/{eventId}")
   EventResponse updateEvent(
       @PathVariable final String familyId,
@@ -61,6 +67,7 @@ public class CalendarController {
         CoparentIds.parse(eventId), request.values()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CALENDAR_EDIT)
   @DeleteMapping("/events/{eventId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void deleteEvent(
@@ -69,6 +76,7 @@ public class CalendarController {
     service.deleteEvent(CoparentIds.parse(familyId), CoparentIds.parse(eventId));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CALENDAR_EDIT)
   @PutMapping("/events/{eventId}/skipped-dates/{date}")
   EventResponse skipOccurrence(
       @PathVariable final String familyId,
@@ -78,6 +86,7 @@ public class CalendarController {
         CoparentIds.parse(eventId), date));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CALENDAR_EDIT)
   @DeleteMapping("/events/{eventId}/skipped-dates/{date}")
   EventResponse restoreOccurrence(
       @PathVariable final String familyId,
@@ -87,6 +96,7 @@ public class CalendarController {
         CoparentIds.parse(eventId), date));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CALENDAR_EDIT)
   @PostMapping("/event-categories")
   @ResponseStatus(HttpStatus.CREATED)
   CategoryResponse createCategory(
@@ -96,12 +106,14 @@ public class CalendarController {
         CoparentIds.parse(familyId), request.values()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CALENDAR_READ)
   @GetMapping("/event-categories")
   List<CategoryResponse> listCategories(@PathVariable final String familyId) {
     return service.listCategories(CoparentIds.parse(familyId)).stream()
         .map(CategoryResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CALENDAR_READ)
   @GetMapping("/event-categories/{categoryId}")
   CategoryResponse getCategory(
       @PathVariable final String familyId,
@@ -110,6 +122,7 @@ public class CalendarController {
         CoparentIds.parse(familyId), CoparentIds.parse(categoryId)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CALENDAR_EDIT)
   @PutMapping("/event-categories/{categoryId}")
   CategoryResponse updateCategory(
       @PathVariable final String familyId,
@@ -119,6 +132,7 @@ public class CalendarController {
         CoparentIds.parse(categoryId), request.values()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CALENDAR_EDIT)
   @DeleteMapping("/event-categories/{categoryId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void deleteCategory(
@@ -141,12 +155,13 @@ public class CalendarController {
       String location,
       String notes,
       CalendarEvent.Recurring recurring,
-      Boolean parentsFromCustody
+      Boolean parentsFromCustody,
+      Boolean parentsOnly
   ) {
     CalendarService.EventValues values() {
       return new CalendarService.EventValues(type, title, startDate, endDate, startTime, endTime,
           allDay == null || allDay, id(parentId), ids(parentIds), ids(childIds), location, notes,
-          recurring, parentsFromCustody);
+          recurring, parentsFromCustody, parentsOnly);
     }
 
     private static ObjectId id(final String value) {
@@ -186,14 +201,15 @@ public class CalendarController {
       String location,
       String notes,
       CalendarEvent.Recurring recurring,
-      boolean parentsFromCustody
+      boolean parentsFromCustody,
+      boolean parentsOnly
   ) {
     static EventResponse from(final CalendarEvent event) {
       return new EventResponse(event.id().toHexString(), event.familyId().toHexString(),
           event.type(), event.title(), event.startDate(), event.endDate(), event.startTime(),
           event.endTime(), event.allDay(), hex(event.parentId()), ids(event.parentIds()),
           ids(event.childIds()), event.location(), event.notes(), event.recurring(),
-          event.markedFromCustody());
+          event.markedFromCustody(), event.hiddenFromViewers());
     }
 
     private static String hex(final ObjectId id) {

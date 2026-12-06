@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../components/ui/ToastProvider';
 import * as apiHooks from '../hooks/api';
 import * as contactHooks from '../hooks/api/useContacts';
+import { familyWith, viewerMembership } from '../test/memberships';
 import type { Contact } from '../types/contacts';
 
 import ContactsPage from './ContactsPage';
@@ -380,5 +381,38 @@ describe('ContactsPage', () => {
     update.mockClear();
     await user.click(drawer.getByRole('button', { name: 'Save contact' }));
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ version: 5 }));
+  });
+
+  describe('for a family viewer', () => {
+    beforeEach(() => {
+      vi.mocked(apiHooks.useFamilies).mockReturnValue(query([familyWith(viewerMembership())]));
+      vi.mocked(apiHooks.useCurrentParentId).mockReturnValue(undefined);
+      // A skipped query answers nothing, and the calls the parent tests made are forgotten.
+      vi.mocked(contactHooks.useContacts).mockClear();
+      vi.mocked(contactHooks.useContacts).mockImplementation((familyId, archived) =>
+        query(familyId ? (archived ? archivedList : current) : undefined),
+      );
+    });
+
+    it('lists the contacts with nothing to add, and never asks for the archived ones', () => {
+      renderPage();
+
+      expect(screen.getByRole('region', { name: /School/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Add contact/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Archived/ })).not.toBeInTheDocument();
+      vi.mocked(contactHooks.useContacts).mock.calls
+        .filter(([, archived]) => archived)
+        .forEach(([familyId]) => expect(familyId).toBeUndefined());
+    });
+
+    it('opens a contact to read and call, without edit, archive or history', async () => {
+      renderPage('/contacts?contact=k3');
+
+      const drawer = within(await screen.findByRole('dialog', { name: 'Coach Dave' }));
+      expect(drawer.getByRole('link', { name: 'Call +44 (0)7700 900-123' })).toBeInTheDocument();
+      expect(drawer.queryByRole('button', { name: /Edit/ })).not.toBeInTheDocument();
+      expect(drawer.queryByRole('button', { name: /Archive/ })).not.toBeInTheDocument();
+      expect(drawer.queryByRole('heading', { name: 'History' })).not.toBeInTheDocument();
+    });
   });
 });

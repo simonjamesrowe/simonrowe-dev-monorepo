@@ -32,6 +32,8 @@ export interface CreateEventRequest {
   } | null;
   /** True to mark the event with whoever has the children that day. */
   parentsFromCustody?: boolean;
+  /** True to hide the event from family viewers. The server refuses it on custody. */
+  parentsOnly?: boolean | null;
 }
 
 export type UpdateEventRequest = Partial<CreateEventRequest>;

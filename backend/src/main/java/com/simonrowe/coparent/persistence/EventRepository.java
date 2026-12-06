@@ -10,6 +10,10 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 public interface EventRepository extends MongoRepository<CalendarEvent, ObjectId> {
   List<CalendarEvent> findByFamilyIdAndDeletedAtIsNullOrderByStartDateAsc(ObjectId familyId);
 
+  /** Events whose {@code parentsOnly} is not {@code hidden}; {@code $ne} matches a missing one. */
+  List<CalendarEvent> findByFamilyIdAndDeletedAtIsNullAndParentsOnlyNotOrderByStartDateAsc(
+      ObjectId familyId, Boolean hidden);
+
   Optional<CalendarEvent> findByIdAndFamilyIdAndDeletedAtIsNull(ObjectId id, ObjectId familyId);
 
   Optional<CalendarEvent> findByAssistantActionId(ObjectId assistantActionId);

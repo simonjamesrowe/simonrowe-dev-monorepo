@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useQuickAdd } from '../components/assistant';
@@ -10,7 +10,12 @@ import {
   type BriefingMoney,
   type NeedsYouItem,
 } from '../components/dashboard/DashboardBriefing';
-import { briefingChildren, custodyParentOn, nextHandover } from '../components/dashboard/briefing';
+import {
+  briefingChildren,
+  custodyParentOn,
+  nextHandover,
+  upcomingBirthdays,
+} from '../components/dashboard/briefing';
 import { dueLine, expiringSoon } from '../components/documents/documentText';
 import { formatMoney } from '../components/expenses/money';
 import { firstName } from '../components/expenses/parentTone';
@@ -25,7 +30,6 @@ import {
   useExpenseSummary,
   useExpenseTransition,
   useExpenses,
-  useFamilies,
   useInvitations,
   useParents,
   useParentsWithInvited,
@@ -33,6 +37,8 @@ import {
   useScheduleChangeRequests,
   useUpdateCurrentUser,
 } from '../hooks/api';
+import { useActiveFamily } from '../hooks/useMembership';
+import type { FamilyPermission } from '../lib/api/client';
 import type {
   Family as DashboardFamily,
   Parent as DashboardParent,
@@ -55,36 +61,31 @@ const DashboardPage = () => {
   const quickAdd = useQuickAdd();
   const now = useNow();
 
-  const { data: families = [], isLoading: familiesLoading } = useFamilies();
-  const [activeFamilyId, setActiveFamilyId] = useState<string | undefined>();
+  const { family, familyId: activeFamilyId, isLoading: familiesLoading, can } = useActiveFamily();
+  // Each read is made only by a member allowed it, so a family viewer's dashboard asks for the
+  // calendar, children and parents and nothing about money, messages or invitations.
+  const allowed = (permission: FamilyPermission) => (can(permission) ? activeFamilyId : undefined);
 
   const { data: currentUser } = useCurrentUser();
   const currentParentId = useCurrentParentId(activeFamilyId);
-  const { data: parents = [], isLoading: parentsLoading } = useParents(activeFamilyId);
+  const { data: parents = [], isLoading: parentsLoading } = useParents(allowed('MEMBERS_READ'));
   // Expenses, messages and invitations can name a co-parent who has not joined yet.
-  const { data: allParents = [] } = useParentsWithInvited(activeFamilyId);
-  const { data: children = [], isLoading: childrenLoading } = useChildren(activeFamilyId);
-  const { data: invitations = [] } = useInvitations(activeFamilyId);
-  const { data: conversations = [] } = useConversations(activeFamilyId);
-  const { data: events = [], isLoading: eventsLoading } = useEvents(activeFamilyId);
-  const { data: scheduleChangeRequests = [] } = useScheduleChangeRequests(activeFamilyId);
-  const { data: expenses = [] } = useExpenses(activeFamilyId);
-  const { data: expenseSummary } = useExpenseSummary(activeFamilyId);
-  const { data: documents = [] } = useDocuments(activeFamilyId);
+  const { data: allParents = [] } = useParentsWithInvited(allowed('MEMBERS_READ'));
+  const { data: children = [], isLoading: childrenLoading } = useChildren(allowed('CHILDREN_READ'));
+  const { data: invitations = [] } = useInvitations(allowed('INVITATIONS_READ'));
+  const { data: conversations = [] } = useConversations(allowed('MESSAGES'));
+  const { data: events = [], isLoading: eventsLoading } = useEvents(allowed('CALENDAR_READ'));
+  const { data: scheduleChangeRequests = [] } = useScheduleChangeRequests(allowed('SCHEDULE_CHANGES'));
+  const { data: expenses = [] } = useExpenses(allowed('EXPENSES'));
+  const { data: expenseSummary } = useExpenseSummary(allowed('EXPENSES'));
+  // Expiry reminders are a parent's job; a viewer sees only what is shared, and acts on nothing.
+  const { data: documents = [] } = useDocuments(allowed('DOCUMENTS_READ_ALL'));
   const expenseTransition = useExpenseTransition();
   const resendInvitation = useResendInvitation();
   const updateCurrentUser = useUpdateCurrentUser();
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
-  useEffect(() => {
-    const [firstFamily] = families;
-    if (!activeFamilyId && firstFamily) {
-      setActiveFamilyId(firstFamily.id);
-    }
-  }, [activeFamilyId, families]);
-
-  const family = families.find((entry) => entry.id === activeFamilyId) ?? families[0];
   const kids = useMemo(() => briefingChildren(children), [children]);
 
   const otherParents = allParents.filter((parent) => parent.id !== currentParentId);
@@ -221,8 +222,9 @@ const DashboardPage = () => {
     });
   });
 
+  // Co-parent invitations only: a family viewer not joining yet holds nothing up.
   invitations
-    .filter((invitation) => invitation.status === 'pending')
+    .filter((invitation) => invitation.status === 'pending' && invitation.role !== 'viewer')
     .forEach((invitation) => {
       const invited = allParents.find(
         (parent) => parent.status === 'invited' && parent.email?.toLowerCase() === invitation.email.toLowerCase(),
@@ -245,7 +247,7 @@ const DashboardPage = () => {
       });
     });
 
-  const money: BriefingMoney | null = expenseSummary
+  const money: BriefingMoney | null = expenseSummary && can('EXPENSES')
     ? (() => {
         const { balance, upcoming } = expenseSummary;
         const addExpense = { label: 'Add expense', onClick: () => navigate('/expenses?new=1') };
@@ -298,6 +300,25 @@ const DashboardPage = () => {
       }
     : null;
 
+  // A member who can act on nothing here (a family viewer) gets no "Needs you" section; the
+  // children's birthdays take its place.
+  const canAct = (['EXPENSES', 'MESSAGES', 'SCHEDULE_CHANGES', 'INVITATIONS_READ'] as const).some(can);
+  const birthdays = useMemo(
+    () => (canAct ? undefined : upcomingBirthdays(children, today)),
+    [canAct, children, today],
+  );
+
+  // Family setup is where parents see the children's school and medical notes; a member who
+  // cannot open it (a viewer) sees them here, the notes only with that grant.
+  const aboutChildren = useMemo(() => {
+    if (can('CHILDREN_EDIT') || !can('CHILDREN_READ')) return undefined;
+    return children.map((child, index) => ({
+      child: kids[index],
+      school: child.school?.trim() || null,
+      medicalNotes: can('CHILD_MEDICAL_READ') ? child.medicalNotes?.trim() || null : null,
+    }));
+  }, [can, children, kids]);
+
   const handleSaveProfile = async (_parentId: string, update: ParentProfileUpdate) => {
     await updateCurrentUser.mutateAsync({ fullName: update.fullName });
     setIsProfileOpen(false);
@@ -337,10 +358,12 @@ const DashboardPage = () => {
         events={events}
         custodyParentName={custodyParentId ? nameOf(custodyParentId) : null}
         handover={handover ? { date: handover.date, parentName: nameOf(handover.parentId) } : null}
-        needs={needs}
+        needs={canAct ? needs : null}
         money={money}
+        birthdays={birthdays}
+        aboutChildren={aboutChildren}
         onQuickAdd={quickAdd.available ? quickAdd.open : undefined}
-        onAddEvent={() => navigate('/calendar?create=true')}
+        onAddEvent={can('CALENDAR_EDIT') ? () => navigate('/calendar?create=true') : undefined}
         onOpenCalendar={() => navigate('/calendar')}
         onOpenEvent={(eventId, occurrence) =>
           navigate(
@@ -349,8 +372,8 @@ const DashboardPage = () => {
               : `/calendar?event=${encodeURIComponent(eventId)}`,
           )
         }
-        onEditProfile={() => setIsProfileOpen(true)}
-        onFamilySetup={() => navigate('/family-setup')}
+        onEditProfile={profileParent ? () => setIsProfileOpen(true) : undefined}
+        onFamilySetup={can('CHILDREN_EDIT') ? () => navigate('/family-setup') : undefined}
       />
 
       {/* Mounted only while open: parked off-screen, its shadow showed down the page's right

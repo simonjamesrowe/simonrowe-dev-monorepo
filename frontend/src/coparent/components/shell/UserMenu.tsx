@@ -8,6 +8,7 @@ interface UserMenuProps {
   user?: {
     name: string;
     avatarUrl?: string;
+    roleLabel?: string;
   };
   onLogout?: () => void;
 }
@@ -47,7 +48,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
           <div className="truncate text-sm font-semibold text-slate-900 dark:text-white">
             {user.name}
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400">Parent</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">{user.roleLabel ?? 'Parent'}</div>
         </div>
 
         {/* Logout button */}

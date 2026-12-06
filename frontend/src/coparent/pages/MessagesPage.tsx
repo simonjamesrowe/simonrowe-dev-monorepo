@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { firstName } from '../components/expenses/parentTone';
@@ -16,12 +16,12 @@ import {
   useCreatePermissionConversation,
   useCurrentUser,
   useDenyPermission,
-  useFamilies,
   useMarkConversationRead,
   useMarkConversationUnread,
   useParentsWithInvited,
   useSendMessage,
 } from '../hooks/api';
+import { useActiveFamily } from '../hooks/useMembership';
 const MessagesPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   // `conversation` is what the dashboard and applied assistant actions link to; `thread` is the
@@ -33,8 +33,7 @@ const MessagesPage = () => {
     searchParams.get('compose') === 'message' ? 'message' : null,
   );
   const [composeSubject, setComposeSubject] = useState(searchParams.get('subject') ?? '');
-  const { data: families = [], isLoading: familiesLoading } = useFamilies();
-  const [activeFamilyId, setActiveFamilyId] = useState<string | undefined>();
+  const { familyId: activeFamilyId, isLoading: familiesLoading } = useActiveFamily();
 
   const { data: conversations = [], isLoading: conversationsLoading } =
     useConversations(activeFamilyId);
@@ -51,12 +50,6 @@ const MessagesPage = () => {
   const approvePermission = useApprovePermission();
   const denyPermission = useDenyPermission();
 
-  useEffect(() => {
-    const [firstFamily] = families;
-    if (!activeFamilyId && firstFamily) {
-      setActiveFamilyId(firstFamily.id);
-    }
-  }, [activeFamilyId, families]);
 
   const currentProfile = useMemo(
     () => currentUser?.profiles.find((profile) => profile.familyId === activeFamilyId),

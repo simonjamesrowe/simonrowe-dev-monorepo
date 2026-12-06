@@ -3,6 +3,8 @@ package com.simonrowe.coparent.family;
 import com.simonrowe.coparent.model.Child;
 import com.simonrowe.coparent.school.ChildSchoolYear;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -31,6 +33,7 @@ public class ChildController {
     this.service = service;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CHILDREN_EDIT)
   @PostMapping("/families/{familyId}/children")
   @ResponseStatus(HttpStatus.CREATED)
   ChildResponse create(
@@ -40,16 +43,19 @@ public class ChildController {
         request.dateOfBirth(), request.school(), request.medicalNotes()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CHILDREN_READ)
   @GetMapping("/families/{familyId}/children")
   List<ChildResponse> list(@PathVariable final String familyId) {
     return service.list(CoparentIds.parse(familyId)).stream().map(ChildResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CHILDREN_READ)
   @GetMapping("/children/{childId}")
   ChildResponse get(@PathVariable final String childId) {
     return ChildResponse.from(service.get(CoparentIds.parse(childId)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CHILDREN_EDIT)
   @PatchMapping("/children/{childId}")
   ChildResponse update(
       @PathVariable final String childId,
@@ -58,6 +64,7 @@ public class ChildController {
         request.dateOfBirth(), request.school(), request.medicalNotes()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CHILDREN_EDIT)
   @DeleteMapping("/children/{childId}")
   FamilyController.MessageResponse delete(@PathVariable final String childId) {
     service.delete(CoparentIds.parse(childId));

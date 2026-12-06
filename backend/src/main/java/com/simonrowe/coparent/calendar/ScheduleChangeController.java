@@ -2,6 +2,8 @@ package com.simonrowe.coparent.calendar;
 
 import com.simonrowe.coparent.model.ScheduleChangeRequest;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -28,6 +30,7 @@ public class ScheduleChangeController {
     this.decisions = decisions;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHEDULE_CHANGES)
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   ChangeResponse create(
@@ -38,12 +41,14 @@ public class ScheduleChangeController {
         request.proposedChange(), request.reason()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHEDULE_CHANGES)
   @GetMapping
   List<ChangeResponse> list(@PathVariable final String familyId) {
     return service.listChanges(CoparentIds.parse(familyId)).stream()
         .map(ChangeResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHEDULE_CHANGES)
   @GetMapping("/{requestId}")
   ChangeResponse get(
       @PathVariable final String familyId,
@@ -52,6 +57,7 @@ public class ScheduleChangeController {
         CoparentIds.parse(familyId), CoparentIds.parse(requestId)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHEDULE_CHANGES)
   @PostMapping("/{requestId}/approve")
   ChangeResponse approve(
       @PathVariable final String familyId,
@@ -60,6 +66,7 @@ public class ScheduleChangeController {
     return decide(familyId, requestId, "approved", request);
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHEDULE_CHANGES)
   @PostMapping("/{requestId}/decline")
   ChangeResponse decline(
       @PathVariable final String familyId,
@@ -68,6 +75,7 @@ public class ScheduleChangeController {
     return decide(familyId, requestId, "declined", request);
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHEDULE_CHANGES)
   @DeleteMapping("/{requestId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void withdraw(

@@ -159,24 +159,27 @@ export function CalendarView({
                 />
               )}
 
-              {/* Add event button: icon only on a phone, so it carries its name in aria-label */}
-              <button
-                aria-label="Add event"
-                type="button"
-                onClick={handleCreateEventClick}
-                className="cp-button cp-button--primary"
-              >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
+              {/* Add event button: icon only on a phone, so it carries its name in aria-label.
+                  Absent for a member who cannot add events. */}
+              {onCreateEvent && (
+                <button
+                  aria-label="Add event"
+                  type="button"
+                  onClick={handleCreateEventClick}
+                  className="cp-button cp-button--primary"
                 >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-                <span className="hidden sm:inline">Add event</span>
-              </button>
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span className="hidden sm:inline">Add event</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -232,7 +235,7 @@ export function CalendarView({
               parents={parentsMap}
               children={children}
               onEventClick={onViewEvent}
-              onCreateEvent={handleCreateEventClick}
+              onCreateEvent={onCreateEvent ? handleCreateEventClick : undefined}
             />
           )}
         </div>
@@ -255,7 +258,10 @@ export function CalendarView({
               value: monthOccurrences.filter((e) => normalizeType(e.type) === 'medical').length,
               suffix: 'appointments',
             },
-            { label: 'Pending', value: pendingRequests.length, suffix: 'requests' },
+            // Change requests are between the parents; a viewer has none to count.
+            ...(onViewRequest
+              ? [{ label: 'Pending', value: pendingRequests.length, suffix: 'requests' }]
+              : []),
           ].map((stat, i) => (
             <div
               key={stat.label}

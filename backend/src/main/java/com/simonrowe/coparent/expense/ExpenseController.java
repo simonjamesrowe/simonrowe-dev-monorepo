@@ -2,6 +2,8 @@ package com.simonrowe.coparent.expense;
 
 import com.simonrowe.coparent.model.Expense;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
@@ -37,22 +39,26 @@ public class ExpenseController {
     this.service = service;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @GetMapping
   List<ExpenseResponse> list(@PathVariable final String familyId) {
     return service.list(CoparentIds.parse(familyId)).stream().map(ExpenseResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @GetMapping("/summary")
   SummaryResponse summary(@PathVariable final String familyId) {
     return SummaryResponse.from(service.summary(CoparentIds.parse(familyId)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @GetMapping("/{expenseId}")
   ExpenseResponse get(@PathVariable final String familyId, @PathVariable final String expenseId) {
     return ExpenseResponse.from(service.get(CoparentIds.parse(familyId),
         CoparentIds.parse(expenseId)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   ExpenseResponse create(
@@ -61,6 +67,7 @@ public class ExpenseController {
     return ExpenseResponse.from(service.create(CoparentIds.parse(familyId), request.values()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PutMapping("/{expenseId}")
   ExpenseResponse update(
       @PathVariable final String familyId,
@@ -70,6 +77,7 @@ public class ExpenseController {
         CoparentIds.parse(expenseId), requireVersion(request.version()), request.values()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PostMapping("/{expenseId}/mark-paid")
   ExpenseResponse markPaid(
       @PathVariable final String familyId,
@@ -80,6 +88,7 @@ public class ExpenseController {
         CoparentIds.parse(request.payerId()), request.paidOn(), request.amountPence()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PostMapping("/{expenseId}/agree")
   ExpenseResponse agree(
       @PathVariable final String familyId,
@@ -89,6 +98,7 @@ public class ExpenseController {
         CoparentIds.parse(expenseId), requireVersion(request.version())));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PostMapping("/{expenseId}/dispute")
   ExpenseResponse dispute(
       @PathVariable final String familyId,
@@ -98,6 +108,7 @@ public class ExpenseController {
         CoparentIds.parse(expenseId), requireVersion(request.version()), request.note()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PostMapping("/{expenseId}/reimbursement/claim")
   ExpenseResponse claim(
       @PathVariable final String familyId,
@@ -107,6 +118,7 @@ public class ExpenseController {
         CoparentIds.parse(expenseId), requireVersion(request.version()), request.note()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PostMapping("/{expenseId}/reimbursement/confirm")
   ExpenseResponse confirm(
       @PathVariable final String familyId,
@@ -116,6 +128,7 @@ public class ExpenseController {
         CoparentIds.parse(expenseId), requireVersion(request.version())));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PostMapping("/{expenseId}/reimbursement/reject")
   ExpenseResponse reject(
       @PathVariable final String familyId,
@@ -125,6 +138,7 @@ public class ExpenseController {
         CoparentIds.parse(expenseId), requireVersion(request.version()), request.note()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PostMapping("/{expenseId}/reimbursement/mark")
   ExpenseResponse markReimbursed(
       @PathVariable final String familyId,
@@ -134,6 +148,7 @@ public class ExpenseController {
         CoparentIds.parse(expenseId), requireVersion(request.version())));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PostMapping("/settle")
   List<SettleResponse> settle(
       @PathVariable final String familyId,
@@ -145,6 +160,7 @@ public class ExpenseController {
         .map(SettleResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @DeleteMapping("/{expenseId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void delete(

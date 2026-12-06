@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { useFamilies, useInvitations, useOnboarding } from '../../hooks/api';
+import { useInvitations, useOnboarding } from '../../hooks/api';
+import { useActiveFamily } from '../../hooks/useMembership';
 
 interface OnboardingGuardProps {
   children: React.ReactNode;
@@ -10,19 +11,16 @@ interface OnboardingGuardProps {
 export function OnboardingGuard({ children }: OnboardingGuardProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { data: families = [], isLoading: familiesLoading } = useFamilies();
-  const [activeFamilyId, setActiveFamilyId] = useState<string | undefined>();
+  // The caller's own family when they have one, otherwise a family they only view.
+  const { families, family, isLoading: familiesLoading, can } = useActiveFamily();
 
-  // Get onboarding state for the active family
-  const { data: onboarding, isLoading: onboardingLoading } = useOnboarding(activeFamilyId);
-  const { isLoading: invitationsLoading } = useInvitations(activeFamilyId);
-
-  // Set active family to first family
-  useEffect(() => {
-    if (families.length > 0 && !activeFamilyId && families[0]) {
-      setActiveFamilyId(families[0].id);
-    }
-  }, [families, activeFamilyId]);
+  // Onboarding belongs to parents. A family viewer has nothing to set up and may not read either
+  // of these, so for them neither request is made and nobody is sent to onboarding.
+  const onboardingFamilyId = family && can('ONBOARDING') ? family.id : undefined;
+  const { data: onboarding, isLoading: onboardingLoading } = useOnboarding(onboardingFamilyId);
+  const { isLoading: invitationsLoading } = useInvitations(
+    onboardingFamilyId && can('INVITATIONS_READ') ? onboardingFamilyId : undefined,
+  );
 
   // Check onboarding status and redirect if needed
   useEffect(() => {
@@ -38,6 +36,9 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
       return;
     }
 
+    // A family the caller views: there is nothing for them to onboard.
+    if (!onboardingFamilyId) return;
+
     // If onboarding exists but is not complete, redirect to onboarding
     if (onboarding && !onboarding.isComplete) {
       navigate('/onboarding', { replace: true });
@@ -45,7 +46,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     }
 
     // If onboarding data doesn't exist yet for this family, redirect to onboarding
-    if (!onboarding && activeFamilyId) {
+    if (!onboarding) {
       navigate('/onboarding', { replace: true });
       return;
     }
@@ -55,7 +56,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     invitationsLoading,
     families,
     onboarding,
-    activeFamilyId,
+    onboardingFamilyId,
     location.pathname,
     navigate,
   ]);

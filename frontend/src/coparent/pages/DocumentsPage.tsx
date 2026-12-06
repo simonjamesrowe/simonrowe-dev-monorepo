@@ -37,7 +37,7 @@ import { SchoolOffersDrawer } from '../components/documents/SchoolOffersDrawer';
 import { downloadDocumentFile } from '../components/documents/useDocumentFileUrl';
 import { firstName } from '../components/expenses/parentTone';
 import { useToast } from '../components/ui/ToastProvider';
-import { useChildren, useCurrentParentId, useFamilies, useParentsWithInvited } from '../hooks/api';
+import { useChildren, useCurrentParentId, useParentsWithInvited } from '../hooks/api';
 import {
   useDismissSchoolOffer,
   useDocument,
@@ -45,6 +45,7 @@ import {
   useKeepSchoolOffer,
   useSchoolOffers,
 } from '../hooks/api/useDocuments';
+import { useActiveFamily } from '../hooks/useMembership';
 import type { DocumentSection, DocumentVersion, FamilyDocument, SchoolOffer } from '../types/documents';
 
 const SECTION_ICONS: Record<DocumentSection, ReactNode> = {
@@ -56,19 +57,25 @@ const SECTION_ICONS: Record<DocumentSection, ReactNode> = {
 };
 
 const INTRO = "The children's important papers, kept in one place you can both reach.";
+const SHARED_INTRO = 'Papers the parents have shared with you.';
 
 const DocumentsPage = () => {
   const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
-  const { data: families = [], isLoading: familiesLoading } = useFamilies();
-  const familyId = families[0]?.id;
+  const { familyId, isLoading: familiesLoading, can } = useActiveFamily();
+  // A family viewer sees only what the parents shared, and changes nothing: no adding, editing,
+  // archive, school letters or edit history.
+  const canEdit = can('DOCUMENTS_EDIT');
+  const canSeeArchive = can('ARCHIVE_READ');
+  const canTakeOffers = can('SCHOOL_OFFERS');
+  const seesAll = can('DOCUMENTS_READ_ALL');
   const meId = useCurrentParentId(familyId);
   // With the invited co-parent: documents can be added before they join, and history names them.
   const { data: parents = [] } = useParentsWithInvited(familyId);
   const { data: childRows = [] } = useChildren(familyId);
   const current = useDocuments(familyId);
-  const archived = useDocuments(familyId, true);
-  const offersQuery = useSchoolOffers(familyId);
+  const archived = useDocuments(canSeeArchive ? familyId : undefined, true);
+  const offersQuery = useSchoolOffers(canTakeOffers ? familyId : undefined);
   const docId = params.get('doc');
   const detail = useDocument(familyId, docId);
   const keep = useKeepSchoolOffer();
@@ -165,7 +172,7 @@ const DocumentsPage = () => {
     .filter((document) => matchesChild(document, childFilter))
     .filter((document) => matchesSearch(document, query, children));
   const groups = groupBySection(shown);
-  const attention = showArchived ? [] : attentionItems(documents, offers, children, today);
+  const attention = showArchived || !canEdit ? [] : attentionItems(documents, offers, children, today);
   const chips: { key: ChildFilter; label: string; ids?: string[] }[] = [
     { key: 'all', label: 'Everyone' },
     ...children.map((child) => ({ key: child.id, label: child.firstName, ids: [child.id] })),
@@ -185,11 +192,11 @@ const DocumentsPage = () => {
       <header className="document-page__head">
         <div>
           <h1 className="document-page__title">Documents</h1>
-          <p className="document-page__sub">{INTRO}</p>
+          <p className="document-page__sub">{seesAll ? INTRO : SHARED_INTRO}</p>
         </div>
-        {(!firstVisit || offers.length > 0) && (
+        {canEdit && (!firstVisit || offers.length > 0) && (
           <div className="document-page__actions">
-            {fromSchoolButton}
+            {canTakeOffers && fromSchoolButton}
             {!firstVisit && (
               <button type="button" className="cp-button cp-button--primary document-page__add" onClick={() => setAddMode({ kind: 'create' })}>
                 <Plus size={16} aria-hidden="true" /> Add document
@@ -205,7 +212,13 @@ const DocumentsPage = () => {
         </p>
       )}
 
-      {firstVisit ? (
+      {firstVisit && !canEdit ? (
+        <section className="document-empty">
+          <FileText size={34} aria-hidden="true" />
+          <h2>Nothing has been shared with you yet</h2>
+          <p>When a parent shares a document with family viewers, it appears here.</p>
+        </section>
+      ) : firstVisit ? (
         <section className="document-empty">
           <FileText size={34} aria-hidden="true" />
           <h2>Start with the papers you reach for most</h2>
@@ -278,14 +291,16 @@ const DocumentsPage = () => {
                   {chip.label} <span className="document-chip__count">{countFor(chip.key)}</span>
                 </button>
               ))}
-              <button
-                type="button"
-                className={`document-chip${showArchived ? ' is-on' : ''}`}
-                aria-pressed={showArchived}
-                onClick={() => setShowArchived(!showArchived)}
-              >
-                Archived <span className="document-chip__count">{archivedDocuments.length}</span>
-              </button>
+              {canSeeArchive && (
+                <button
+                  type="button"
+                  className={`document-chip${showArchived ? ' is-on' : ''}`}
+                  aria-pressed={showArchived}
+                  onClick={() => setShowArchived(!showArchived)}
+                >
+                  Archived <span className="document-chip__count">{archivedDocuments.length}</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -303,7 +318,14 @@ const DocumentsPage = () => {
               </h2>
               <div className="document-grid">
                 {inSection.map((document) => (
-                  <DocumentCard key={document.id} document={document} children={children} today={today} onOpen={() => setDoc(document.id)} />
+                  <DocumentCard
+                    key={document.id}
+                    document={document}
+                    children={children}
+                    today={today}
+                    showShared={seesAll}
+                    onOpen={() => setDoc(document.id)}
+                  />
                 ))}
               </div>
             </section>
@@ -314,9 +336,11 @@ const DocumentsPage = () => {
             </p>
           )}
 
-          <button type="button" className="document-fab" aria-label="Add document" onClick={() => setAddMode({ kind: 'create' })}>
-            <Plus size={24} aria-hidden="true" />
-          </button>
+          {canEdit && (
+            <button type="button" className="document-fab" aria-label="Add document" onClick={() => setAddMode({ kind: 'create' })}>
+              <Plus size={24} aria-hidden="true" />
+            </button>
+          )}
         </>
       )}
 
@@ -329,6 +353,8 @@ const DocumentsPage = () => {
           nameOf={nameOf}
           today={today}
           otherActiveName={otherActiveName}
+          readOnly={!canEdit}
+          showHistory={can('HISTORY_READ')}
           onClose={() => setDoc(null)}
           onView={() => setViewing(true)}
           onDownload={(version) => void download(open, version)}
@@ -348,7 +374,7 @@ const DocumentsPage = () => {
         />
       )}
 
-      {addMode && (
+      {addMode && canEdit && (
         <AddDocumentDrawer
           open
           familyId={familyId}
@@ -359,15 +385,17 @@ const DocumentsPage = () => {
         />
       )}
 
-      <SchoolOffersDrawer
-        open={offersOpen}
-        offers={offers}
-        children={children}
-        onClose={() => setOffersOpen(false)}
-        onKeep={keepOffer}
-        onDismiss={dismissOffer}
-        onAddReport={addReport}
-      />
+      {canTakeOffers && (
+        <SchoolOffersDrawer
+          open={offersOpen}
+          offers={offers}
+          children={children}
+          onClose={() => setOffersOpen(false)}
+          onKeep={keepOffer}
+          onDismiss={dismissOffer}
+          onAddReport={addReport}
+        />
+      )}
     </div>
   );
 };

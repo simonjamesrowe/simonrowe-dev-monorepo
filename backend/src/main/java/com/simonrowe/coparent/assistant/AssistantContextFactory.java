@@ -13,6 +13,7 @@ import com.simonrowe.coparent.persistence.FamilyRepository;
 import com.simonrowe.coparent.persistence.ParentRepository;
 import com.simonrowe.coparent.persistence.ScheduleChangeRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,8 +24,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.bson.types.ObjectId;
-import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.core.JacksonException;
@@ -90,7 +91,7 @@ public class AssistantContextFactory {
 
   /** Authorises the family and serialises only the context fields approved for model use. */
   public Context build(final ObjectId familyId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.ASSISTANT);
     final Family family = families.findByIdAndDeletedAtIsNull(familyId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Family not found"));
     final ZoneId zone = safeZone(family.timeZone());

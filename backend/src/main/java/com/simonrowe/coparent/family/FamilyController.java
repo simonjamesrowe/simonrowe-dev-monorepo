@@ -3,6 +3,10 @@ package com.simonrowe.coparent.family;
 import com.simonrowe.coparent.model.Family;
 import com.simonrowe.coparent.model.Parent;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyMember;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.NoFamilyScope;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.time.Instant;
@@ -31,17 +35,20 @@ public class FamilyController {
     this.service = service;
   }
 
+  @NoFamilyScope("the caller's own profile")
   @GetMapping("/me")
   CurrentUserResponse currentUser() {
     return CurrentUserResponse.from(service.currentUser());
   }
 
+  @NoFamilyScope("the caller's own profile")
   @PostMapping("/me")
   @ResponseStatus(HttpStatus.CREATED)
   ParentResponse createProfile(@Valid @RequestBody final ProfileRequest request) {
     return ParentResponse.from(service.createProfile(request.fullName()));
   }
 
+  @NoFamilyScope("the caller's own profile")
   @PatchMapping("/me")
   ParentResponse updateProfile(@Valid @RequestBody final ProfileRequest request) {
     return service.updateProfile(request.fullName()).stream()
@@ -51,23 +58,27 @@ public class FamilyController {
             HttpStatus.NOT_FOUND, "Profile not found"));
   }
 
+  @NoFamilyScope("creates a family the caller then owns")
   @PostMapping("/families")
   @ResponseStatus(HttpStatus.CREATED)
   FamilyResponse createFamily(@Valid @RequestBody final CreateFamilyRequest request) {
     return FamilyResponse.from(service.createFamily(
-        request.name(), request.timeZone(), request.fullName()));
+        request.name(), request.timeZone(), request.fullName()), null);
   }
 
+  @NoFamilyScope("only the families the caller belongs to")
   @GetMapping("/families")
   List<FamilyResponse> listFamilies() {
     return service.listFamilies().stream().map(FamilyResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.FAMILY_READ)
   @GetMapping("/families/{familyId}")
   FamilyResponse getFamily(@PathVariable final String familyId) {
     return FamilyResponse.from(service.getFamily(CoparentIds.parse(familyId)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.FAMILY_EDIT)
   @PatchMapping("/families/{familyId}")
   FamilyResponse updateFamily(
       @PathVariable final String familyId,
@@ -76,12 +87,14 @@ public class FamilyController {
         CoparentIds.parse(familyId), request.name(), request.timeZone()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.FAMILY_EDIT)
   @DeleteMapping("/families/{familyId}")
   MessageResponse deleteFamily(@PathVariable final String familyId) {
     service.deleteFamily(CoparentIds.parse(familyId));
     return new MessageResponse("Family deleted successfully");
   }
 
+  @RequiresFamilyPermission(FamilyPermission.MEMBERS_READ)
   @GetMapping("/families/{familyId}/parents")
   List<ParentResponse> listParents(
       @PathVariable final String familyId,
@@ -90,6 +103,7 @@ public class FamilyController {
         .map(ParentResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.PARENTS_MANAGE)
   @PatchMapping("/parents/{parentId}/invited-name")
   ParentResponse renameInvited(
       @PathVariable final String parentId,
@@ -98,6 +112,7 @@ public class FamilyController {
         service.renameInvited(CoparentIds.parse(parentId), request.fullName()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.PARENTS_MANAGE)
   @PatchMapping("/parents/{parentId}/role")
   ParentResponse updateRole(
       @PathVariable final String parentId,
@@ -139,16 +154,32 @@ public class FamilyController {
       List<String> parentIds,
       List<String> childIds,
       List<String> invitationIds,
-      Instant createdAt
+      Instant createdAt,
+      MembershipResponse membership
   ) {
-    static FamilyResponse from(final Family family) {
+    static FamilyResponse from(final FamilyService.Membership membership) {
+      return from(membership.family(), membership.member());
+    }
+
+    /** {@code member} is null where the caller's membership is not looked up. */
+    static FamilyResponse from(final Family family, final FamilyMember member) {
       return new FamilyResponse(family.id().toHexString(), family.name(), family.timeZone(),
           ids(family.parentIds()), ids(family.childIds()), ids(family.invitationIds()),
-          family.createdAt());
+          family.createdAt(), member == null ? null : MembershipResponse.from(member));
     }
 
     private static List<String> ids(final List<ObjectId> values) {
       return values.stream().map(ObjectId::toHexString).toList();
+    }
+  }
+
+  /** What the caller is in this family, and what they may do there. */
+  record MembershipResponse(String kind, String role, List<String> permissions) {
+    static MembershipResponse from(final FamilyMember member) {
+      return new MembershipResponse(
+          member instanceof FamilyMember.ViewerMember ? "viewer" : "parent",
+          member.role().value(),
+          member.permissions().stream().sorted().map(Enum::name).toList());
     }
   }
 

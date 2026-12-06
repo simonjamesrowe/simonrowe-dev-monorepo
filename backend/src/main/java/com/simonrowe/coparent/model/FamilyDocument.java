@@ -39,6 +39,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * @param createdAt when
  * @param updatedAt when it last changed
  * @param version the optimistic concurrency guard
+ * @param sharedWithViewers true when a parent shared it with family viewers; null (every document
+ *     saved before viewers existed) means not shared
  */
 @Document(FamilyDocument.COLLECTION)
 public record FamilyDocument(
@@ -59,7 +61,8 @@ public record FamilyDocument(
     ObjectId createdBy,
     Instant createdAt,
     Instant updatedAt,
-    long version
+    long version,
+    Boolean sharedWithViewers
 ) {
   public static final String COLLECTION = "documents";
 
@@ -68,6 +71,11 @@ public record FamilyDocument(
     versions = versions == null ? List.of() : List.copyOf(versions);
     remindersSent = remindersSent == null ? Set.of() : Set.copyOf(remindersSent);
     source = source == null ? DocumentSource.upload() : source;
+  }
+
+  /** Whether family viewers holding the shared-documents grant may see this document. */
+  public boolean sharedWithFamilyViewers() {
+    return Boolean.TRUE.equals(sharedWithViewers);
   }
 
   /** The newest version, which the document's dates mirror. */

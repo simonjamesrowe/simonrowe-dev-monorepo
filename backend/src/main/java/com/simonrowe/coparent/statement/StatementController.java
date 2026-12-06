@@ -5,6 +5,8 @@ import com.simonrowe.coparent.expense.ExpenseService;
 import com.simonrowe.coparent.model.StatementTransaction;
 import com.simonrowe.coparent.model.StatementUpload;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -40,11 +42,13 @@ public class StatementController {
     this.service = service;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.STATEMENTS)
   @GetMapping
   OverviewResponse overview(@PathVariable final String familyId) {
     return OverviewResponse.from(service.overview(CoparentIds.parse(familyId)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.STATEMENTS)
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @ResponseStatus(HttpStatus.CREATED)
   UploadResponse upload(
@@ -59,6 +63,7 @@ public class StatementController {
     return UploadResponse.from(service.upload(CoparentIds.parse(familyId), bytes));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.STATEMENTS)
   @PostMapping("/uploads/{uploadId}/check")
   List<CheckResponse> check(
       @PathVariable final String familyId,
@@ -69,6 +74,7 @@ public class StatementController {
         .map(CheckResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.STATEMENTS)
   @GetMapping("/transactions")
   List<TransactionResponse> list(
       @PathVariable final String familyId,
@@ -77,6 +83,7 @@ public class StatementController {
         .map(TransactionResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.STATEMENTS)
   @PostMapping("/transactions/{transactionId}/dismiss")
   TransactionResponse dismiss(
       @PathVariable final String familyId,
@@ -85,6 +92,7 @@ public class StatementController {
         CoparentIds.parse(familyId), CoparentIds.parse(transactionId)), null, null));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.STATEMENTS)
   @DeleteMapping("/transactions/{transactionId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void forget(
@@ -93,6 +101,7 @@ public class StatementController {
     service.forget(CoparentIds.parse(familyId), CoparentIds.parse(transactionId));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.STATEMENTS)
   @PostMapping("/expenses")
   @ResponseStatus(HttpStatus.CREATED)
   ExpenseController.ExpenseResponse convert(
@@ -107,6 +116,7 @@ public class StatementController {
   }
 
   /** Logs several transactions the same way at once, each as its own expense. */
+  @RequiresFamilyPermission(FamilyPermission.STATEMENTS)
   @PostMapping("/expenses/batch")
   List<BatchResponse> convertAll(
       @PathVariable final String familyId,

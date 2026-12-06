@@ -11,6 +11,7 @@ import {
   joinNames,
   nextHandover,
   stripChildPrefix,
+  upcomingBirthdays,
 } from './briefing';
 
 const [ethan, ava] = briefingChildren([
@@ -165,5 +166,35 @@ describe('briefing', () => {
       'Ethan and Ava',
       'Ethan, Ava and Mia',
     ]);
+  });
+});
+
+describe('upcomingBirthdays', () => {
+  const child = (id: string, dateOfBirth: string) => ({ id, fullName: `${id} Rowe`, dateOfBirth });
+
+  it('lists the next birthday within the window, soonest first, with the age turned', () => {
+    const result = upcomingBirthdays(
+      [child('Ethan', '2016-05-01'), child('Ava', '2019-10-25'), child('Mia', '2020-10-12')],
+      '2026-10-10',
+    );
+
+    expect(result.map((b) => [b.child.firstName, b.date, b.turns, b.inDays])).toEqual([
+      ['Mia', '2026-10-12', 6, 2],
+      ['Ava', '2026-10-25', 7, 15],
+    ]);
+  });
+
+  it("counts today, rolls over into next year, and leaves out a birthday outside the window", () => {
+    expect(upcomingBirthdays([child('Ava', '2019-10-10')], '2026-10-10')[0]).toMatchObject({ inDays: 0, turns: 7 });
+    expect(upcomingBirthdays([child('Leo', '2018-01-05')], '2026-12-20')[0]).toMatchObject({
+      date: '2027-01-05',
+      turns: 9,
+    });
+    expect(upcomingBirthdays([child('Leo', '2018-03-05')], '2026-12-20')).toEqual([]);
+  });
+
+  it('marks a 29 February birthday on 28 February in a year without one, and skips bad dates', () => {
+    expect(upcomingBirthdays([child('Zoe', '2016-02-29')], '2027-02-01')[0]).toMatchObject({ date: '2027-02-28', turns: 11 });
+    expect(upcomingBirthdays([child('Bad', 'not a date')], '2026-10-10')).toEqual([]);
   });
 });

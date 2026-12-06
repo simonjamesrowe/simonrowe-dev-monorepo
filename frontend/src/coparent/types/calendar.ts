@@ -56,6 +56,11 @@ export interface Event {
    * calendar names the custody parent of each occurrence rather than a stored choice.
    */
   parentsFromCustody?: boolean;
+  /**
+   * "Only parents can see this": hidden from family viewers. Null means false. Never true on a
+   * custody event, which a viewer needs to know who has the children.
+   */
+  parentsOnly?: boolean | null;
   /** On an occurrence of a repeating event, the date the series began. */
   seriesStartDate?: string;
 }

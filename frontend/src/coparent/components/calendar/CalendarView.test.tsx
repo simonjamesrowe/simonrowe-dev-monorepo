@@ -46,11 +46,27 @@ describe('CalendarView', () => {
         events={[]}
         scheduleChangeRequests={[]}
         currentParentId="parent-1"
+        onCreateEvent={vi.fn()}
       />,
     );
 
     expect(screen.getByRole('heading', { name: 'Family calendar' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add event' })).toBeInTheDocument();
+  });
+
+  it('offers no Add event and no change requests to a member who cannot make them', () => {
+    render(
+      <CalendarView
+        parents={parents}
+        children={children}
+        events={[]}
+        scheduleChangeRequests={[]}
+        currentParentId=""
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Add event' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Pending')).not.toBeInTheDocument();
   });
 
   it('renders events in the current calendar view', () => {
@@ -93,6 +109,7 @@ describe('CalendarView', () => {
         events={[]}
         scheduleChangeRequests={[]}
         currentParentId="parent-1"
+        onCreateEvent={vi.fn()}
       />,
     );
 

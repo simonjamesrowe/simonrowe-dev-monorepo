@@ -13,3 +13,4 @@ export * from './useStatements';
 export * from './useSchoolSuggestions';
 export * from './useDocuments';
 export * from './useContacts';
+export * from './useViewers';

@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as apiHooks from '../../hooks/api';
+import { coParentMembership, familyWith, viewerMembership } from '../../test/memberships';
 
 import { OnboardingGuard } from './OnboardingGuard';
 
@@ -130,5 +131,48 @@ describe('OnboardingGuard', () => {
     renderGuard();
 
     expect(screen.getByText('Loading...')).toBeInTheDocument();
+  });
+
+  describe('for a family viewer', () => {
+    beforeEach(() => {
+      mockedUseFamilies.mockReturnValue({
+        data: [familyWith(viewerMembership(), { id: 'grandchildren' })],
+        isLoading: false,
+      } as unknown as ReturnType<typeof apiHooks.useFamilies>);
+      // What a refused or skipped read leaves: no onboarding state at all.
+      mockedUseOnboarding.mockReturnValue({ data: undefined, isLoading: false } as never);
+      mockedUseInvitations.mockReturnValue({ data: undefined, isLoading: false } as never);
+    });
+
+    it('lets a viewer with no family of their own in, without sending them to onboarding', async () => {
+      renderGuard();
+
+      expect(await screen.findByText('Dashboard content')).toBeInTheDocument();
+      expect(screen.queryByText('Onboarding page')).not.toBeInTheDocument();
+    });
+
+    it('asks for neither onboarding nor invitations, which a viewer may not read', () => {
+      renderGuard();
+
+      expect(mockedUseOnboarding).toHaveBeenCalled();
+      mockedUseOnboarding.mock.calls.forEach(([familyId]) => expect(familyId).toBeUndefined());
+      mockedUseInvitations.mock.calls.forEach(([familyId]) => expect(familyId).toBeUndefined());
+    });
+
+    it("still checks onboarding for the caller's own family when they also view another", async () => {
+      mockedUseFamilies.mockReturnValue({
+        data: [
+          familyWith(viewerMembership(), { id: 'grandchildren' }),
+          familyWith(coParentMembership(), { id: 'own' }),
+        ],
+        isLoading: false,
+      } as unknown as ReturnType<typeof apiHooks.useFamilies>);
+
+      renderGuard();
+
+      expect(mockedUseOnboarding).toHaveBeenLastCalledWith('own');
+      // Their own family's onboarding has not started, so that is where they go.
+      expect(await screen.findByText('Onboarding page')).toBeInTheDocument();
+    });
   });
 });

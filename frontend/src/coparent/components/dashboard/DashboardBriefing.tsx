@@ -1,11 +1,13 @@
 import { Fragment, useMemo } from 'react';
 
 import type { Event } from '../../types/calendar';
+import { formatDay } from '../calendar/eventSummary';
 import { dateToYmd } from '../calendar/recurrence';
 
 import {
   type BriefingChild,
   type BriefingItem,
+  type UpcomingBirthday,
   addDaysTo,
   headlinePredicate,
   isFinished,
@@ -36,6 +38,14 @@ export interface BriefingMoney {
   actions: BriefingAction[];
 }
 
+/** One child's school and medical notes, as a viewer's dashboard lists them. */
+export interface AboutChild {
+  child: BriefingChild;
+  school: string | null;
+  /** Null when there are none, or the member may not see them. */
+  medicalNotes: string | null;
+}
+
 export interface DashboardBriefingProps {
   /** Passed in so tests can fix the time; the page passes the live clock. */
   now: Date;
@@ -44,14 +54,23 @@ export interface DashboardBriefingProps {
   /** "you", the other parent's first name, or null when no custody event covers today. */
   custodyParentName: string | null;
   handover: { date: string; parentName: string } | null;
-  needs: NeedsYouItem[];
+  /** Null leaves the section out: a member who can act on nothing (a viewer) has no "Needs you". */
+  needs: NeedsYouItem[] | null;
   money: BriefingMoney | null;
+  /** The children's next birthdays; the section is left out when this is not given. */
+  birthdays?: UpcomingBirthday[];
+  /**
+   * The children's school and, where the member may see them, medical notes. Given to a member
+   * who cannot open family setup (a viewer), which is the only other place these are shown.
+   */
+  aboutChildren?: AboutChild[];
   onQuickAdd?: () => void;
-  onAddEvent: () => void;
+  /** Each of these is left out for a member who may not do it. */
+  onAddEvent?: () => void;
   onOpenCalendar: () => void;
   onOpenEvent: (eventId: string, occurrence?: string) => void;
-  onEditProfile: () => void;
-  onFamilySetup: () => void;
+  onEditProfile?: () => void;
+  onFamilySetup?: () => void;
 }
 
 const DEFAULT_START_HOUR = 7;
@@ -216,6 +235,8 @@ export function DashboardBriefing({
   handover,
   needs,
   money,
+  birthdays,
+  aboutChildren,
   onQuickAdd,
   onAddEvent,
   onOpenCalendar,
@@ -250,9 +271,11 @@ export function DashboardBriefing({
       <div className="cp-brief__top">
         <span className="cp-brief__eyebrow">{longDate(now)}</span>
         <div className="cp-brief__actions">
-          <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={onAddEvent}>
-            Add event
-          </button>
+          {onAddEvent && (
+            <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={onAddEvent}>
+              Add event
+            </button>
+          )}
           {onQuickAdd && (
             <button type="button" className="cp-button cp-button--primary cp-button--sm" onClick={onQuickAdd}>
               Quick add
@@ -263,12 +286,18 @@ export function DashboardBriefing({
 
       {children.length === 0 ? (
         <>
-          <h1 className="cp-brief__headline">Add your children to get started.</h1>
-          <p className="cp-brief__sub">
-            <button type="button" className="cp-brief__link" onClick={onFamilySetup}>
-              Open family setup
-            </button>
-          </p>
+          {onFamilySetup ? (
+            <>
+              <h1 className="cp-brief__headline">Add your children to get started.</h1>
+              <p className="cp-brief__sub">
+                <button type="button" className="cp-brief__link" onClick={onFamilySetup}>
+                  Open family setup
+                </button>
+              </p>
+            </>
+          ) : (
+            <h1 className="cp-brief__headline">No children have been added yet.</h1>
+          )}
         </>
       ) : (
         <>
@@ -295,7 +324,7 @@ export function DashboardBriefing({
               </>
             )}
             {nextLine}
-            {!hasCustodySchedule && (
+            {!hasCustodySchedule && onAddEvent && (
               <span className="cp-brief__hint">
                 {' '}
                 Add custody days to the calendar to see here who has the children.
@@ -307,26 +336,80 @@ export function DashboardBriefing({
 
       <TodayStrip items={todayItems} now={now} />
 
-      <section className="cp-brief__section" aria-labelledby="cp-brief-needs">
-        <h2 id="cp-brief-needs" className="cp-brief__section-title">
-          Needs you
-        </h2>
-        {needs.length === 0 ? (
-          <p className="cp-brief__empty">Nothing needs you right now.</p>
-        ) : (
-          <div className="cp-brief__asks">
-            {needs.map((item) => (
-              <div key={item.id} className={`cp-brief__ask cp-brief__ask--${item.kind}`}>
-                <div>
-                  <strong>{item.title}</strong>
-                  <p>{item.detail}</p>
+      {needs && (
+        <section className="cp-brief__section" aria-labelledby="cp-brief-needs">
+          <h2 id="cp-brief-needs" className="cp-brief__section-title">
+            Needs you
+          </h2>
+          {needs.length === 0 ? (
+            <p className="cp-brief__empty">Nothing needs you right now.</p>
+          ) : (
+            <div className="cp-brief__asks">
+              {needs.map((item) => (
+                <div key={item.id} className={`cp-brief__ask cp-brief__ask--${item.kind}`}>
+                  <div>
+                    <strong>{item.title}</strong>
+                    <p>{item.detail}</p>
+                  </div>
+                  <ActionButtons actions={item.actions} />
                 </div>
-                <ActionButtons actions={item.actions} />
-              </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {birthdays && (
+        <section className="cp-brief__section" aria-labelledby="cp-brief-birthdays">
+          <h2 id="cp-brief-birthdays" className="cp-brief__section-title">
+            Birthdays
+          </h2>
+          {birthdays.length === 0 ? (
+            <p className="cp-brief__empty">No birthdays in the next two months.</p>
+          ) : (
+            <ul className="cp-brief__rows">
+              {birthdays.map((birthday) => (
+                <li key={birthday.child.id} className="cp-brief__row cp-brief__row--static">
+                  <span className="cp-brief__time">
+                    {birthday.inDays === 0
+                      ? 'Today'
+                      : birthday.inDays === 1
+                        ? 'Tomorrow'
+                        : formatDay(birthday.date)}
+                  </span>
+                  <span className="cp-brief__what">
+                    <Kids children={[birthday.child]} />
+                    <span className="cp-brief__title">Turns {birthday.turns}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {aboutChildren && aboutChildren.length > 0 && (
+        <section className="cp-brief__section" aria-labelledby="cp-brief-children">
+          <h2 id="cp-brief-children" className="cp-brief__section-title">
+            The children
+          </h2>
+          <ul className="cp-brief__rows">
+            {aboutChildren.map((about) => (
+              <li key={about.child.id} className="cp-brief__row cp-brief__row--static cp-brief__about">
+                <span className="cp-brief__what">
+                  <Kids children={[about.child]} />
+                  {about.school && <span className="cp-brief__title">{about.school}</span>}
+                </span>
+                {about.medicalNotes && (
+                  <p className="cp-brief__about-notes">
+                    <strong>Medical notes:</strong> {about.medicalNotes}
+                  </p>
+                )}
+              </li>
             ))}
-          </div>
-        )}
-      </section>
+          </ul>
+        </section>
+      )}
 
       <section className="cp-brief__section" aria-labelledby="cp-brief-today">
         <div className="cp-brief__section-head">
@@ -402,14 +485,20 @@ export function DashboardBriefing({
         </section>
       )}
 
-      <footer className="cp-brief__footer">
-        <button type="button" className="cp-brief__link" onClick={onFamilySetup}>
-          Family setup
-        </button>
-        <button type="button" className="cp-brief__link" onClick={onEditProfile}>
-          Your profile
-        </button>
-      </footer>
+      {(onFamilySetup || onEditProfile) && (
+        <footer className="cp-brief__footer">
+          {onFamilySetup && (
+            <button type="button" className="cp-brief__link" onClick={onFamilySetup}>
+              Family setup
+            </button>
+          )}
+          {onEditProfile && (
+            <button type="button" className="cp-brief__link" onClick={onEditProfile}>
+              Your profile
+            </button>
+          )}
+        </footer>
+      )}
     </main>
   );
 }

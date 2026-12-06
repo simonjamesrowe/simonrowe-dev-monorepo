@@ -21,11 +21,14 @@ export function DocumentCard({
   children,
   today,
   onOpen,
+  showShared = false,
 }: {
   document: FamilyDocument;
   children: DocChild[];
   today: string;
   onOpen: () => void;
+  /** Marks a document shared with family viewers; for parents, who choose what is shared. */
+  showShared?: boolean;
 }) {
   const latest = currentVersion(document);
   const files = latest?.files ?? [];
@@ -43,6 +46,9 @@ export function DocumentCard({
     tags.push({ key: 'review', tone: 'amber', text: `Review ${formatDay(document.dueOn)}`, icon: 'clock' });
   }
   if (fromSchool(document)) tags.push({ key: 'school', tone: 'teal', text: 'From school', icon: 'mail' });
+  if (showShared && document.sharedWithViewers) {
+    tags.push({ key: 'shared', tone: 'violet', text: 'Shared with viewers' });
+  }
   if (document.archivedAt) tags.push({ key: 'archived', tone: 'slate', text: `Archived ${formatInstant(document.archivedAt)}` });
 
   return (

@@ -116,6 +116,7 @@ export function useUpdateDocument() {
         dueOn: details.dueOn,
         dueKind: details.dueKind,
         note: details.note,
+        ...(details.sharedWithViewers === undefined ? {} : { sharedWithViewers: details.sharedWithViewers }),
         version,
       };
       return (await apiClient.put<FamilyDocument>(`${base(familyId)}/${id}`, body)).data;

@@ -8,6 +8,7 @@ import { ToastProvider } from '../components/ui/ToastProvider';
 import * as apiHooks from '../hooks/api';
 import * as documentHooks from '../hooks/api/useDocuments';
 import type { FamilyDocument, SchoolOffer } from '../types/documents';
+import { familyWith, viewerMembership } from '../test/memberships';
 
 import DocumentsPage from './DocumentsPage';
 
@@ -346,7 +347,7 @@ describe('DocumentsPage', () => {
       familyId: 'fam',
       details: {
         childIds: ['c2'], section: 'IDENTITY', title: 'Passport', datedOn: '2025-08-02',
-        dueOn: '2030-08-02', dueKind: 'EXPIRES', note: null,
+        dueOn: '2030-08-02', dueKind: 'EXPIRES', note: null, sharedWithViewers: false,
       },
       files: [file],
     });
@@ -373,7 +374,7 @@ describe('DocumentsPage', () => {
       familyId: 'fam',
       details: {
         childIds: ['c1'], section: 'HEALTH', title: 'Orthodontist referral letter', datedOn: '2026-10-02',
-        dueOn: null, dueKind: null, note: null,
+        dueOn: null, dueKind: null, note: null, sharedWithViewers: false,
       },
       files: [file],
     });
@@ -448,7 +449,7 @@ describe('DocumentsPage', () => {
       familyId: 'fam',
       details: {
         childIds: ['c2'], section: 'SCHOOL', title: 'Autumn report 2026/27', datedOn: '2026-11-24',
-        dueOn: null, dueKind: null, note: null, schoolOfferId: 's4',
+        dueOn: null, dueKind: null, note: null, sharedWithViewers: false, schoolOfferId: 's4',
       },
       files: [pdf],
     }));
@@ -470,6 +471,76 @@ describe('DocumentsPage', () => {
       familyId: 'fam', id: 'd1', version: 3,
       details: { datedOn: '2027-02-01', dueOn: '2032-02-01', dueKind: 'EXPIRES' },
       files: [file],
+    });
+  });
+
+  it('shares a document with family viewers from the edit form, and marks it in the library', async () => {
+    const user = userEvent.setup();
+    current = [miaPassport, leoPassport, { ...asthma, sharedWithViewers: true }, order, report];
+    renderPage('/documents?doc=d1');
+
+    const card = screen.getByText('Asthma care plan').closest('button') as HTMLElement;
+    expect(card).toHaveTextContent('Shared with viewers');
+
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Edit details/ }));
+    const share = await screen.findByRole('checkbox', { name: /Share with family viewers/ });
+    expect(share).not.toBeChecked();
+    await user.click(share);
+    await user.click(screen.getByRole('button', { name: 'Save details' }));
+
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'd1', details: expect.objectContaining({ sharedWithViewers: true }) }),
+    );
+  });
+
+  describe('for a family viewer with the shared documents grant', () => {
+    beforeEach(() => {
+      vi.mocked(apiHooks.useFamilies).mockReturnValue(
+        query([familyWith(viewerMembership({ sharedDocuments: true }))]),
+      );
+      vi.mocked(apiHooks.useCurrentParentId).mockReturnValue(undefined);
+      current = [{ ...miaPassport, sharedWithViewers: true }];
+      // A skipped query answers nothing, and the calls the parent tests made are forgotten.
+      vi.mocked(documentHooks.useDocuments).mockClear();
+      vi.mocked(documentHooks.useSchoolOffers).mockClear();
+      vi.mocked(documentHooks.useDocuments).mockImplementation((familyId, archived) =>
+        query(familyId ? (archived ? archivedList : current) : undefined),
+      );
+      vi.mocked(documentHooks.useSchoolOffers).mockImplementation((familyId) => query(familyId ? offers : undefined));
+    });
+
+    it('lists what is shared with nothing to add, and never asks for the archive or school letters', () => {
+      renderPage();
+
+      expect(screen.getByText('Papers the parents have shared with you.')).toBeInTheDocument();
+      expect(screen.getByText('Passport')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Add document/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /From school/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Archived/ })).not.toBeInTheDocument();
+      expect(screen.queryByText('Shared with viewers')).not.toBeInTheDocument();
+      vi.mocked(documentHooks.useSchoolOffers).mock.calls.forEach(([familyId]) => expect(familyId).toBeUndefined());
+      vi.mocked(documentHooks.useDocuments).mock.calls
+        .filter(([, archived]) => archived)
+        .forEach(([familyId]) => expect(familyId).toBeUndefined());
+    });
+
+    it('opens a document to view and download, without edit, archive or history', async () => {
+      renderPage('/documents?doc=d1');
+
+      const drawer = within(await screen.findByRole('dialog'));
+      expect(drawer.getByRole('button', { name: /Download/ })).toBeInTheDocument();
+      expect(drawer.queryByRole('button', { name: /Edit details/ })).not.toBeInTheDocument();
+      expect(drawer.queryByRole('button', { name: /Archive/ })).not.toBeInTheDocument();
+      expect(drawer.queryByRole('button', { name: /Upload/ })).not.toBeInTheDocument();
+      expect(drawer.queryByRole('heading', { name: 'History' })).not.toBeInTheDocument();
+    });
+
+    it('says plainly when nothing has been shared yet', () => {
+      current = [];
+      renderPage();
+
+      expect(screen.getByRole('heading', { name: 'Nothing has been shared with you yet' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Photograph a document/ })).not.toBeInTheDocument();
     });
   });
 });

@@ -128,6 +128,6 @@ class DocumentReminderServiceIntegrationTest extends AbstractIntegrationTest {
     final Instant now = Instant.now();
     return new FamilyDocument(null, familyId, childIds, DocumentSection.IDENTITY, title,
         LocalDate.of(2017, 8, 2), dueOn, kind, null, List.of(), DocumentSource.upload(),
-        archivedAt, null, Set.of(), new ObjectId(), now, now, 1);
+        archivedAt, null, Set.of(), new ObjectId(), now, now, 1, null);
   }
 }

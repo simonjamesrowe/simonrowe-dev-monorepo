@@ -16,6 +16,8 @@ import com.simonrowe.coparent.persistence.CoparentAuditService;
 import com.simonrowe.coparent.persistence.DocumentSchoolOfferRepository;
 import com.simonrowe.coparent.persistence.FamilyDocumentRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyMember;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -87,8 +89,17 @@ public class DocumentService {
       LocalDate datedOn,
       LocalDate dueOn,
       DueKind dueKind,
-      String note
+      String note,
+      // True to share with family viewers; null keeps what the document had (false when new).
+      Boolean sharedWithViewers
   ) {
+
+    /** Values that say nothing about sharing, so an edit keeps it as it was. */
+    public DocumentValues(final List<ObjectId> childIds, final DocumentSection section,
+        final String title, final LocalDate datedOn, final LocalDate dueOn,
+        final DueKind dueKind, final String note) {
+      this(childIds, section, title, datedOn, dueOn, dueKind, note, null);
+    }
   }
 
   /** The dates of a new version. */
@@ -174,19 +185,33 @@ public class DocumentService {
     this.clock = clock;
   }
 
-  /** The family's documents, newest first: unarchived, or with {@code archived} only those. */
+  /**
+   * The family's documents, newest first: unarchived, or with {@code archived} only those. A
+   * member without {@code DOCUMENTS_READ_ALL} sees only shared, unarchived documents, chosen in
+   * the query.
+   */
   public List<FamilyDocument> list(final ObjectId familyId, final boolean archived) {
-    access.requireMember(familyId);
+    final FamilyMember member = access.require(familyId, FamilyPermission.DOCUMENTS_READ_SHARED);
+    if (archived && !member.can(FamilyPermission.ARCHIVE_READ)) {
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+          "You do not have access to this part of the family");
+    }
+    if (!member.can(FamilyPermission.DOCUMENTS_READ_ALL)) {
+      return documents
+          .findByFamilyIdAndArchivedAtIsNullAndSharedWithViewersOrderByDatedOnDescCreatedAtDesc(
+              familyId, true);
+    }
     return archived
         ? documents.findByFamilyIdAndArchivedAtIsNotNullOrderByDatedOnDescCreatedAtDesc(familyId)
         : documents.findByFamilyIdAndArchivedAtIsNullOrderByDatedOnDescCreatedAtDesc(familyId);
   }
 
-  /** One document with its history. */
+  /** One document with its history; the history only for {@code HISTORY_READ}. */
   public Detail get(final ObjectId familyId, final ObjectId documentId) {
-    access.requireMember(familyId);
-    final FamilyDocument document = find(familyId, documentId);
-    return new Detail(document, history(document));
+    final FamilyMember member = access.require(familyId, FamilyPermission.DOCUMENTS_READ_SHARED);
+    final FamilyDocument document = findVisible(member, familyId, documentId);
+    return new Detail(document,
+        member.can(FamilyPermission.HISTORY_READ) ? history(document) : List.of());
   }
 
   /** Adds a document a parent uploaded. */
@@ -241,7 +266,7 @@ public class DocumentService {
       final List<DocumentUploads.Upload> uploads, final DocumentSource.Kind kind,
       final ObjectId documentId, final ObjectId schoolOfferId,
       final DocumentSchoolOffer.Kind offerKind) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.DOCUMENTS_EDIT);
     final DocumentValues clean = validate(familyId, values);
     final List<DocumentUploads.Upload> files = DocumentUploads.checkUploads(uploads);
     final Instant now = clock.instant();
@@ -262,7 +287,7 @@ public class DocumentService {
       saved = mongoTemplate.insert(new FamilyDocument(documentId, familyId,
           clean.childIds(), clean.section(), clean.title(), clean.datedOn(), clean.dueOn(),
           clean.dueKind(), clean.note(), List.of(first), source, null, null, Set.of(),
-          actor.id(), now, now, 1));
+          actor.id(), now, now, 1, shared(clean.sharedWithViewers(), null)));
     } catch (RuntimeException failure) {
       // Only before the row exists: once it is saved, its files must never be discarded.
       stored.forEach(file -> store.discard(familyId, file.fileId()));
@@ -282,7 +307,7 @@ public class DocumentService {
    */
   public FamilyDocument edit(final ObjectId familyId, final ObjectId documentId,
       final long version, final DocumentValues values) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.DOCUMENTS_EDIT);
     final DocumentValues clean = validate(familyId, values);
     final FamilyDocument current = current(familyId, documentId, version);
     requireNotArchived(current, "Restore this document before editing it");
@@ -295,7 +320,7 @@ public class DocumentService {
         current.familyId(), clean.childIds(), clean.section(), clean.title(), clean.datedOn(),
         clean.dueOn(), clean.dueKind(), clean.note(), versions, current.source(), null, null,
         current.remindersSent(), current.createdBy(), current.createdAt(), now,
-        current.version() + 1));
+        current.version() + 1, shared(clean.sharedWithViewers(), current)));
     audit(saved, actor, Action.EDITED, Map.of());
     return saved;
   }
@@ -313,7 +338,7 @@ public class DocumentService {
   public FamilyDocument addVersion(final ObjectId familyId, final ObjectId documentId,
       final long version, final VersionDates dates, final List<DocumentUploads.Upload> uploads,
       final ObjectId versionId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.DOCUMENTS_EDIT);
     final VersionDates clean = validateDates(dates);
     final List<DocumentUploads.Upload> files = DocumentUploads.checkUploads(uploads);
     final FamilyDocument current = current(familyId, documentId, version);
@@ -329,7 +354,7 @@ public class DocumentService {
           current.childIds(), current.section(), current.title(), clean.datedOn(),
           clean.dueOn(), clean.dueKind(), current.note(), versions, current.source(), null, null,
           current.remindersSent(), current.createdBy(), current.createdAt(), now,
-          current.version() + 1));
+          current.version() + 1, current.sharedWithViewers()));
     } catch (RuntimeException failure) {
       stored.forEach(file -> store.discard(familyId, file.fileId()));
       throw failure;
@@ -342,7 +367,7 @@ public class DocumentService {
   /** Hides a document from the library. Either parent may; nothing is deleted. */
   public FamilyDocument archive(final ObjectId familyId, final ObjectId documentId,
       final long version) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.DOCUMENTS_EDIT);
     final FamilyDocument current = current(familyId, documentId, version);
     requireNotArchived(current, "This document is already archived");
     final Instant now = clock.instant();
@@ -355,7 +380,7 @@ public class DocumentService {
   /** Puts an archived document back. Either parent may, whoever archived it. */
   public FamilyDocument restore(final ObjectId familyId, final ObjectId documentId,
       final long version) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.DOCUMENTS_EDIT);
     final FamilyDocument current = current(familyId, documentId, version);
     if (current.archivedAt() == null) {
       throw conflict("This document is not archived");
@@ -370,8 +395,8 @@ public class DocumentService {
   /** Reads one of a document's files, from any version, archived documents included. */
   public StoredFile readFile(final ObjectId familyId, final ObjectId documentId,
       final ObjectId fileId) {
-    access.requireMember(familyId);
-    final FamilyDocument document = find(familyId, documentId);
+    final FamilyMember member = access.require(familyId, FamilyPermission.DOCUMENTS_READ_SHARED);
+    final FamilyDocument document = findVisible(member, familyId, documentId);
     for (int v = 0; v < document.versions().size(); v++) {
       final List<DocumentFile> files = document.versions().get(v).files();
       for (int index = 0; index < files.size(); index++) {
@@ -417,7 +442,7 @@ public class DocumentService {
     final VersionDates dates = validateDates(new VersionDates(values.datedOn(), values.dueOn(),
         values.dueKind()));
     return new DocumentValues(childIds, values.section(), title, dates.datedOn(),
-        dates.dueOn(), dates.dueKind(), note);
+        dates.dueOn(), dates.dueKind(), note, values.sharedWithViewers());
   }
 
   private static VersionDates validateDates(final VersionDates dates) {
@@ -487,6 +512,31 @@ public class DocumentService {
         .orElseThrow(() -> notFound("Document not found"));
   }
 
+  /**
+   * A document as this member may see it. Without {@code DOCUMENTS_READ_ALL} only a shared,
+   * unarchived one is found; everything else answers exactly as a document that does not exist,
+   * so a guessed id or file address reveals nothing. Listing, detail and file download all come
+   * through here.
+   */
+  private FamilyDocument findVisible(final FamilyMember member, final ObjectId familyId,
+      final ObjectId documentId) {
+    final FamilyDocument document = find(familyId, documentId);
+    if (member.can(FamilyPermission.DOCUMENTS_READ_ALL)) {
+      return document;
+    }
+    if (!document.sharedWithFamilyViewers() || document.archivedAt() != null) {
+      throw notFound("Document not found");
+    }
+    return document;
+  }
+
+  /** The shared flag to store: null in the request keeps what the document had. */
+  private static Boolean shared(final Boolean requested, final FamilyDocument current) {
+    final Boolean value = requested != null ? requested
+        : current == null ? null : current.sharedWithViewers();
+    return Boolean.TRUE.equals(value) ? Boolean.TRUE : null;
+  }
+
   private FamilyDocument current(final ObjectId familyId, final ObjectId documentId,
       final long version) {
     final FamilyDocument current = find(familyId, documentId);
@@ -542,7 +592,7 @@ public class DocumentService {
         current.section(), current.title(), current.datedOn(), current.dueOn(),
         current.dueKind(), current.note(), current.versions(), current.source(), archivedAt,
         archivedBy, current.remindersSent(), current.createdBy(), current.createdAt(), now,
-        current.version() + 1);
+        current.version() + 1, current.sharedWithViewers());
   }
 
   private static void requireNotArchived(final FamilyDocument document, final String message) {

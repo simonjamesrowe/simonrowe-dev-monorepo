@@ -1,6 +1,8 @@
 package com.simonrowe.coparent.expense;
 
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import java.io.IOException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -28,6 +30,7 @@ public class ExpenseReceiptController {
     this.receipts = receipts;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @ResponseStatus(HttpStatus.CREATED)
   ExpenseController.ExpenseResponse upload(
@@ -49,6 +52,7 @@ public class ExpenseReceiptController {
    * bytes as anything but the type they were proven to be on upload; {@code no-store} comes
    * from {@code CoparentFeatureFilter}.
    */
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @GetMapping("/{receiptId}")
   ResponseEntity<byte[]> download(
       @PathVariable final String familyId,
@@ -66,6 +70,7 @@ public class ExpenseReceiptController {
         .body(file.bytes());
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @DeleteMapping("/{receiptId}")
   ExpenseController.ExpenseResponse remove(
       @PathVariable final String familyId,

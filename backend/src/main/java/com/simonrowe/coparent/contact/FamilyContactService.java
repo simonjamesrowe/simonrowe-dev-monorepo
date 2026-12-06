@@ -10,6 +10,8 @@ import com.simonrowe.coparent.persistence.ChildRepository;
 import com.simonrowe.coparent.persistence.CoparentAuditService;
 import com.simonrowe.coparent.persistence.FamilyContactRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyMember;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Clock;
@@ -159,18 +161,29 @@ public class FamilyContactService {
    * {@code archived} only the archived ones.
    */
   public List<FamilyContact> list(final ObjectId familyId, final boolean archived) {
-    access.requireMember(familyId);
+    final FamilyMember member = access.require(familyId, FamilyPermission.CONTACTS_READ);
+    if (archived && !member.can(FamilyPermission.ARCHIVE_READ)) {
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+          "You do not have access to this part of the family");
+    }
     final List<FamilyContact> found = archived
         ? contacts.findByFamilyIdAndArchivedAtIsNotNull(familyId)
         : contacts.findByFamilyIdAndArchivedAtIsNull(familyId);
     return found.stream().sorted(PAGE_ORDER).toList();
   }
 
-  /** One contact with its history. */
+  /**
+   * One contact with its history. A member without {@code ARCHIVE_READ} cannot open an archived
+   * contact, and one without {@code HISTORY_READ} gets no history.
+   */
   public Detail get(final ObjectId familyId, final ObjectId contactId) {
-    access.requireMember(familyId);
+    final FamilyMember member = access.require(familyId, FamilyPermission.CONTACTS_READ);
     final FamilyContact contact = find(familyId, contactId);
-    return new Detail(contact, history(contact));
+    if (contact.archivedAt() != null && !member.can(FamilyPermission.ARCHIVE_READ)) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Contact not found");
+    }
+    return new Detail(contact,
+        member.can(FamilyPermission.HISTORY_READ) ? history(contact) : List.of());
   }
 
   /** Adds a contact. */
@@ -191,7 +204,7 @@ public class FamilyContactService {
 
   private FamilyContact insert(final ObjectId familyId, final ContactValues values,
       final ObjectId contactId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.CONTACTS_EDIT);
     final ContactValues clean = validate(familyId, values);
     final Instant now = clock.instant();
     final FamilyContact saved = mongoTemplate.insert(new FamilyContact(contactId, familyId,
@@ -205,7 +218,7 @@ public class FamilyContactService {
   /** Changes a contact's details, at the version the caller was looking at. */
   public FamilyContact edit(final ObjectId familyId, final ObjectId contactId,
       final long version, final ContactValues values) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.CONTACTS_EDIT);
     final ContactValues clean = validate(familyId, values);
     final FamilyContact current = current(familyId, contactId, version);
     if (current.archivedAt() != null) {
@@ -223,7 +236,7 @@ public class FamilyContactService {
   /** Hides a contact. Either parent may; nothing is deleted. */
   public FamilyContact archive(final ObjectId familyId, final ObjectId contactId,
       final long version) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.CONTACTS_EDIT);
     final FamilyContact current = current(familyId, contactId, version);
     if (current.archivedAt() != null) {
       throw conflict("This contact is already archived");
@@ -237,7 +250,7 @@ public class FamilyContactService {
   /** Puts an archived contact back. Either parent may, whoever archived it. */
   public FamilyContact restore(final ObjectId familyId, final ObjectId contactId,
       final long version) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.CONTACTS_EDIT);
     final FamilyContact current = current(familyId, contactId, version);
     if (current.archivedAt() == null) {
       throw conflict("This contact is not archived");

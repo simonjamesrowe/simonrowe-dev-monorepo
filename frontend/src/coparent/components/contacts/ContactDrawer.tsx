@@ -71,6 +71,10 @@ export interface ContactDrawerProps {
   onCreated: (contact: Contact) => void;
   /** Fetches the newest copy of the contact after a 409, so an edit starts again from it. */
   onReload: () => Promise<Contact | undefined>;
+  /** Shows the contact with no edit or archive actions, for a member who cannot change it. */
+  readOnly?: boolean;
+  /** False leaves out who changed what, for a member who may not read edit history. */
+  showHistory?: boolean;
 }
 
 function MethodRows({
@@ -142,6 +146,8 @@ export function ContactDrawer({
   onClose,
   onCreated,
   onReload,
+  readOnly = false,
+  showHistory = true,
 }: ContactDrawerProps) {
   const { showToast } = useToast();
   const { copiedKey, copy } = useCopy();
@@ -351,7 +357,7 @@ export function ContactDrawer({
       leading={<ChildDots ids={contact.childIds} children={children} />}
       subtitle={[kindLabel(contact.kind), role].filter(Boolean).join(' · ')}
       onClose={onClose}
-      footer={(
+      footer={readOnly ? undefined : (
         <>
           {!contact.archivedAt && (
             <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={startEditing}>
@@ -458,24 +464,26 @@ export function ContactDrawer({
         )}
       </dl>
 
-      <section>
-        <h3 className="document-h3">History</h3>
-        {history ? (
-          <ul className="document-log">
-            {history.map((item, index) => (
-              <li key={`${item.action}-${item.at}-${index}`}>
-                <span>
-                  {HISTORY[item.action] ?? item.action}
-                  {item.parentId ? ` by ${nameOf(item.parentId)}` : ''}
-                </span>
-                <time dateTime={item.at}>{formatInstant(item.at)}</time>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="document-muted">Loading history…</p>
-        )}
-      </section>
+      {showHistory && (
+        <section>
+          <h3 className="document-h3">History</h3>
+          {history ? (
+            <ul className="document-log">
+              {history.map((item, index) => (
+                <li key={`${item.action}-${item.at}-${index}`}>
+                  <span>
+                    {HISTORY[item.action] ?? item.action}
+                    {item.parentId ? ` by ${nameOf(item.parentId)}` : ''}
+                  </span>
+                  <time dateTime={item.at}>{formatInstant(item.at)}</time>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="document-muted">Loading history…</p>
+          )}
+        </section>
+      )}
     </DocumentSheet>
   );
 }

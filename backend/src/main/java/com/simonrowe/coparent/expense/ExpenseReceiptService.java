@@ -5,6 +5,7 @@ import com.simonrowe.coparent.model.Parent;
 import com.simonrowe.coparent.persistence.CoparentAuditService;
 import com.simonrowe.coparent.persistence.ExpenseRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Locale;
@@ -90,7 +91,7 @@ public class ExpenseReceiptService {
       final ObjectId expenseId,
       final String originalName,
       final byte[] bytes) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.EXPENSES);
     find(familyId, expenseId);
     if (bytes == null || bytes.length == 0) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The receipt file is empty");
@@ -132,7 +133,7 @@ public class ExpenseReceiptService {
       final ObjectId familyId,
       final ObjectId expenseId,
       final ObjectId receiptId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.EXPENSES);
     final Expense current = find(familyId, expenseId);
     final Expense.Receipt receipt = current.receipts().stream()
         .filter(candidate -> candidate.id().equals(receiptId)).findFirst()
@@ -166,7 +167,7 @@ public class ExpenseReceiptService {
       final ObjectId familyId,
       final ObjectId expenseId,
       final ObjectId receiptId) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.EXPENSES);
     final Expense expense = find(familyId, expenseId);
     for (int index = 0; index < expense.receipts().size(); index++) {
       final Expense.Receipt receipt = expense.receipts().get(index);

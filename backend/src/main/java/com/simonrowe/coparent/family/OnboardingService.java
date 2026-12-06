@@ -4,6 +4,7 @@ import com.simonrowe.coparent.model.OnboardingState;
 import com.simonrowe.coparent.persistence.CoparentAuditService;
 import com.simonrowe.coparent.persistence.OnboardingStateRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -36,7 +37,7 @@ public class OnboardingService {
 
   /** Gets or initialises one family's onboarding state. */
   public OnboardingState get(final ObjectId familyId) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.ONBOARDING);
     return states.findByFamilyId(familyId).orElseGet(() -> {
       final Instant now = Instant.now();
       return states.save(new OnboardingState(null, familyId, "account", List.of(), false,

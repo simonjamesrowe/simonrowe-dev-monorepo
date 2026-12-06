@@ -1,14 +1,19 @@
 package com.simonrowe.coparent.invitation;
 
 import com.simonrowe.coparent.model.Family;
+import com.simonrowe.coparent.model.FamilyViewer;
 import com.simonrowe.coparent.model.Invitation;
 import com.simonrowe.coparent.model.Parent;
 import com.simonrowe.coparent.persistence.CoparentAuditService;
 import com.simonrowe.coparent.persistence.FamilyRepository;
+import com.simonrowe.coparent.persistence.FamilyViewerRepository;
 import com.simonrowe.coparent.persistence.InvitationRepository;
 import com.simonrowe.coparent.persistence.ParentRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
 import com.simonrowe.coparent.shared.CoparentIdentity;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.FamilyRole;
+import com.simonrowe.coparent.viewer.FamilyViewerService;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -16,9 +21,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.bson.types.ObjectId;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -34,6 +39,7 @@ public class InvitationService {
 
   private static final Logger log = LoggerFactory.getLogger(InvitationService.class);
   private static final String PENDING = "pending";
+  private static final String VIEWER = FamilyRole.VIEWER.value();
 
   private final InvitationRepository invitations;
   private final FamilyRepository families;
@@ -43,6 +49,8 @@ public class InvitationService {
   private final CoparentAuditService audits;
   private final InvitationMailer mailer;
   private final InvitedParents invitedParents;
+  private final FamilyViewerService viewerService;
+  private final FamilyViewerRepository viewers;
   private final MongoTemplate mongoTemplate;
 
   /** Creates the invitation service with persistence, security and delivery dependencies. */
@@ -55,6 +63,8 @@ public class InvitationService {
       final CoparentAuditService audits,
       final InvitationMailer mailer,
       final InvitedParents invitedParents,
+      final FamilyViewerService viewerService,
+      final FamilyViewerRepository viewers,
       @Qualifier("coparentMongoTemplate") final MongoTemplate mongoTemplate) {
     this.invitations = invitations;
     this.families = families;
@@ -64,6 +74,8 @@ public class InvitationService {
     this.audits = audits;
     this.mailer = mailer;
     this.invitedParents = invitedParents;
+    this.viewerService = viewerService;
+    this.viewers = viewers;
     this.mongoTemplate = mongoTemplate;
   }
 
@@ -81,10 +93,28 @@ public class InvitationService {
       final String rawEmail,
       final String role,
       final String name) {
-    final Parent inviter = access.requirePrimary(familyId);
+    return create(familyId, rawEmail, role, name, null, null);
+  }
+
+  /**
+   * Creates a seven-day invitation. A parent invitation (primary-only) reserves the invited
+   * parent so shared expenses can name them before they accept; a viewer invitation (either
+   * parent) reserves the viewer with their relationship and grants, and tells the other parent.
+   * {@code name}, {@code relationship} and {@code grants} are optional; the last two apply to
+   * viewers only.
+   */
+  public Invitation create(
+      final ObjectId familyId,
+      final String rawEmail,
+      final String role,
+      final String name,
+      final String relationship,
+      final FamilyViewer.Grants grants) {
+    validateRole(role);
+    final boolean viewer = VIEWER.equals(role);
+    final Parent inviter = access.requireParent(familyId, permissionToInvite(role));
     final Family family = requireFamily(familyId);
     final String email = normaliseEmail(rawEmail);
-    validateRole(role);
     if (name != null && name.strip().length() > InvitedParents.MAX_NAME) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
           "Keep the name to %d characters".formatted(InvitedParents.MAX_NAME));
@@ -94,10 +124,22 @@ public class InvitationService {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
           "This email is already a member of this family");
     }
+    if (viewer && parents.existsByFamilyIdAndEmailIgnoreCaseAndStatus(
+        familyId, email, CoparentAccessPolicy.INVITED)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "This email has been invited as a parent");
+    }
+    if (!viewer && viewers.findByFamilyIdAndEmail(familyId, email)
+        .filter(existing -> FamilyViewer.ACTIVE.equals(existing.status())).isPresent()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "This person views the family. Remove them as a viewer first");
+    }
     if (invitations.existsByFamilyIdAndEmailAndStatus(familyId, email, PENDING)) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
           "A pending invitation already exists for this email");
     }
+    final FamilyViewer reservedViewer = viewer
+        ? viewerService.reserve(inviter, email, name, relationship, grants) : null;
     final Instant now = Instant.now();
     final Invitation saved = invitations.save(new Invitation(null, familyId, email, role, PENDING,
         UUID.randomUUID().toString(), now, now.plus(7, ChronoUnit.DAYS), null, null, null, null,
@@ -106,7 +148,11 @@ public class InvitationService {
     invitationIds.add(saved.id());
     families.save(new Family(family.id(), family.name(), family.timeZone(), family.parentIds(),
         family.childIds(), invitationIds, family.deletedAt(), family.createdAt(), now));
-    invitedParents.reserve(familyId, email, role, name, now);
+    if (viewer) {
+      viewerService.notifyOtherParents(inviter, reservedViewer);
+    } else {
+      invitedParents.reserve(familyId, email, role, name, now);
+    }
     deliver(saved, inviter, family);
     audits.record(familyId, "invitation", saved.id(), "create",
         Map.of("email", email, "role", role, "expiresAt", saved.expiresAt()));
@@ -115,7 +161,7 @@ public class InvitationService {
 
   /** Lists family invitations with expired pending rows normalised first. */
   public List<Invitation> list(final ObjectId familyId) {
-    access.requireMember(familyId);
+    access.require(familyId, FamilyPermission.INVITATIONS_READ);
     return invitations.findByFamilyIdOrderBySentAtDesc(familyId).stream()
         .map(this::expireIfRequired)
         .toList();
@@ -124,7 +170,7 @@ public class InvitationService {
   /** Rotates the secret and validity window for an eligible invitation. */
   public Invitation resend(final ObjectId invitationId) {
     final Invitation current = requireInvitation(invitationId);
-    final Parent inviter = access.requirePrimary(current.familyId());
+    final Parent inviter = requireInviter(current);
     final Family family = requireFamily(current.familyId());
     if (!List.of(PENDING, "expired").contains(current.status())) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -134,7 +180,11 @@ public class InvitationService {
     final Invitation saved = invitations.save(new Invitation(current.id(), current.familyId(),
         current.email(), current.role(), PENDING, UUID.randomUUID().toString(), now,
         now.plus(7, ChronoUnit.DAYS), null, null, null, null, current.createdAt(), now));
-    invitedParents.reserve(saved.familyId(), saved.email(), saved.role(), null, now);
+    if (VIEWER.equals(saved.role())) {
+      viewerService.reopen(saved.familyId(), saved.email());
+    } else {
+      invitedParents.reserve(saved.familyId(), saved.email(), saved.role(), null, now);
+    }
     deliver(saved, inviter, family);
     audits.record(saved.familyId(), "invitation", saved.id(), "resend",
         Map.of("expiresAt", saved.expiresAt()));
@@ -151,7 +201,7 @@ public class InvitationService {
    */
   public InvitationLink link(final ObjectId invitationId) {
     final Invitation current = requireInvitation(invitationId);
-    access.requirePrimary(current.familyId());
+    requireInviter(current);
     final Invitation invitation = expireIfRequired(current);
     if ("expired".equals(invitation.status())) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -169,7 +219,7 @@ public class InvitationService {
   /** Cancels a pending invitation. */
   public Invitation cancel(final ObjectId invitationId) {
     final Invitation current = requireInvitation(invitationId);
-    access.requirePrimary(current.familyId());
+    requireInviter(current);
     if (!PENDING.equals(current.status())) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
           "Only pending invitations can be canceled");
@@ -178,7 +228,11 @@ public class InvitationService {
     final Invitation saved = invitations.save(new Invitation(current.id(), current.familyId(),
         current.email(), current.role(), "canceled", current.token(), current.sentAt(),
         current.expiresAt(), null, now, null, null, current.createdAt(), now));
-    invitedParents.retire(saved.familyId(), saved.email(), now);
+    if (VIEWER.equals(saved.role())) {
+      viewerService.retire(saved.familyId(), saved.email());
+    } else {
+      invitedParents.retire(saved.familyId(), saved.email(), now);
+    }
     audits.record(saved.familyId(), "invitation", saved.id(), "cancel", Map.of());
     return saved;
   }
@@ -194,6 +248,11 @@ public class InvitationService {
     if (!invitation.email().equalsIgnoreCase(identity.email())) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN,
           "This invitation was sent to a different email address");
+    }
+    if (VIEWER.equals(invitation.role()) && parents.findByFamilyIdAndAuth0IdAndStatus(
+        invitation.familyId(), identity.subject(), CoparentAccessPolicy.ACTIVE).isPresent()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "You are already a parent in this family");
     }
     final Instant now = Instant.now();
     if (PENDING.equals(invitation.status()) && !invitation.expiresAt().isAfter(now)) {
@@ -218,6 +277,9 @@ public class InvitationService {
     }
 
     final Family family = requireFamily(invitation.familyId());
+    if (VIEWER.equals(invitation.role())) {
+      return acceptAsViewer(invitation, family);
+    }
     Parent parent = parents.findByFamilyIdAndAuth0IdAndStatus(
         family.id(), identity.subject(), CoparentAccessPolicy.ACTIVE).orElse(null);
     if (parent == null) {
@@ -233,6 +295,12 @@ public class InvitationService {
           unassigned == null ? null : unassigned.avatarUrl(), now,
           unassigned == null ? now : unassigned.createdAt(), now));
     }
+    // Someone who viewed the family and is now a parent of it stops being a viewer: one person,
+    // one membership.
+    mongoTemplate.updateMulti(Query.query(Criteria.where("familyId").is(family.id())
+            .and("auth0Id").is(identity.subject()).and("status").is(FamilyViewer.ACTIVE)),
+        new Update().set("status", FamilyViewer.REMOVED).set("removedAt", now)
+            .set("updatedAt", now), FamilyViewer.class);
     if (!family.parentIds().contains(parent.id())) {
       final List<ObjectId> parentIds = new ArrayList<>(family.parentIds());
       parentIds.add(parent.id());
@@ -248,6 +316,31 @@ public class InvitationService {
     audits.record(family.id(), "invitation", invitation.id(), "accept",
         Map.of("parentId", parent.id().toHexString()));
     return new Acceptance(invitation, family);
+  }
+
+  /**
+   * Makes the caller a viewer of the family. Unlike a parent, a viewer is not added to the
+   * family's parent list and their own profile, if any, is kept: it is their profile for their
+   * own family, should they make one.
+   */
+  private Acceptance acceptAsViewer(final Invitation invitation, final Family family) {
+    final Parent profile = parents.findFirstByAuth0IdAndFamilyIdIsNull(identity.subject())
+        .orElse(null);
+    final FamilyViewer viewer = viewerService.adopt(invitation, identity.subject(),
+        profile == null ? null : profile.fullName());
+    audits.record(family.id(), "invitation", invitation.id(), "accept",
+        Map.of("viewerId", viewer.id().toHexString()));
+    return new Acceptance(invitation, family);
+  }
+
+  /** The inviting parent for an existing invitation: either parent for a viewer, else primary. */
+  private Parent requireInviter(final Invitation invitation) {
+    return access.requireParent(invitation.familyId(), permissionToInvite(invitation.role()));
+  }
+
+  private static FamilyPermission permissionToInvite(final String role) {
+    return VIEWER.equals(role) ? FamilyPermission.VIEWERS_MANAGE
+        : FamilyPermission.COPARENT_INVITE;
   }
 
   /**
@@ -294,7 +387,7 @@ public class InvitationService {
     final Invitation invitation = invitations.findById(invitationId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
             "Invitation not found"));
-    access.requireMember(invitation.familyId());
+    access.require(invitation.familyId(), FamilyPermission.INVITATIONS_READ);
     return invitation;
   }
 
@@ -341,7 +434,7 @@ public class InvitationService {
   }
 
   private static void validateRole(final String role) {
-    if (!List.of("primary", "co-parent").contains(role)) {
+    if (!List.of("primary", "co-parent", VIEWER).contains(role)) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid parent role");
     }
   }

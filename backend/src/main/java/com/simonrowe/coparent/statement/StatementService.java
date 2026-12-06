@@ -11,6 +11,7 @@ import com.simonrowe.coparent.persistence.CoparentAuditService;
 import com.simonrowe.coparent.persistence.ExpenseRepository;
 import com.simonrowe.coparent.persistence.ParentRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -217,7 +218,7 @@ public class StatementService {
 
   /** Reads a statement and returns its spending rows, marking those seen before. */
   public UploadResult upload(final ObjectId familyId, final byte[] bytes) {
-    final Parent owner = access.requireMember(familyId);
+    final Parent owner = access.requireParent(familyId, FamilyPermission.STATEMENTS);
     if (bytes == null || bytes.length == 0) {
       throw badRequest("Choose a statement to upload");
     }
@@ -274,7 +275,7 @@ public class StatementService {
    */
   public List<CheckResult> check(final ObjectId familyId, final ObjectId uploadId,
       final List<RowInput> rows) {
-    final Parent owner = access.requireMember(familyId);
+    final Parent owner = access.requireParent(familyId, FamilyPermission.STATEMENTS);
     if (!properties.aiEnabled()) {
       throw conflict("Suggestions are switched off");
     }
@@ -346,7 +347,7 @@ public class StatementService {
 
   /** Tab counts and the most recent uploads for the signed-in parent. */
   public Overview overview(final ObjectId familyId) {
-    final Parent owner = access.requireMember(familyId);
+    final Parent owner = access.requireParent(familyId, FamilyPermission.STATEMENTS);
     final Instant now = clock.instant();
     final List<UploadView> uploads = mongoTemplate.find(Query.query(Criteria.where("familyId")
             .is(familyId).and("ownerParentId").is(owner.id()))
@@ -361,7 +362,7 @@ public class StatementService {
 
   /** The recorded transactions in one tab: suggested, dismissed or logged. */
   public List<Listed> list(final ObjectId familyId, final String status) {
-    final Parent owner = access.requireMember(familyId);
+    final Parent owner = access.requireParent(familyId, FamilyPermission.STATEMENTS);
     if (!Set.of(StatementTransaction.SUGGESTED, StatementTransaction.DISMISSED,
         StatementTransaction.LOGGED).contains(status)) {
       throw badRequest("Choose suggested, dismissed or logged");
@@ -389,7 +390,7 @@ public class StatementService {
 
   /** The parent says a suggestion is not shared. Its details go; the merchant name stays. */
   public StatementTransaction dismiss(final ObjectId familyId, final ObjectId transactionId) {
-    final Parent owner = access.requireMember(familyId);
+    final Parent owner = access.requireParent(familyId, FamilyPermission.STATEMENTS);
     final StatementTransaction current = owned(owner, familyId, transactionId);
     if (!StatementTransaction.SUGGESTED.equals(current.status())) {
       throw conflict("Only a suggestion waiting for you can be marked as not shared");
@@ -413,7 +414,7 @@ public class StatementService {
    * statement is uploaded.
    */
   public void forget(final ObjectId familyId, final ObjectId transactionId) {
-    final Parent owner = access.requireMember(familyId);
+    final Parent owner = access.requireParent(familyId, FamilyPermission.STATEMENTS);
     final StatementTransaction current = owned(owner, familyId, transactionId);
     if (!StatementTransaction.DISMISSED.equals(current.status())) {
       throw conflict("Only a transaction you marked as not shared can be forgotten");
@@ -432,7 +433,7 @@ public class StatementService {
    */
   public Expense convert(final ObjectId familyId, final String fingerprint, final ObjectId uploadId,
       final RowInput row, final ExpenseService.ExpenseValues values) {
-    final Parent owner = access.requireMember(familyId);
+    final Parent owner = access.requireParent(familyId, FamilyPermission.STATEMENTS);
     if (fingerprint == null || !FINGERPRINT.matcher(fingerprint).matches()) {
       throw badRequest("Malformed transaction");
     }
@@ -484,7 +485,7 @@ public class StatementService {
    */
   public List<BatchResult> convertAll(final ObjectId familyId, final List<BatchItem> items,
       final Terms terms) {
-    final Parent owner = access.requireMember(familyId);
+    final Parent owner = access.requireParent(familyId, FamilyPermission.STATEMENTS);
     if (items == null || items.isEmpty() || items.size() > MAX_BATCH_LOG) {
       throw badRequest("Log between 1 and " + MAX_BATCH_LOG + " transactions at once");
     }

@@ -16,13 +16,13 @@ import {
   useConvertStatementTransaction,
   useCurrentParentId,
   useDismissStatementTransaction,
-  useFamilies,
   useForgetStatementTransaction,
   useParentsWithInvited,
   useStatementOverview,
   useStatementTransactions,
   useUploadStatement,
 } from '../hooks/api';
+import { useActiveFamily } from '../hooks/useMembership';
 import { apiErrorMessage } from '../lib/api/errorMessage';
 import type { Expense } from '../types/expenses';
 import type {
@@ -106,8 +106,7 @@ interface Converting {
 const StatementsPage = () => {
   const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
-  const { data: families = [], isLoading: familiesLoading } = useFamilies();
-  const familyId = families[0]?.id;
+  const { familyId, isLoading: familiesLoading } = useActiveFamily();
   const meId = useCurrentParentId(familyId);
   const { data: parents = [] } = useParentsWithInvited(familyId);
   const { data: children = [] } = useChildren(familyId);

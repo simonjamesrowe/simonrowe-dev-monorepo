@@ -3,6 +3,7 @@
 import { ListPlus, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 
+import type { FamilyPermission } from '../../lib/api/client';
 import { QuickAddDrawer } from '../assistant';
 import { QuickAddContext } from '../assistant/QuickAddContext';
 
@@ -16,6 +17,8 @@ export interface NavigationItem {
   isActive?: boolean;
   /** A count of things waiting on the signed-in parent, shown beside the label. */
   badge?: number;
+  /** Hidden from members without this permission (ShellWithBadges filters). */
+  permission?: FamilyPermission;
 }
 
 export interface AppShellProps {
@@ -24,6 +27,8 @@ export interface AppShellProps {
   user?: {
     name: string;
     avatarUrl?: string;
+    /** What the signed-in member is in this family: "Parent" or "Family viewer". */
+    roleLabel?: string;
   };
   onNavigate?: (href: string) => void;
   onLogout?: () => void;

@@ -7,6 +7,9 @@ import { apiClient } from '../../lib/api/client';
 import { familyKeys } from './useFamilies';
 import { parentKeys } from './useParents';
 
+/** useViewers' key prefix, spelled here so the two modules do not import each other. */
+const VIEWERS_KEY = ['viewers'] as const;
+
 export const invitationKeys = {
   all: ['invitations'] as const,
   lists: () => [...invitationKeys.all, 'list'] as const,
@@ -44,6 +47,8 @@ export function useCreateInvitation() {
       queryClient.invalidateQueries({ queryKey: familyKeys.detail(data.familyId) });
       // An invitation reserves the invited parent, whom expenses can then name.
       queryClient.invalidateQueries({ queryKey: parentKeys.list(data.familyId) });
+      // A viewer invitation reserves a viewer row instead.
+      if (data.role === 'viewer') queryClient.invalidateQueries({ queryKey: VIEWERS_KEY });
     },
   });
 }
@@ -83,6 +88,7 @@ export function useCancelInvitation() {
       queryClient.invalidateQueries({ queryKey: invitationKeys.list(data.familyId) });
       // Cancelling retires the invited parent, so expenses stop offering them.
       queryClient.invalidateQueries({ queryKey: parentKeys.list(data.familyId) });
+      queryClient.invalidateQueries({ queryKey: VIEWERS_KEY });
     },
   });
 }

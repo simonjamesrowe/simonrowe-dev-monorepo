@@ -3,6 +3,7 @@ package com.simonrowe.coparent.document;
 import com.simonrowe.coparent.model.Child;
 import com.simonrowe.coparent.persistence.ChildRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -41,7 +42,7 @@ public class DocumentReadService {
   /** Reads the files into a suggestion for the add form. */
   public DocumentReader.Proposal read(final ObjectId familyId,
       final List<DocumentUploads.Upload> uploads) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.DOCUMENTS_EDIT);
     if (!reader.available()) {
       throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
           "Reading documents is not switched on. Fill in the details yourself.");

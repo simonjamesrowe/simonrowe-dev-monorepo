@@ -8,6 +8,7 @@ import { CloseButton } from '../ui/CloseButton';
 
 import type { EventCreationFormRef } from './EventCreationForm';
 import { EventCreationForm } from './EventCreationForm';
+import { EventDetails } from './EventDetails';
 
 export interface EventCreationDrawerProps {
   open: boolean;
@@ -32,6 +33,8 @@ export interface EventCreationDrawerProps {
    * Unlike an edit, it changes nothing until they approve.
    */
   onRequestChange?: () => void;
+  /** Shows the event to read, with no form or actions: for a member who cannot edit events. */
+  readOnly?: boolean;
 }
 
 const formatOccurrence = (date: string) =>
@@ -57,6 +60,7 @@ export function EventCreationDrawer({
   onSubmit,
   onDelete,
   onRequestChange,
+  readOnly = false,
 }: EventCreationDrawerProps) {
   const [isValid, setIsValid] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -125,6 +129,9 @@ export function EventCreationDrawer({
   };
 
   if (!open) return null;
+  // Nothing to read until the event has loaded, and a reader is never offered a blank form.
+  if (readOnly && !event) return null;
+  const heading = readOnly ? 'Event' : mode === 'edit' ? 'Edit event' : 'Add event';
 
   return (
     <Drawer.Root open={open} onOpenChange={(open) => !open && onClose()} direction="right">
@@ -134,19 +141,19 @@ export function EventCreationDrawer({
         <div className="coparent-app">
           <Drawer.Overlay className="fixed inset-0 z-40 bg-black/40" />
           <Drawer.Content className="fixed bottom-0 right-0 top-0 z-50 w-full max-w-none bg-white shadow-xl outline-none sm:w-5/6 md:w-4/5 lg:w-3/4 dark:bg-slate-900">
-            <Drawer.Title className="sr-only">
-              {mode === 'edit' ? 'Edit event' : 'Add event'}
-            </Drawer.Title>
+            <Drawer.Title className="sr-only">{heading}</Drawer.Title>
             <Drawer.Description className="sr-only">
-              {mode === 'edit'
-                ? 'Update a calendar event for your family'
-                : 'Create a new calendar event for your family'}
+              {readOnly
+                ? 'A calendar event for your family'
+                : mode === 'edit'
+                  ? 'Update a calendar event for your family'
+                  : 'Create a new calendar event for your family'}
             </Drawer.Description>
             <div className="flex h-full flex-col">
               {/* Fixed Header */}
               <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-700">
                 <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-                  {mode === 'edit' ? 'Edit event' : 'Add event'}
+                  {heading}
                 </h2>
                 <CloseButton onClick={onClose} />
               </div>
@@ -154,7 +161,7 @@ export function EventCreationDrawer({
               {/* Scrollable Body */}
               <div className="flex-1 overflow-y-auto">
                 <div className="p-6">
-                  {mode === 'edit' && event?.recurring && onSkipOccurrence && (
+                  {!readOnly && mode === 'edit' && event?.recurring && onSkipOccurrence && (
                     <div className="mb-6 space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100">
                       <p>
                         This event repeats. Saving below changes every occurrence
@@ -210,18 +217,28 @@ export function EventCreationDrawer({
                       )}
                     </div>
                   )}
-                  <EventCreationForm
-                    parents={parents}
-                    children={children}
-                    currentParentId={currentParentId}
-                    familyEvents={familyEvents}
-                    initialDate={initialDate}
-                    initialEvent={event}
-                    onSubmit={handleFormSubmit}
-                    onCancel={onClose}
-                    onValidationChange={setIsValid}
-                    ref={formRef}
-                  />
+                  {readOnly && event ? (
+                    <EventDetails
+                      event={event}
+                      parents={parents}
+                      children={children}
+                      familyEvents={familyEvents}
+                      occurrenceDate={occurrenceDate}
+                    />
+                  ) : (
+                    <EventCreationForm
+                      parents={parents}
+                      children={children}
+                      currentParentId={currentParentId}
+                      familyEvents={familyEvents}
+                      initialDate={initialDate}
+                      initialEvent={event}
+                      onSubmit={handleFormSubmit}
+                      onCancel={onClose}
+                      onValidationChange={setIsValid}
+                      ref={formRef}
+                    />
+                  )}
                 </div>
               </div>
 
@@ -235,47 +252,55 @@ export function EventCreationDrawer({
                     {error}
                   </p>
                 )}
-                <div className="flex items-center justify-end gap-3">
-                  {mode === 'edit' && onRequestChange && (
+                {readOnly ? (
+                  <div className="flex items-center justify-end gap-3">
+                    <button type="button" onClick={onClose} className="cp-button cp-button--secondary">
+                      Close
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-end gap-3">
+                    {mode === 'edit' && onRequestChange && (
+                      <button
+                        type="button"
+                        onClick={onRequestChange}
+                        disabled={isSubmitting}
+                        className="cp-button cp-button--secondary"
+                      >
+                        <ArrowLeftRight size={16} aria-hidden="true" />
+                        Request a change
+                      </button>
+                    )}
+                    {mode === 'edit' && onDelete && (
+                      <button
+                        type="button"
+                        onClick={handleDelete}
+                        onBlur={() => setConfirmingDelete(false)}
+                        disabled={isSubmitting}
+                        style={{ marginRight: 'auto' }}
+                        className={`cp-button ${confirmingDelete ? 'cp-button--danger-solid' : 'cp-button--danger'}`}
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                        {confirmingDelete
+                          ? event?.recurring
+                            ? 'Delete every occurrence?'
+                            : 'Confirm delete'
+                          : 'Delete'}
+                      </button>
+                    )}
+                    <button type="button" onClick={onClose} className="cp-button cp-button--secondary">
+                      Cancel
+                    </button>
                     <button
                       type="button"
-                      onClick={onRequestChange}
-                      disabled={isSubmitting}
-                      className="cp-button cp-button--secondary"
+                      onClick={handleSubmit}
+                      disabled={!isValid || isSubmitting}
+                      className="cp-button cp-button--primary"
                     >
-                      <ArrowLeftRight size={16} aria-hidden="true" />
-                      Request a change
+                      {isSubmitting ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Add event'}
                     </button>
-                  )}
-                  {mode === 'edit' && onDelete && (
-                    <button
-                      type="button"
-                      onClick={handleDelete}
-                      onBlur={() => setConfirmingDelete(false)}
-                      disabled={isSubmitting}
-                      style={{ marginRight: 'auto' }}
-                      className={`cp-button ${confirmingDelete ? 'cp-button--danger-solid' : 'cp-button--danger'}`}
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                      {confirmingDelete
-                        ? event?.recurring
-                          ? 'Delete every occurrence?'
-                          : 'Confirm delete'
-                        : 'Delete'}
-                    </button>
-                  )}
-                  <button type="button" onClick={onClose} className="cp-button cp-button--secondary">
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSubmit}
-                    disabled={!isValid || isSubmitting}
-                    className="cp-button cp-button--primary"
-                  >
-                    {isSubmitting ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Add event'}
-                  </button>
-                </div>
+                  </div>
+                )}
               </div>
             </div>
           </Drawer.Content>

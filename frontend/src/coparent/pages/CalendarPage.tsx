@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { CalendarView } from '../components/calendar/CalendarView';
@@ -7,7 +7,6 @@ import { SchoolSuggestionsDrawer } from '../components/calendar/SchoolSuggestion
 import { ScheduleChangeDrawer } from '../components/calendar/ScheduleChangeDrawer';
 import { ScheduleChangeRequestModal } from '../components/calendar/ScheduleChangeRequestModal';
 import {
-  useFamilies,
   useParentsWithInvited,
   useChildren,
   useEvents,
@@ -26,6 +25,7 @@ import {
   useDismissSchoolSuggestion,
   useReviewSchoolSuggestion,
 } from '../hooks/api';
+import { useActiveFamily } from '../hooks/useMembership';
 import type { Event, ScheduleChangeRequest, Parent, Child } from '../types/calendar';
 
 type ApiEvent = {
@@ -45,6 +45,7 @@ type ApiEvent = {
   notes?: string | null;
   recurring?: Event['recurring'] | null;
   parentsFromCustody?: boolean;
+  parentsOnly?: boolean | null;
 };
 
 type ApiScheduleChangeRequest = {
@@ -63,8 +64,12 @@ type ApiScheduleChangeRequest = {
 
 const CalendarPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data: families = [], isLoading: familiesLoading } = useFamilies();
-  const [activeFamilyId, setActiveFamilyId] = useState<string | undefined>();
+  const { familyId: activeFamilyId, isLoading: familiesLoading, can } = useActiveFamily();
+  // A family viewer reads the calendar and nothing else on this page: no editing, no change
+  // requests between the parents and no school suggestions waiting for a parent's approval.
+  const canEdit = can('CALENDAR_EDIT');
+  const canRequestChanges = can('SCHEDULE_CHANGES');
+  const canReviewSchool = can('SCHOOL_SUGGESTIONS');
   const dateToYmd = (date: Date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -93,16 +98,17 @@ const CalendarPage = () => {
   };
 
   // Get drawer state from URL
-  const isCreating = searchParams.get('create') === 'true';
+  const isCreating = canEdit && searchParams.get('create') === 'true';
   // `event` is the link other screens hand out (the dashboard, an applied assistant action);
   // it opens the same drawer as `edit`.
   const editingEventId = searchParams.get('edit') || searchParams.get('event') || undefined;
   const occurrenceDate = searchParams.get('occurrence') || undefined;
   // `request` is what an applied assistant action links to; `requests` opens the list.
   const linkedRequestId = searchParams.get('request') || undefined;
-  const requestsOpen = Boolean(linkedRequestId) || searchParams.get('requests') === '1';
+  const requestsOpen =
+    canRequestChanges && (Boolean(linkedRequestId) || searchParams.get('requests') === '1');
   // `school=1` is what the "school events need a look" email links to.
-  const schoolOpen = searchParams.get('school') === '1';
+  const schoolOpen = canReviewSchool && searchParams.get('school') === '1';
   const [changeTarget, setChangeTarget] = useState<Event | null>(null);
   const isEditing = Boolean(editingEventId);
   const initialDate = searchParams.get('date') || todayYmd;
@@ -112,8 +118,12 @@ const CalendarPage = () => {
   const { data: parentsWithInvited = [] } = useParentsWithInvited(activeFamilyId);
   const { data: children = [] } = useChildren(activeFamilyId);
   const { data: events = [] } = useEvents(activeFamilyId);
-  const { data: scheduleChangeRequests = [] } = useScheduleChangeRequests(activeFamilyId);
-  const { data: schoolSuggestions = [] } = useSchoolSuggestions(activeFamilyId);
+  const { data: scheduleChangeRequests = [] } = useScheduleChangeRequests(
+    canRequestChanges ? activeFamilyId : undefined,
+  );
+  const { data: schoolSuggestions = [] } = useSchoolSuggestions(
+    canReviewSchool ? activeFamilyId : undefined,
+  );
   const acceptSchoolSuggestion = useAcceptSchoolSuggestion();
   const dismissSchoolSuggestion = useDismissSchoolSuggestion();
   const reviewSchoolSuggestion = useReviewSchoolSuggestion();
@@ -126,13 +136,6 @@ const CalendarPage = () => {
   const declineScheduleChangeRequest = useDeclineScheduleChangeRequest();
   const createScheduleChangeRequest = useCreateScheduleChangeRequest();
   const withdrawScheduleChangeRequest = useDeleteScheduleChangeRequest();
-
-  useEffect(() => {
-    const [firstFamily] = families;
-    if (!activeFamilyId && firstFamily) {
-      setActiveFamilyId(firstFamily.id);
-    }
-  }, [activeFamilyId, families]);
 
   const currentParentId = useCurrentParentId(activeFamilyId) ?? '';
 
@@ -172,6 +175,7 @@ const CalendarPage = () => {
       notes: e.notes ?? null,
       recurring: e.recurring ?? null,
       parentsFromCustody: e.parentsFromCustody,
+      parentsOnly: e.parentsOnly ?? null,
     };
   });
 
@@ -331,12 +335,12 @@ const CalendarPage = () => {
         scheduleChangeRequests={transformedRequests}
         currentParentId={currentParentId}
         onViewEvent={handleViewEvent}
-        onCreateEvent={(date) => handleOpenDrawer(date)}
+        onCreateEvent={canEdit ? (date) => handleOpenDrawer(date) : undefined}
         onEditEvent={handleEditEvent}
-        onDeleteEvent={handleDeleteEvent}
+        onDeleteEvent={canEdit ? handleDeleteEvent : undefined}
         onApproveRequest={handleApproveRequest}
         onDeclineRequest={handleDeclineRequest}
-        onViewRequest={handleViewRequest}
+        onViewRequest={canRequestChanges ? handleViewRequest : undefined}
         schoolSuggestionCount={schoolSuggestions.length}
         onViewSchoolSuggestions={() => setSearchParams({ school: '1' })}
         onChangeView={handleChangeView}
@@ -352,9 +356,10 @@ const CalendarPage = () => {
         event={editingEvent}
         mode={drawerMode}
         occurrenceDate={editingEvent?.recurring ? occurrenceDate : undefined}
-        onSkipOccurrence={handleSkipOccurrence}
-        onDelete={editingEventId ? () => handleDeleteEvent(editingEventId) : undefined}
-        onRequestChange={handleRequestChange}
+        readOnly={!canEdit}
+        onSkipOccurrence={canEdit ? handleSkipOccurrence : undefined}
+        onDelete={canEdit && editingEventId ? () => handleDeleteEvent(editingEventId) : undefined}
+        onRequestChange={canRequestChanges ? handleRequestChange : undefined}
         currentParentId={currentParentId}
         familyEvents={transformedEvents}
         onSubmit={(eventData) => {
@@ -365,55 +370,61 @@ const CalendarPage = () => {
         }}
       />
 
-      <ScheduleChangeRequestModal
-        isOpen={changeTarget !== null}
-        originalEvent={changeTarget}
-        parents={Object.fromEntries(
-          parentsWithInvited.map((p) => [
-            p.id,
-            {
-              id: p.id,
-              name: p.fullName.split(' ')[0] || p.fullName,
-              fullName: p.fullName,
-              email: p.email || '',
-              color: p.color || (p.role === 'primary' ? 'violet' : 'sky'),
-              avatarUrl: p.avatarUrl || null,
-            },
-          ]),
-        )}
-        invitedParentIds={parentsWithInvited.filter((p) => p.status === 'invited').map((p) => p.id)}
-        currentParentId={currentParentId}
-        onClose={() => setChangeTarget(null)}
-        onSubmit={handleSubmitChange}
-      />
+      {canRequestChanges && (
+        <ScheduleChangeRequestModal
+          isOpen={changeTarget !== null}
+          originalEvent={changeTarget}
+          parents={Object.fromEntries(
+            parentsWithInvited.map((p) => [
+              p.id,
+              {
+                id: p.id,
+                name: p.fullName.split(' ')[0] || p.fullName,
+                fullName: p.fullName,
+                email: p.email || '',
+                color: p.color || (p.role === 'primary' ? 'violet' : 'sky'),
+                avatarUrl: p.avatarUrl || null,
+              },
+            ]),
+          )}
+          invitedParentIds={parentsWithInvited.filter((p) => p.status === 'invited').map((p) => p.id)}
+          currentParentId={currentParentId}
+          onClose={() => setChangeTarget(null)}
+          onSubmit={handleSubmitChange}
+        />
+      )}
 
-      <SchoolSuggestionsDrawer
-        open={schoolOpen}
-        onClose={() => setSearchParams({})}
-        suggestions={schoolSuggestions}
-        childNames={Object.fromEntries(transformedChildren.map((c) => [c.id, c.name]))}
-        anyChildLinked={children.some((c) => Boolean(c.schoolCalendar))}
-        onAccept={(id) => acceptSchoolSuggestion.mutateAsync({ familyId: activeFamilyId, id })}
-        onDismiss={(id) => dismissSchoolSuggestion.mutateAsync({ familyId: activeFamilyId, id })}
-        onReview={(id, action) =>
-          reviewSchoolSuggestion.mutateAsync({ familyId: activeFamilyId, id, action })
-        }
-      />
+      {canReviewSchool && (
+        <SchoolSuggestionsDrawer
+          open={schoolOpen}
+          onClose={() => setSearchParams({})}
+          suggestions={schoolSuggestions}
+          childNames={Object.fromEntries(transformedChildren.map((c) => [c.id, c.name]))}
+          anyChildLinked={children.some((c) => Boolean(c.schoolCalendar))}
+          onAccept={(id) => acceptSchoolSuggestion.mutateAsync({ familyId: activeFamilyId, id })}
+          onDismiss={(id) => dismissSchoolSuggestion.mutateAsync({ familyId: activeFamilyId, id })}
+          onReview={(id, action) =>
+            reviewSchoolSuggestion.mutateAsync({ familyId: activeFamilyId, id, action })
+          }
+        />
+      )}
 
-      <ScheduleChangeDrawer
-        open={requestsOpen}
-        onClose={() => setSearchParams({})}
-        initialRequestId={linkedRequestId}
-        parents={transformedParents}
-        children={transformedChildren}
-        events={transformedEvents}
-        scheduleChangeRequests={transformedRequests}
-        currentParentId={currentParentId}
-        onApproveRequest={handleApproveRequest}
-        onDeclineRequest={handleDeclineRequest}
-        onWithdrawRequest={handleWithdrawRequest}
-        onViewEvent={(eventId) => setSearchParams({ edit: eventId })}
-      />
+      {canRequestChanges && (
+        <ScheduleChangeDrawer
+          open={requestsOpen}
+          onClose={() => setSearchParams({})}
+          initialRequestId={linkedRequestId}
+          parents={transformedParents}
+          children={transformedChildren}
+          events={transformedEvents}
+          scheduleChangeRequests={transformedRequests}
+          currentParentId={currentParentId}
+          onApproveRequest={handleApproveRequest}
+          onDeclineRequest={handleDeclineRequest}
+          onWithdrawRequest={handleWithdrawRequest}
+          onViewEvent={(eventId) => setSearchParams({ edit: eventId })}
+        />
+      )}
     </div>
   );
 };

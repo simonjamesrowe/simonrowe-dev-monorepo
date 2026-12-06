@@ -32,7 +32,11 @@ public record CalendarEvent(
     ObjectId assistantActionId,
     Instant deletedAt,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    // True when a parent marked the event "Only parents can see this": family viewers never see
+    // it. Null on events saved before viewers existed, which means visible. Never true on a
+    // custody block, because hiding one would tell a viewer the wrong parent has the children.
+    Boolean parentsOnly
 ) {
   public CalendarEvent {
     parentIds = parentIds == null ? List.of() : List.copyOf(parentIds);
@@ -47,6 +51,11 @@ public record CalendarEvent(
   public boolean markedFromCustody() {
     return !custody() && (Boolean.TRUE.equals(parentsFromCustody)
         || (parentsFromCustody == null && parentIds.isEmpty()));
+  }
+
+  /** Whether only parents may see this event. */
+  public boolean hiddenFromViewers() {
+    return Boolean.TRUE.equals(parentsOnly);
   }
 
   /** Whether this is a custody block rather than something the children do. */

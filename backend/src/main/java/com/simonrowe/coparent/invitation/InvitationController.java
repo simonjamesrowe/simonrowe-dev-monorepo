@@ -1,7 +1,12 @@
 package com.simonrowe.coparent.invitation;
 
+import com.simonrowe.coparent.model.FamilyViewer;
 import com.simonrowe.coparent.model.Invitation;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.NoFamilyScope;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
+import com.simonrowe.coparent.viewer.FamilyViewerService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -28,37 +33,43 @@ public class InvitationController {
     this.service = service;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.INVITE)
   @PostMapping("/families/{familyId}/invitations")
   @ResponseStatus(HttpStatus.CREATED)
   InvitationResponse create(
       @PathVariable final String familyId,
       @Valid @RequestBody final CreateInvitationRequest request) {
-    return InvitationResponse.from(service.create(
-        CoparentIds.parse(familyId), request.email(), request.role(), request.name()));
+    return InvitationResponse.from(service.create(CoparentIds.parse(familyId), request.email(),
+        request.role(), request.name(), request.relationship(), request.grants()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.INVITATIONS_READ)
   @GetMapping("/families/{familyId}/invitations")
   List<InvitationResponse> list(@PathVariable final String familyId) {
     return service.list(CoparentIds.parse(familyId)).stream()
         .map(InvitationResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.INVITE)
   @PostMapping("/invitations/{invitationId}/resend")
   InvitationResponse resend(@PathVariable final String invitationId) {
     return InvitationResponse.from(service.resend(CoparentIds.parse(invitationId)));
   }
 
   /** Primary parent only; the one response that carries the token, so it is never listed. */
+  @RequiresFamilyPermission(FamilyPermission.INVITE)
   @GetMapping("/invitations/{invitationId}/link")
   InvitationService.InvitationLink link(@PathVariable final String invitationId) {
     return service.link(CoparentIds.parse(invitationId));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.INVITE)
   @PostMapping("/invitations/{invitationId}/cancel")
   InvitationResponse cancel(@PathVariable final String invitationId) {
     return InvitationResponse.from(service.cancel(CoparentIds.parse(invitationId)));
   }
 
+  @NoFamilyScope("the token names the family, and only its invitee can use it")
   @PostMapping("/invitations/accept")
   AcceptanceResponse accept(@Valid @RequestBody final AcceptInvitationRequest request) {
     final InvitationService.Acceptance acceptance = service.accept(request.token());
@@ -67,11 +78,16 @@ public class InvitationController {
         new FamilySummary(acceptance.family().id().toHexString(), acceptance.family().name()));
   }
 
-  /** {@code name} is optional: without it the invited parent is named from their email. */
+  /**
+   * {@code name} is optional: without it the invited person is named from their email.
+   * {@code relationship} ("Grandma") and {@code grants} apply to a viewer invitation only.
+   */
   record CreateInvitationRequest(
       @NotBlank @Email String email,
       @NotBlank String role,
-      @Size(max = InvitedParents.MAX_NAME) String name) {
+      @Size(max = InvitedParents.MAX_NAME) String name,
+      @Size(max = FamilyViewerService.MAX_RELATIONSHIP) String relationship,
+      FamilyViewer.Grants grants) {
   }
 
   record AcceptInvitationRequest(@NotBlank String token) {

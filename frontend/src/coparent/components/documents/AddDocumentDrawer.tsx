@@ -51,6 +51,8 @@ interface FormValues {
   dueOn: string;
   dueKind: DueKind;
   note: string;
+  /** "Share with family viewers": off unless a parent turns it on. */
+  sharedWithViewers: boolean;
 }
 
 type Field = keyof FormValues;
@@ -63,6 +65,7 @@ const EMPTY: FormValues = {
   dueOn: '',
   dueKind: 'EXPIRES',
   note: '',
+  sharedWithViewers: false,
 };
 
 function initialValues(mode: AddDocumentMode): FormValues {
@@ -81,6 +84,7 @@ function initialValues(mode: AddDocumentMode): FormValues {
     dueOn: document.dueOn ?? '',
     dueKind: document.dueKind ?? 'EXPIRES',
     note: document.note ?? '',
+    sharedWithViewers: document.sharedWithViewers === true,
   };
   // A new version brings new dates; the old ones stay on the version they belong to.
   return mode.kind === 'version' ? { ...base, datedOn: '', dueOn: '', dueKind: document.dueKind ?? 'EXPIRES' } : base;
@@ -338,6 +342,7 @@ export function AddDocumentDrawer({
     dueOn: values.dueOn || null,
     dueKind: values.dueOn ? values.dueKind : null,
     note: values.note.trim() || null,
+    sharedWithViewers: values.sharedWithViewers,
     ...(mode.kind === 'create' && mode.prefill ? { schoolOfferId: mode.prefill.schoolOfferId } : {}),
   });
 
@@ -416,6 +421,7 @@ export function AddDocumentDrawer({
             <span>
               JPEG, PNG, WebP or PDF, up to 20 MB each. Stored privately
               {otherActiveName ? ` and shared with ${otherActiveName}: everything here is visible to you both.` : '; everything here is visible to both parents.'}
+              {' '}Family viewers see a document only if you share it with them.
             </span>
           </p>
           {error && <p className="document-callout document-callout--rose" role="alert"><CircleAlert size={16} aria-hidden="true" /><span>{error}</span></p>}
@@ -542,6 +548,25 @@ export function AddDocumentDrawer({
               <label htmlFor="document-note">Note (optional)</label>
               <textarea id="document-note" rows={2} maxLength={1000} value={values.note} placeholder="e.g. renewal photos are in the drawer" onChange={(event) => set('note', event.target.value)} />
             </div>
+          )}
+
+          {!datesOnly && (
+            <label htmlFor="document-shared" className="cp-check">
+              <input
+                id="document-shared"
+                type="checkbox"
+                aria-describedby="document-shared-hint"
+                checked={values.sharedWithViewers}
+                onChange={(event) => set('sharedWithViewers', event.target.checked)}
+              />
+              <span>
+                <span className="cp-check__label">Share with family viewers</span>
+                <span id="document-shared-hint" className="cp-check__hint">
+                  Viewers you have given the shared documents switch can see and download it, for
+                  example a passport for a holiday with the grandparents.
+                </span>
+              </span>
+            </label>
           )}
 
           {error && (
