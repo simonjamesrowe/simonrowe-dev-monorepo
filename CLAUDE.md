@@ -281,6 +281,45 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- 059-coparent-family-viewers: **A parent can invite a family viewer (a grandparent, say) who
+  sees the family and changes nothing**, and every CoParent check is now an explicit permission.
+  Load-bearing bits:
+  - **There is no "is a member" check any more.** `requireMember`/`requirePrimary` are deleted;
+    every call site asks `access.require(familyId, FamilyPermission.X)` (reads, returns a
+    `FamilyMember`) or `access.requireParent(familyId, X)` (writes, refuses anyone not a parent).
+    `FamilyGrants` is the one role-to-permission table. Field and row visibility are permissions
+    too (`CHILD_MEDICAL_READ`, `MEMBER_EMAILS_READ`, `HISTORY_READ`, `ARCHIVE_READ`,
+    `CALENDAR_PARENTS_ONLY_READ`, `DOCUMENTS_READ_ALL`), applied in the query or the one lookup
+    every read goes through, never in a post-processing pass.
+  - **Every CoParent handler carries `@RequiresFamilyPermission` or `@NoFamilyScope`, or the
+    application refuses to start** (`FamilyPermissionCoverage`, which names the endpoint).
+    `FamilyPermissionInterceptor` checks it before the body is bound, so a refusal is 403 and
+    never a validation 400. Routes without `{familyId}` resolve their family through
+    `FamilyScopeResolver` (`childId`, `parentId`, `invitationId`, `conversationId`,
+    `permissionId`); a new resource-shaped route needs a resolver there. The interceptor is
+    built by `CoparentWebConfiguration`, not a bean, because `@WebMvcTest` slices load every
+    `HandlerInterceptor` bean without the repositories it needs.
+  - **`CoparentViewerEndpointSweepTest` calls every CoParent endpoint as a viewer holding both
+    grants** and fails unless it answers 403 or is on `VIEWER_ALLOWED` (2xx). A new endpoint is
+    refused to viewers, and tested as such, by default. Mutation-checked: granting viewers
+    `EXPENSES`, dropping the parents-only filter or the shared-document check, and deleting one
+    annotation each fail a test.
+  - **A viewer is never a `parents` row.** They live in `family_viewers` (`V073`, unique
+    `(familyId, email)`, one row per address ever, reused on re-invite with fresh grants), so
+    custody, expense couples, message and reminder recipients and Quick add cannot pick one up.
+    Invited through the existing invitations API with `role: viewer` (either parent; inviting a
+    parent stays primary-only), and the other active parent is emailed (`ViewerMailer`).
+  - **Two grants, both default off**: medical notes, and documents a parent marked "Share with
+    family viewers" (`FamilyDocument.sharedWithViewers`). Events can be "Only parents can see
+    this" (`CalendarEvent.parentsOnly`), never on custody. On both flags, null in a request
+    keeps the stored value, so Quick add and schedule changes cannot un-hide anything.
+  - **Behaviour for parents is unchanged**: all 458 existing CoParent tests passed untouched.
+    Either parent can still rename or soft-delete the family (`FAMILY_EDIT`); tightening that
+    was deliberately left for a separate change.
+  - Frontend: components ask `useMembership(familyId).can(...)`, never "is viewer";
+    `useActiveFamily` opens the caller's own family first (no family switcher in v1), and a
+    viewer is never sent to onboarding. In the backup and restore; `CoparentBackupCoverageTest`
+    pins it. See `specs/059-coparent-family-viewers/`.
 - coparent-calendar-invited-parent: **The calendar can name a co-parent who has not accepted their
   invite yet**: custody blocks, rota turns, an event's parents and the custody parent that marks
   activities. Custody usually starts before the co-parent joins, and refusing them meant the

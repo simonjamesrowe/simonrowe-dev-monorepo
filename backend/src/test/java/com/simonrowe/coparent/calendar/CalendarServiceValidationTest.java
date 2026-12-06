@@ -17,6 +17,7 @@ import com.simonrowe.coparent.persistence.EventRepository;
 import com.simonrowe.coparent.persistence.ParentRepository;
 import com.simonrowe.coparent.persistence.ScheduleChangeRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyMember;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -26,8 +27,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.quality.Strictness;
 import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -60,7 +61,10 @@ class CalendarServiceValidationTest {
         mongoTemplate);
     actor = new Parent(PARENT_ID, "auth0|alice", FAMILY_ID, "Alice", "alice@example.com",
         "primary", "active", null, null, START, START, START);
-    lenient().when(access.requireMember(FAMILY_ID)).thenReturn(actor);
+    lenient().when(access.requireParent(org.mockito.ArgumentMatchers.eq(FAMILY_ID), any()))
+        .thenReturn(actor);
+    lenient().when(access.require(org.mockito.ArgumentMatchers.eq(FAMILY_ID), any()))
+        .thenReturn(new FamilyMember.ParentMember(actor));
     lenient().when(children.countByIdInAndFamilyIdAndDeletedAtIsNull(
         List.of(CHILD_ID), FAMILY_ID)).thenReturn(1L);
   }
@@ -219,7 +223,7 @@ class CalendarServiceValidationTest {
 
   private CalendarEvent calendarEvent(final ObjectId id) {
     return new CalendarEvent(id, FAMILY_ID, "school", "Pickup", START, null, null, null, true,
-        null, List.of(), List.of(CHILD_ID), null, null, null, null, null, null, START, START);
+        null, List.of(), List.of(CHILD_ID), null, null, null, null, null, null, START, START, null);
   }
 
   private ScheduleChangeRequest.ProposedChange proposed(

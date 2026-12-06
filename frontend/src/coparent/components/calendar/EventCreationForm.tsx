@@ -90,6 +90,8 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
     // Anything but custody is marked with whoever has the children unless somebody is chosen.
     const [fromCustody, setFromCustody] = useState(true);
     const [recurrence, setRecurrence] = useState<RecurringPattern | null>(null);
+    // Hidden from family viewers. Never for custody: a viewer needs to know who has the children.
+    const [parentsOnly, setParentsOnly] = useState(false);
     const stopDrawerDrag = useCallback((event: PointerEvent | MouseEvent) => {
       event.stopPropagation();
     }, []);
@@ -169,6 +171,7 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
               : [],
       );
       setRecurrence(initialEvent.recurring ?? null);
+      setParentsOnly(initialEvent.parentsOnly === true);
     }, [initialEvent, children, currentParentId, today]);
 
     useEffect(() => {
@@ -199,6 +202,7 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
         location: location || undefined,
         notes: notes.trim() || null,
         recurring: recurrence,
+        parentsOnly: !isCustody && parentsOnly,
       };
     }, [
       resolvedType,
@@ -217,6 +221,7 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
       notes,
       recurrence,
       isCustody,
+      parentsOnly,
     ]);
 
     const handleToggleChild = (childId: string) => {
@@ -291,6 +296,7 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
         childIds: previewEvent.childIds,
         location: previewEvent.location,
         notes: previewEvent.notes,
+        parentsOnly: previewEvent.parentsOnly,
         // Skipped dates are changed one at a time through their own endpoint, so the latest
         // saved list is sent back rather than whatever this form loaded when it opened.
         recurring: previewEvent.recurring
@@ -710,6 +716,26 @@ export const EventCreationForm = forwardRef<EventCreationFormRef, EventCreationF
                   : 'Follows the custody calendar unless you choose one of you or both. You can both always see it.'}
               </p>
             </div>
+            )}
+
+            {/* Custody is never hidden: a viewer's calendar must say who has the children. */}
+            {!isCustody && (
+              <label htmlFor="event-parents-only" className="cp-check">
+                <input
+                  id="event-parents-only"
+                  type="checkbox"
+                  aria-describedby="event-parents-only-hint"
+                  checked={parentsOnly}
+                  onChange={(event) => setParentsOnly(event.target.checked)}
+                />
+                <span>
+                  <span className="cp-check__label">Only parents can see this</span>
+                  <span id="event-parents-only-hint" className="cp-check__hint">
+                    Hidden from family viewers, such as grandparents. Use it for mediation, a
+                    solicitor or your own plans.
+                  </span>
+                </span>
+              </label>
             )}
           </section>
         </div>

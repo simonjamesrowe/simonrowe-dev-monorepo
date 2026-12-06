@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { FamilySetupHub } from '../components/family/FamilySetupHub';
 import {
-  useFamilies,
   useParents,
   useChildren,
   useInvitations,
@@ -18,16 +17,19 @@ import {
   useCurrentParentId,
   useSaveSchoolCalendar,
 } from '../hooks/api';
+import { useActiveFamily } from '../hooks/useMembership';
 
 const FamilySetupPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data: families = [], isLoading: familiesLoading } = useFamilies();
-  const [activeFamilyId, setActiveFamilyId] = useState<string | undefined>();
+  const { families, familyId: activeFamilyId, isLoading: familiesLoading, can } = useActiveFamily();
+  // Inviting a co-parent, and resending, copying or cancelling that invitation, is the primary
+  // parent's alone; without the permission none of it is offered.
+  const canInviteCoParent = can('COPARENT_INVITE');
   const currentParentId = useCurrentParentId(activeFamilyId);
 
   const { data: parents = [] } = useParents(activeFamilyId);
   const { data: children = [] } = useChildren(activeFamilyId);
-  const { data: invitations = [] } = useInvitations(activeFamilyId);
+  const { data: invitations = [] } = useInvitations(can('INVITATIONS_READ') ? activeFamilyId : undefined);
 
   const createChild = useCreateChild();
   const updateChild = useUpdateChild();
@@ -37,13 +39,6 @@ const FamilySetupPage = () => {
   const cancelInvitation = useCancelInvitation();
   const updateParentRole = useUpdateParentRole();
   const saveSchoolCalendar = useSaveSchoolCalendar();
-
-  useEffect(() => {
-    const [firstFamily] = families;
-    if (!activeFamilyId && firstFamily) {
-      setActiveFamilyId(firstFamily.id);
-    }
-  }, [activeFamilyId, families]);
 
   const childIdToEdit = useMemo(() => {
     const raw = searchParams.get('childId');
@@ -108,10 +103,6 @@ const FamilySetupPage = () => {
     await updateParentRole.mutateAsync({ id: parentId, familyId: activeFamilyId, role });
   };
 
-  const isPrimary = parents.some(
-    (candidate) => candidate.id === currentParentId && candidate.role === 'primary',
-  );
-
   if (familiesLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
@@ -134,11 +125,11 @@ const FamilySetupPage = () => {
       onAddChild={handleAddChild}
       onUpdateChild={handleUpdateChild}
       onSaveSchoolCalendar={(id, link) => saveSchoolCalendar.mutate({ id, link })}
-      onInviteCoParent={handleInvite}
-      onResendInvite={handleResend}
-      onCancelInvite={handleCancel}
+      onInviteCoParent={canInviteCoParent ? handleInvite : undefined}
+      onResendInvite={canInviteCoParent ? handleResend : undefined}
+      onCancelInvite={canInviteCoParent ? handleCancel : undefined}
       // Only the primary parent may read a link; a co-parent would just be refused.
-      onGetInviteLink={isPrimary ? fetchInvitationLink : undefined}
+      onGetInviteLink={canInviteCoParent ? fetchInvitationLink : undefined}
       onAssignRole={handleAssignRole}
     />
   );

@@ -7,6 +7,7 @@ import com.simonrowe.coparent.persistence.CoparentAuditService;
 import com.simonrowe.coparent.persistence.ExpenseRepository;
 import com.simonrowe.coparent.persistence.ExpenseSettlementRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -86,7 +87,7 @@ public class ExpenseSettlementService {
 
   /** Every settle-up in the family, newest first. */
   public List<ExpenseSettlement> list(final ObjectId familyId) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.EXPENSES);
     return settlements.findByFamilyIdOrderByCreatedAtDesc(familyId);
   }
 
@@ -158,7 +159,7 @@ public class ExpenseSettlementService {
    */
   public ExpenseSettlement update(final ObjectId familyId, final ObjectId settlementId,
       final List<PaymentValues> payments) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.EXPENSES);
     final ExpenseSettlement settlement = find(familyId, settlementId);
     if (!actor.id().equals(settlement.recordedBy())) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN,
@@ -191,7 +192,7 @@ public class ExpenseSettlementService {
    */
   public List<ExpenseService.SettleResult> confirm(final ObjectId familyId,
       final ObjectId settlementId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.EXPENSES);
     final ExpenseSettlement settlement = find(familyId, settlementId);
     final List<ExpenseService.SettleResult> results = new ArrayList<>();
     for (final ObjectId expenseId : settlement.expenseIds()) {

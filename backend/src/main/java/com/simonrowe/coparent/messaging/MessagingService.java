@@ -12,6 +12,7 @@ import com.simonrowe.coparent.persistence.ConversationRepository;
 import com.simonrowe.coparent.persistence.CoparentAuditService;
 import com.simonrowe.coparent.persistence.ParentRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -70,7 +71,7 @@ public class MessagingService {
 
   /** Lists conversation views with unread state relative to the caller. */
   public List<ConversationView> list(final ObjectId familyId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.MESSAGES);
     final Map<ObjectId, Parent> parentMap = parentMap(familyId);
     return conversations.findByFamilyIdAndDeletedAtIsNullOrderByLastMessageAtDesc(familyId).stream()
         .map(conversation -> view(conversation, actor.id(), parentMap))
@@ -96,7 +97,7 @@ public class MessagingService {
       final ObjectId conversationId,
       final ObjectId messageId,
       final ObjectId assistantActionId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.MESSAGES);
     final Map<ObjectId, Parent> familyParents = parentMap(familyId);
     final List<Parent> candidates = recipients(familyParents, actor);
     final Parent recipient = recipientId == null
@@ -144,7 +145,7 @@ public class MessagingService {
       final ObjectId conversationId,
       final ObjectId permissionId,
       final ObjectId assistantActionId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.MESSAGES);
     final Map<ObjectId, Parent> familyParents = parentMap(familyId);
     final Parent recipient = recipients(familyParents, actor).stream().findFirst()
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, NO_RECIPIENT));
@@ -185,7 +186,7 @@ public class MessagingService {
       final ObjectId assistantActionId) {
     final String content = requireText(rawContent, "Message content is required");
     final Conversation current = requireConversation(conversationId);
-    final Parent actor = access.requireMember(current.familyId());
+    final Parent actor = access.requireParent(current.familyId(), FamilyPermission.MESSAGES);
     requireParticipant(current, actor.id());
     final ObjectId recipientId = otherParent(current, actor.id());
     final Instant now = Instant.now();
@@ -225,7 +226,7 @@ public class MessagingService {
   /** Marks every embedded message read for the caller in one conversation update. */
   public ConversationView markRead(final ObjectId conversationId) {
     return mutateReadState(conversationId, conversation -> {
-      final Parent actor = access.requireMember(conversation.familyId());
+      final Parent actor = access.requireParent(conversation.familyId(), FamilyPermission.MESSAGES);
       final List<Conversation.Message> messages = conversation.messages().stream()
           .map(message -> {
             if (message.readBy().contains(actor.id())) {
@@ -243,7 +244,7 @@ public class MessagingService {
   /** Restores the source contract's single unread marker on the last message. */
   public ConversationView markUnread(final ObjectId conversationId) {
     return mutateReadState(conversationId, conversation -> {
-      final Parent actor = access.requireMember(conversation.familyId());
+      final Parent actor = access.requireParent(conversation.familyId(), FamilyPermission.MESSAGES);
       final List<Conversation.Message> messages = new ArrayList<>(conversation.messages());
       if (!messages.isEmpty()) {
         final Conversation.Message last = messages.getLast();
@@ -265,7 +266,7 @@ public class MessagingService {
     }
     final Conversation current = conversations.findByPermissionRequestIdAndDeletedAtIsNull(
         permissionId).orElseThrow(MessagingService::notFound);
-    final Parent actor = access.requireMember(current.familyId());
+    final Parent actor = access.requireParent(current.familyId(), FamilyPermission.MESSAGES);
     requireParticipant(current, actor.id());
     if (current.permissionRequest().requestedBy().equals(actor.id())) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN,
@@ -298,7 +299,7 @@ public class MessagingService {
       final ObjectId conversationId,
       final UnaryOperator<Conversation> mutation) {
     final Conversation current = requireConversation(conversationId);
-    final Parent actor = access.requireMember(current.familyId());
+    final Parent actor = access.requireParent(current.familyId(), FamilyPermission.MESSAGES);
     requireParticipant(current, actor.id());
     final Conversation updated = mutation.apply(current);
     final Conversation saved = conversations.save(updated);

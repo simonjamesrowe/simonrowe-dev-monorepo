@@ -16,4 +16,8 @@ public interface FamilyDocumentRepository extends MongoRepository<FamilyDocument
       ObjectId familyId);
 
   Optional<FamilyDocument> findByIdAndFamilyId(ObjectId id, ObjectId familyId);
+
+  List<FamilyDocument>
+      findByFamilyIdAndArchivedAtIsNullAndSharedWithViewersOrderByDatedOnDescCreatedAtDesc(
+          ObjectId familyId, Boolean sharedWithViewers);
 }

@@ -13,6 +13,7 @@ import {
   useOnboarding,
   useUpdateOnboarding,
 } from '../hooks/api';
+import { membershipOf, pickActiveFamily } from '../hooks/useMembership';
 
 const OnboardingPage = () => {
   const navigate = useNavigate();
@@ -30,8 +31,9 @@ const OnboardingPage = () => {
   const updateOnboarding = useUpdateOnboarding();
 
   useEffect(() => {
-    const [firstFamily] = families;
-    if (!activeFamilyId && firstFamily) {
+    // The caller's own family; a family they only view has no onboarding.
+    const firstFamily = pickActiveFamily(families);
+    if (!activeFamilyId && firstFamily && membershipOf(firstFamily).kind === 'parent') {
       setActiveFamilyId(firstFamily.id);
     }
   }, [activeFamilyId, families]);

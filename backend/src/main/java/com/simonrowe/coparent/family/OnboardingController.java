@@ -2,6 +2,8 @@ package com.simonrowe.coparent.family;
 
 import com.simonrowe.coparent.model.OnboardingState;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.time.Instant;
@@ -25,11 +27,13 @@ public class OnboardingController {
     this.service = service;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.ONBOARDING)
   @GetMapping("/{familyId}")
   OnboardingResponse get(@PathVariable final String familyId) {
     return OnboardingResponse.from(service.get(CoparentIds.parse(familyId)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.ONBOARDING)
   @PatchMapping("/{familyId}")
   OnboardingResponse update(
       @PathVariable final String familyId,
@@ -38,6 +42,7 @@ public class OnboardingController {
         request.currentStep(), request.completedSteps(), request.isComplete()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.ONBOARDING)
   @PostMapping("/{familyId}/complete-step")
   OnboardingResponse completeStep(
       @PathVariable final String familyId,

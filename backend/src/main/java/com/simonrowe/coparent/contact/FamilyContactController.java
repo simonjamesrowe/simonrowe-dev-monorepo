@@ -5,6 +5,8 @@ import com.simonrowe.coparent.model.ContactKind;
 import com.simonrowe.coparent.model.ContactMethod;
 import com.simonrowe.coparent.model.FamilyContact;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import java.time.Instant;
 import java.util.List;
 import org.bson.types.ObjectId;
@@ -31,6 +33,7 @@ public class FamilyContactController {
     this.service = service;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CONTACTS_READ)
   @GetMapping
   List<ContactResponse> list(
       @PathVariable final String familyId,
@@ -39,6 +42,7 @@ public class FamilyContactController {
         .map(ContactResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CONTACTS_EDIT)
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   ContactResponse create(
@@ -47,6 +51,7 @@ public class FamilyContactController {
     return ContactResponse.from(service.create(CoparentIds.parse(familyId), request.values()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CONTACTS_READ)
   @GetMapping("/{contactId}")
   ContactResponse get(
       @PathVariable final String familyId,
@@ -56,6 +61,7 @@ public class FamilyContactController {
     return ContactResponse.from(detail.contact(), detail.history());
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CONTACTS_EDIT)
   @PutMapping("/{contactId}")
   ContactResponse edit(
       @PathVariable final String familyId,
@@ -65,6 +71,7 @@ public class FamilyContactController {
         CoparentIds.parse(contactId), requireVersion(request.version()), request.values()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CONTACTS_EDIT)
   @PostMapping("/{contactId}/archive")
   ContactResponse archive(
       @PathVariable final String familyId,
@@ -74,6 +81,7 @@ public class FamilyContactController {
         CoparentIds.parse(contactId), requireVersion(request.version())));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CONTACTS_EDIT)
   @PostMapping("/{contactId}/restore")
   ContactResponse restore(
       @PathVariable final String familyId,

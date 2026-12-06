@@ -1,3 +1,5 @@
+import { Lock } from 'lucide-react';
+
 import { getEventTypeColor } from './eventTypeColors';
 import { type DayEvent, timeLabel } from './multiDay';
 
@@ -116,6 +118,15 @@ export function EventPill({
         <span className={`truncate text-xs font-medium sm:text-sm ${colors.text}`}>
           {event.title}
         </span>
+        {/* Only parents see these, so only a parent ever sees the mark. */}
+        {event.parentsOnly && (
+          <Lock
+            size={11}
+            className="flex-shrink-0 text-slate-500 dark:text-slate-400"
+            role="img"
+            aria-label="Only parents can see this"
+          />
+        )}
       </div>
 
       {ownerLabel && (

@@ -42,6 +42,8 @@ export interface FamilyDocument {
   createdAt: string;
   updatedAt: string;
   version: number;
+  /** "Share with family viewers". Null means false. */
+  sharedWithViewers?: boolean | null;
 }
 
 export type DocumentHistoryAction = 'CREATED' | 'EDITED' | 'NEW_VERSION' | 'ARCHIVED' | 'RESTORED';
@@ -65,6 +67,8 @@ export interface DocumentDetails {
   dueOn: string | null;
   dueKind: DueKind | null;
   note: string | null;
+  /** Shown to family viewers who hold the shared documents grant. */
+  sharedWithViewers?: boolean;
   /** Create only: the report prompt this document fulfils. */
   schoolOfferId?: string | null;
 }

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testExpense } from '../components/expenses/testExpense';
 import { ToastProvider } from '../components/ui/ToastProvider';
 import * as apiHooks from '../hooks/api';
+import { familyWith, viewerMembership } from '../test/memberships';
 import type { ExpenseSummary } from '../types/expenses';
 
 import DashboardPage from './DashboardPage';
@@ -222,5 +223,96 @@ describe('DashboardPage', () => {
     renderPage();
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ethan and Ava are with you.');
+  });
+
+  describe('for a family viewer', () => {
+    // A query a viewer may not make is skipped, so it answers nothing.
+    const onlyWithFamily = <T,>(data: T) => (familyId?: string) => query(familyId ? data : undefined);
+
+    beforeEach(() => {
+      vi.mocked(apiHooks.useFamilies).mockReturnValue(query([familyWith(viewerMembership())]));
+      vi.mocked(apiHooks.useCurrentParentId).mockReturnValue(undefined);
+      vi.mocked(apiHooks.useChildren).mockReturnValue(
+        query([
+          { id: 'ethan', familyId: 'fam', fullName: 'Ethan Rowe', dateOfBirth: '2016-05-01' },
+          { id: 'ava', familyId: 'fam', fullName: 'Ava Rowe', dateOfBirth: '2019-10-25' },
+        ]),
+      );
+      vi.mocked(apiHooks.useEvents).mockReturnValue(
+        query([
+          {
+            id: 'weekend',
+            type: 'custody',
+            title: 'With Rhian',
+            startDate: '2026-10-08T00:00:00Z',
+            endDate: '2026-10-11T00:00:00Z',
+            allDay: true,
+            parentId: 'rhian',
+            childIds: ['ethan', 'ava'],
+            notes: null,
+            recurring: null,
+          },
+          {
+            id: 'with-simon',
+            type: 'custody',
+            title: 'With Simon',
+            startDate: '2026-10-12T00:00:00Z',
+            endDate: '2026-10-14T00:00:00Z',
+            allDay: true,
+            parentId: 'simon',
+            childIds: ['ethan', 'ava'],
+            notes: null,
+            recurring: null,
+          },
+        ]),
+      );
+      vi.mocked(apiHooks.useParentsWithInvited).mockReturnValue(query([simon, { ...rhian, status: 'active' }]));
+      vi.mocked(apiHooks.useExpenses).mockImplementation(onlyWithFamily([testExpense({ id: 'x' })]));
+      vi.mocked(apiHooks.useExpenseSummary).mockImplementation(onlyWithFamily(summary({ needsYourAction: 3 })));
+      vi.mocked(apiHooks.useInvitations).mockImplementation(onlyWithFamily([]));
+      vi.mocked(apiHooks.useConversations).mockImplementation(onlyWithFamily([]));
+      vi.mocked(apiHooks.useScheduleChangeRequests).mockImplementation(onlyWithFamily([]));
+      vi.mocked(apiHooks.useDocuments).mockImplementation(onlyWithFamily([]));
+    });
+
+    it('never asks for expenses, messages, invitations, change requests or the whole library', () => {
+      renderPage();
+
+      for (const hook of [
+        apiHooks.useExpenses,
+        apiHooks.useExpenseSummary,
+        apiHooks.useInvitations,
+        apiHooks.useConversations,
+        apiHooks.useScheduleChangeRequests,
+        apiHooks.useDocuments,
+      ]) {
+        expect(hook).toHaveBeenCalled();
+        vi.mocked(hook).mock.calls.forEach(([familyId]) => expect(familyId).toBeUndefined());
+      }
+      expect(apiHooks.useEvents).toHaveBeenCalledWith('fam');
+      expect(apiHooks.useChildren).toHaveBeenCalledWith('fam');
+    });
+
+    it("shows who has the children, the next handover and the children's birthdays", () => {
+      renderPage();
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ethan and Ava are with Rhian.');
+      expect(screen.getByText(/Next handover/)).toHaveTextContent('Next handover Monday 12 October, to Simon.');
+      const birthdays = screen.getByRole('region', { name: 'Birthdays' });
+      expect(birthdays).toHaveTextContent('Sun 25 Oct');
+      expect(birthdays).toHaveTextContent('AvaTurns 7');
+      expect(birthdays).not.toHaveTextContent('Ethan');
+    });
+
+    it('offers nothing to act on: no Needs you, money, Add event, Quick add or family setup', () => {
+      renderPage();
+
+      expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Shared expenses' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Add event' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Quick add' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Family setup' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Your profile' })).not.toBeInTheDocument();
+    });
   });
 });

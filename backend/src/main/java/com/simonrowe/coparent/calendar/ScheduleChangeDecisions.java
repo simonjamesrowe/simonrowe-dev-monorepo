@@ -170,7 +170,8 @@ public class ScheduleChangeDecisions {
     calendar.createEvent(familyId, new CalendarService.EventValues(values.type(), values.title(),
         values.startDate(), values.endDate(), values.startTime(), values.endTime(),
         values.allDay(), parentId, values.parentIds(), values.childIds(),
-        values.location(), values.notes(), null), request.id(), null);
+        values.location(), values.notes(), null, null, original.parentsOnly()),
+        request.id(), null);
     undo.push(() -> events.deleteById(request.id()));
   }
 

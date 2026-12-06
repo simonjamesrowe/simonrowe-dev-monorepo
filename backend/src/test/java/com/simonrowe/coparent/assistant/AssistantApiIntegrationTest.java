@@ -289,7 +289,7 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
             List.of(new DocumentFile(new ObjectId(), "image/jpeg", 6)),
             LocalDate.parse("2016-11-01"), LocalDate.parse("2026-12-01"), DueKind.EXPIRES,
             alice, now)),
-        DocumentSource.upload(), null, null, Set.of(), alice, now, now, 1);
+        DocumentSource.upload(), null, null, Set.of(), alice, now, now, 1, null);
   }
 
   @Test
@@ -891,7 +891,7 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
         target.allDay(), target.parentId(), target.parentIds(), target.childIds(),
         target.location(), target.notes(), target.recurring(), target.parentsFromCustody(),
         null, null, target.createdAt(),
-        observedAt.plusSeconds(60)));
+        observedAt.plusSeconds(60), null));
     mockMvc.perform(post(APPROVE_PATH, fixture.familyId(), batchId, staleTargetId)
             .with(user("alice"))
             .contentType(MediaType.APPLICATION_JSON)
@@ -923,7 +923,7 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
         "school", "School fair", Instant.parse("2026-09-29T16:00:00Z"),
         Instant.parse("2026-09-29T18:00:00Z"), null, null, false, null, List.of(),
         List.of(new ObjectId(fixture.childId())), "School", null, null, null, action.id(), null,
-        now, now));
+        now, now, null));
     mongoTemplate.updateFirst(Query.query(Criteria.where("_id").is(batch.id())), new Update()
         .set("actions.0.status", AssistantProposalBatch.ActionStatus.APPLYING)
         .set("actions.0.revision", 1L)
@@ -974,7 +974,7 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
     final CalendarEvent updateEvent = events.save(new CalendarEvent(null, familyId,
         seeded.type(), seeded.title(), seeded.startDate(), seeded.endDate(), null, null, false,
         null, List.of(), List.of(childId), null, null, SKIPPING_SERIES, null, null, null, now,
-        now));
+        now, null));
     final CalendarEvent deleteEvent = events.save(event(familyId, childId,
         "Old event", Instant.parse("2026-10-04T09:00:00Z"), now));
     final EventCategory updateCategory = categories.save(new EventCategory(null, familyId,
@@ -1025,7 +1025,7 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
       final Instant now) {
     return new CalendarEvent(null, familyId, "appointment", title, start,
         start.plusSeconds(3600), null, null, false, null, List.of(), List.of(childId),
-        null, null, null, null, null, null, now, now);
+        null, null, null, null, null, null, now, now, null);
   }
 
   private static ChatResponse proposalResponse(final String childId) {

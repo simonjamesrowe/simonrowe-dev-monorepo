@@ -7,6 +7,7 @@ import com.simonrowe.coparent.model.Parent;
 import com.simonrowe.coparent.persistence.ChildRepository;
 import com.simonrowe.coparent.persistence.CoparentAuditService;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -80,7 +81,7 @@ public class SchoolSuggestionService {
    * @return suggestions in date order
    */
   public List<SchoolEventSuggestion> waiting(final ObjectId familyId) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.SCHOOL_SUGGESTIONS);
     final LocalDate today = LocalDate.now(clock.withZone(SchoolSuggestionSync.LONDON));
     final Criteria pending = Criteria.where("status").is(SchoolEventSuggestion.Status.PENDING);
     final Criteria review = Criteria.where("status").is(SchoolEventSuggestion.Status.ACCEPTED)
@@ -98,7 +99,7 @@ public class SchoolSuggestionService {
    * @return the suggestion as accepted
    */
   public SchoolEventSuggestion accept(final ObjectId familyId, final ObjectId suggestionId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.SCHOOL_SUGGESTIONS);
     final SchoolEventSuggestion current = get(familyId, suggestionId);
     final List<ObjectId> liveChildren = liveChildren(familyId, current.childIds());
     if (liveChildren.isEmpty()) {
@@ -143,7 +144,7 @@ public class SchoolSuggestionService {
    * @return the suggestion as dismissed
    */
   public SchoolEventSuggestion dismiss(final ObjectId familyId, final ObjectId suggestionId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.SCHOOL_SUGGESTIONS);
     final Instant now = Instant.now(clock);
     final SchoolEventSuggestion saved = coparent.findAndModify(
         Query.query(Criteria.where("_id").is(suggestionId).and("familyId").is(familyId)
@@ -170,7 +171,7 @@ public class SchoolSuggestionService {
    */
   public SchoolEventSuggestion resolveReview(final ObjectId familyId,
       final ObjectId suggestionId, final ReviewAction action) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.SCHOOL_SUGGESTIONS);
     final SchoolEventSuggestion current = get(familyId, suggestionId);
     if (current.status() != SchoolEventSuggestion.Status.ACCEPTED || current.review() == null) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "Nothing to review");

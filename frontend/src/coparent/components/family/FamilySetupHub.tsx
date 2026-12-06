@@ -6,6 +6,7 @@ import type {
   Child,
   Invitation,
   InvitationLink,
+  InvitationRole,
   InvitationStatus,
   ParentRole,
 } from '../../lib/api/client';
@@ -43,6 +44,7 @@ interface FamilySetupHubProps {
     id: string,
     link: { classTeacher: string; yearGroup: string } | null,
   ) => void;
+  /** Without it (a co-parent, who may not invite one) the invitation form is not shown. */
   onInviteCoParent?: (familyId: string, email: string, role: ParentRole, name?: string) => void;
   onResendInvite?: (invitationId: string) => void;
   onCancelInvite?: (invitationId: string) => void;
@@ -71,13 +73,15 @@ function PendingInviteActions({
   return (
     <div className="border-t border-slate-200/60 pt-2 dark:border-slate-700/60">
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => onResend?.(invitationId)}
-          className="cp-button cp-button--secondary cp-button--sm flex-1"
-        >
-          Resend invitation
-        </button>
+        {onResend && (
+          <button
+            type="button"
+            onClick={() => onResend(invitationId)}
+            className="cp-button cp-button--secondary cp-button--sm flex-1"
+          >
+            Resend invitation
+          </button>
+        )}
         {onGetLink && (
           <button
             type="button"
@@ -88,13 +92,15 @@ function PendingInviteActions({
             {pending ? 'Copying…' : 'Copy invite link'}
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => onCancel?.(invitationId)}
-          className="cp-button cp-button--danger cp-button--sm flex-1"
-        >
-          Cancel invitation
-        </button>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={() => onCancel(invitationId)}
+            className="cp-button cp-button--danger cp-button--sm flex-1"
+          >
+            Cancel invitation
+          </button>
+        )}
       </div>
       <InviteLinkFeedback state={state} onDismiss={dismiss} />
     </div>
@@ -127,7 +133,14 @@ function getInvitationStatusBadge(status: InvitationStatus) {
   return badges[status];
 }
 
-function getRoleBadge(role: ParentRole) {
+function getRoleBadge(role: InvitationRole) {
+  if (role === 'viewer') {
+    return {
+      bg: 'bg-slate-100 dark:bg-slate-800',
+      text: 'text-slate-600 dark:text-slate-300',
+      label: 'Viewer',
+    };
+  }
   return role === 'primary'
     ? {
         bg: 'bg-teal-100 dark:bg-teal-900/30',
@@ -174,7 +187,10 @@ export function FamilySetupHub({
   const activeFamily = families.find((f) => f.id === activeFamilyId);
   const familyParents = parents.filter((p) => p.familyId === activeFamilyId);
   const familyChildren = children.filter((c) => c.familyId === activeFamilyId);
-  const familyInvitations = invitations.filter((i) => i.familyId === activeFamilyId);
+  // Family viewers' invitations are managed in Settings, beside the viewers themselves.
+  const familyInvitations = invitations.filter(
+    (i) => i.familyId === activeFamilyId && i.role !== 'viewer',
+  );
   const canAssignRoles =
     familyParents.find((p) => p.id === currentParentId)?.role === 'primary';
   const pendingInvites = familyInvitations.filter((i) => i.status === 'pending');
@@ -985,81 +1001,85 @@ export function FamilySetupHub({
                     Co-parent invitations
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleInvite}
-                  disabled={!inviteEmail.trim()}
-                  className="cp-button cp-button--secondary cp-button--sm"
-                >
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                  </svg>
-                  Invite
-                </button>
-              </div>
-            </div>
-            <div className="p-6">
-              <div className="mb-6 rounded-xl border border-slate-200/60 bg-white/60 p-4 dark:border-slate-700/60 dark:bg-slate-800/40">
-                <div className="mb-3">
-                  <label htmlFor="family-invite-name" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
-                    Their name (optional)
-                  </label>
-                  <input
-                    id="family-invite-name"
-                    type="text"
-                    maxLength={100}
-                    value={inviteName}
-                    onChange={(e) => setInviteName(e.target.value)}
-                    placeholder="How expenses should name them until they join"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                  />
-                </div>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="sm:col-span-2">
-                    <label htmlFor="family-invite-email" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
-                      Email
-                    </label>
-                    <input
-                      id="family-invite-email"
-                      type="email"
-                      value={inviteEmail}
-                      onChange={(e) => setInviteEmail(e.target.value)}
-                      placeholder="coparent@example.com"
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="family-invite-role" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
-                      Role
-                    </label>
-                    <select
-                      id="family-invite-role"
-                      value={inviteRole}
-                      onChange={(e) => setInviteRole(e.target.value as ParentRole)}
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    >
-                      <option value="co-parent">Co-parent</option>
-                      <option value="primary">Primary</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="mt-4 flex justify-end">
+                {onInviteCoParent && (
                   <button
                     type="button"
                     onClick={handleInvite}
                     disabled={!inviteEmail.trim()}
-                    className="cp-button cp-button--primary"
+                    className="cp-button cp-button--secondary cp-button--sm"
                   >
-                    Send invitation
+                    <svg
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Invite
                   </button>
-                </div>
+                )}
               </div>
+            </div>
+            <div className="p-6">
+              {onInviteCoParent && (
+                <div className="mb-6 rounded-xl border border-slate-200/60 bg-white/60 p-4 dark:border-slate-700/60 dark:bg-slate-800/40">
+                  <div className="mb-3">
+                    <label htmlFor="family-invite-name" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+                      Their name (optional)
+                    </label>
+                    <input
+                      id="family-invite-name"
+                      type="text"
+                      maxLength={100}
+                      value={inviteName}
+                      onChange={(e) => setInviteName(e.target.value)}
+                      placeholder="How expenses should name them until they join"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="sm:col-span-2">
+                      <label htmlFor="family-invite-email" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Email
+                      </label>
+                      <input
+                        id="family-invite-email"
+                        type="email"
+                        value={inviteEmail}
+                        onChange={(e) => setInviteEmail(e.target.value)}
+                        placeholder="coparent@example.com"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="family-invite-role" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+                        Role
+                      </label>
+                      <select
+                        id="family-invite-role"
+                        value={inviteRole}
+                        onChange={(e) => setInviteRole(e.target.value as ParentRole)}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                      >
+                        <option value="co-parent">Co-parent</option>
+                        <option value="primary">Primary</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleInvite}
+                      disabled={!inviteEmail.trim()}
+                      className="cp-button cp-button--primary"
+                    >
+                      Send invitation
+                    </button>
+                  </div>
+                </div>
+              )}
               {familyInvitations.length > 0 ? (
                 <div className="space-y-3">
                   {familyInvitations.map((invite) => {
@@ -1092,7 +1112,7 @@ export function FamilySetupHub({
                             </span>
                           </div>
                         </div>
-                        {invite.status === 'pending' && (
+                        {invite.status === 'pending' && (onResendInvite || onCancelInvite || onGetInviteLink) && (
                           <PendingInviteActions
                             invitationId={invite.id}
                             onResend={onResendInvite}
@@ -1132,23 +1152,25 @@ export function FamilySetupHub({
                   <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
                     Invite your co-parent to share the calendar, messages and expenses
                   </p>
-                  <button
-                    type="button"
-                    onClick={handleInvite}
-                    disabled={!inviteEmail.trim()}
-                    className="cp-button cp-button--primary"
-                  >
-                    <svg
-                      className="h-4 w-4"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
+                  {onInviteCoParent && (
+                    <button
+                      type="button"
+                      onClick={handleInvite}
+                      disabled={!inviteEmail.trim()}
+                      className="cp-button cp-button--primary"
                     >
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-                    </svg>
-                    Send invitation
-                  </button>
+                      <svg
+                        className="h-4 w-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                      </svg>
+                      Send invitation
+                    </button>
+                  )}
                 </div>
               )}
             </div>

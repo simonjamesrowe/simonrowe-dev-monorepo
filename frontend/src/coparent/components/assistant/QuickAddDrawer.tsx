@@ -27,6 +27,7 @@ import {
   useParentsWithInvited,
   useScheduleChangeRequests,
 } from '../../hooks/api';
+import { membershipOf } from '../../hooks/useMembership';
 import { useOnlineStatus } from '../../lib/pwa/useOnlineStatus';
 
 import { KINDS } from '../contacts/contactText';
@@ -71,7 +72,9 @@ export function QuickAddDrawer({ open, onClose }: { open: boolean; onClose: () =
   const [batchImages, setBatchImages] = useState<Record<string, File>>({});
 
   useEffect(() => {
-    if (!familyId && families.data?.length) setFamilyId(families.data[0].id);
+    // The caller's own family: Quick add writes, so a family they only view is never chosen.
+    const own = families.data?.find((family) => membershipOf(family).permissions.includes('ASSISTANT'));
+    if (!familyId && own) setFamilyId(own.id);
   }, [families.data, familyId]);
 
   const selectedFamily = useMemo(

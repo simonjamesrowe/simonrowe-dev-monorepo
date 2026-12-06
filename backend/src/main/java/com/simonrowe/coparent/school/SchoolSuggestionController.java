@@ -3,12 +3,14 @@ package com.simonrowe.coparent.school;
 import com.simonrowe.coparent.family.ChildController;
 import com.simonrowe.coparent.family.ChildService;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import jakarta.validation.constraints.NotNull;
-import org.bson.types.ObjectId;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import org.bson.types.ObjectId;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,12 +39,14 @@ public class SchoolSuggestionController {
     this.clock = clock;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHOOL_SUGGESTIONS)
   @GetMapping("/families/{familyId}/school-suggestions")
   List<SuggestionResponse> waiting(@PathVariable final String familyId) {
     return service.waiting(CoparentIds.parse(familyId)).stream()
         .map(SuggestionResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHOOL_SUGGESTIONS)
   @PostMapping("/families/{familyId}/school-suggestions/{suggestionId}/accept")
   SuggestionResponse accept(@PathVariable final String familyId,
       @PathVariable final String suggestionId) {
@@ -50,6 +54,7 @@ public class SchoolSuggestionController {
         CoparentIds.parse(suggestionId)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHOOL_SUGGESTIONS)
   @PostMapping("/families/{familyId}/school-suggestions/{suggestionId}/dismiss")
   SuggestionResponse dismiss(@PathVariable final String familyId,
       @PathVariable final String suggestionId) {
@@ -57,6 +62,7 @@ public class SchoolSuggestionController {
         CoparentIds.parse(suggestionId)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHOOL_SUGGESTIONS)
   @PostMapping("/families/{familyId}/school-suggestions/{suggestionId}/review")
   SuggestionResponse review(@PathVariable final String familyId,
       @PathVariable final String suggestionId,
@@ -74,6 +80,7 @@ public class SchoolSuggestionController {
    * and no model call. Only rows newly matched by a changed class or year reach the model, once
    * each, which is bounded by the school's own calendar.
    */
+  @RequiresFamilyPermission(FamilyPermission.CHILDREN_EDIT)
   @PutMapping("/children/{childId}/school-calendar")
   ChildController.ChildResponse link(@PathVariable final String childId,
       @RequestBody final LinkRequest request) {
@@ -84,6 +91,7 @@ public class SchoolSuggestionController {
     return ChildController.ChildResponse.from(saved);
   }
 
+  @RequiresFamilyPermission(FamilyPermission.CHILDREN_EDIT)
   @DeleteMapping("/children/{childId}/school-calendar")
   ChildController.ChildResponse unlink(@PathVariable final String childId) {
     return ChildController.ChildResponse.from(

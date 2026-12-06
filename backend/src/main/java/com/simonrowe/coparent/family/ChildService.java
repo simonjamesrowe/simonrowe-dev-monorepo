@@ -6,6 +6,8 @@ import com.simonrowe.coparent.persistence.ChildRepository;
 import com.simonrowe.coparent.persistence.CoparentAuditService;
 import com.simonrowe.coparent.persistence.FamilyRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyMember;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import com.simonrowe.school.model.AcademicYear;
 import com.simonrowe.school.model.YearGroups;
 import java.time.Instant;
@@ -50,7 +52,7 @@ public class ChildService {
       final LocalDate dateOfBirth,
       final String school,
       final String medicalNotes) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.CHILDREN_EDIT);
     final Family family = requireFamily(familyId);
     final String name = requireName(rawName);
     if (dateOfBirth == null || dateOfBirth.isAfter(LocalDate.now())) {
@@ -70,18 +72,43 @@ public class ChildService {
 
   /** Lists active children from one authorised family. */
   public List<Child> list(final ObjectId familyId) {
-    access.requireMember(familyId);
+    final FamilyMember member = access.require(familyId, FamilyPermission.CHILDREN_READ);
     requireFamily(familyId);
-    return children.findByFamilyIdAndDeletedAtIsNull(familyId);
+    return children.findByFamilyIdAndDeletedAtIsNull(familyId).stream()
+        .map(child -> visibleTo(member, child)).toList();
   }
 
   /** Returns an active child only through one of the caller's memberships. */
   public Child get(final ObjectId childId) {
-    final Child child = children.findById(childId)
+    final Child child = load(childId);
+    return visibleTo(access.require(child.familyId(), FamilyPermission.CHILDREN_READ), child);
+  }
+
+  /** The child for a write, checked for {@code CHILDREN_EDIT}, with every field intact. */
+  private Child requireEditable(final ObjectId childId) {
+    final Child child = load(childId);
+    access.requireParent(child.familyId(), FamilyPermission.CHILDREN_EDIT);
+    return child;
+  }
+
+  private Child load(final ObjectId childId) {
+    return children.findById(childId)
         .filter(candidate -> candidate.deletedAt() == null)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Child not found"));
-    access.requireMember(child.familyId());
-    return child;
+  }
+
+  /**
+   * The child as this member may see them: without medical notes unless they hold
+   * {@code CHILD_MEDICAL_READ}. Writes never start from this copy, so an edit cannot erase the
+   * notes it was not shown.
+   */
+  private static Child visibleTo(final FamilyMember member, final Child child) {
+    if (member.can(FamilyPermission.CHILD_MEDICAL_READ)) {
+      return child;
+    }
+    return new Child(child.id(), child.familyId(), child.fullName(), child.dateOfBirth(),
+        child.school(), null, child.avatarUrl(), child.deletedAt(), child.createdAt(),
+        child.updatedAt(), child.schoolCalendar());
   }
 
   /** Updates supported private child-profile fields. */
@@ -91,7 +118,7 @@ public class ChildService {
       final LocalDate dateOfBirth,
       final String school,
       final String medicalNotes) {
-    final Child current = get(childId);
+    final Child current = requireEditable(childId);
     final String name = rawName == null ? current.fullName() : requireName(rawName);
     final LocalDate birthDate = dateOfBirth == null ? current.dateOfBirth() : dateOfBirth;
     if (birthDate.isAfter(LocalDate.now())) {
@@ -121,7 +148,7 @@ public class ChildService {
    */
   public Child linkSchoolCalendar(final ObjectId childId, final String classTeacher,
       final String yearGroup, final LocalDate today) {
-    final Child current = get(childId);
+    final Child current = requireEditable(childId);
     final String className = classTeacher == null || classTeacher.isBlank() ? null
         : classTeacher.strip();
     if (className != null && !CLASS_NAME.matcher(className).matches()) {
@@ -142,7 +169,7 @@ public class ChildService {
 
   /** Stops offering school events for a child. Suggestions already made stay as they are. */
   public Child unlinkSchoolCalendar(final ObjectId childId) {
-    final Child saved = children.save(withSchoolCalendar(get(childId), null));
+    final Child saved = children.save(withSchoolCalendar(requireEditable(childId), null));
     audits.record(saved.familyId(), "child", saved.id(), "unlink_school_calendar", Map.of());
     return saved;
   }
@@ -156,7 +183,7 @@ public class ChildService {
 
   /** Soft-deletes a child and removes its active family reference. */
   public void delete(final ObjectId childId) {
-    final Child child = get(childId);
+    final Child child = requireEditable(childId);
     final Instant now = Instant.now();
     children.save(new Child(child.id(), child.familyId(), child.fullName(), child.dateOfBirth(),
         child.school(), child.medicalNotes(), child.avatarUrl(), now, child.createdAt(), now,

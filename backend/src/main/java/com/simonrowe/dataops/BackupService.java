@@ -115,7 +115,9 @@ public class BackupService {
       // letter is the only record a parent said no) and the emails waiting to be sent.
       "documents", "document_school_offers", "document_notices",
       // The children's contacts (spec 058), typed in by parents and kept nowhere else.
-      "contacts"
+      "contacts",
+      // Family viewers (spec 059): who a parent let see the family, and what they may see.
+      "family_viewers"
   );
 
   /** Writes every file under {@code dir} into the archive below {@code prefix}. */

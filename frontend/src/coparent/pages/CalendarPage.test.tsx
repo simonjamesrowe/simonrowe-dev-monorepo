@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as apiHooks from '../hooks/api';
+import { familyWith, viewerMembership } from '../test/memberships';
 
 import CalendarPage from './CalendarPage';
 
@@ -204,5 +205,82 @@ describe('CalendarPage', () => {
     expect(await screen.findByText('For Theo')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add to calendar' }));
     expect(acceptMutate).toHaveBeenCalledWith({ familyId: 'fam-1', id: 'sugg-1' });
+  });
+
+  describe('for a family viewer', () => {
+    const today = new Date();
+    const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+    beforeEach(() => {
+      mockedUseFamilies.mockReturnValue({
+        data: [familyWith(viewerMembership(), { id: 'fam-1' })],
+        isLoading: false,
+      } as unknown as ReturnType<typeof apiHooks.useFamilies>);
+      mockedUseEvents.mockReturnValue({
+        data: [
+          {
+            id: 'swim',
+            type: 'activity',
+            title: 'Swimming',
+            startDate: ymd,
+            endDate: ymd,
+            startTime: '16:00',
+            endTime: '17:00',
+            allDay: false,
+            parentId: null,
+            parentIds: ['parent-1'],
+            childIds: ['child-1'],
+            location: 'Leisure centre',
+            notes: 'Bring goggles',
+            recurring: null,
+          },
+        ],
+      } as unknown as ReturnType<typeof apiHooks.useEvents>);
+    });
+
+    it('never asks for change requests or school suggestions, and offers no Add event', async () => {
+      render(
+        <MemoryRouter>
+          <CalendarPage />
+        </MemoryRouter>,
+      );
+
+      expect(await screen.findByRole('heading', { name: 'Family calendar' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Add event' })).not.toBeInTheDocument();
+      expect(mockedUseScheduleChangeRequests).toHaveBeenCalled();
+      mockedUseScheduleChangeRequests.mock.calls.forEach(([familyId]) => expect(familyId).toBeUndefined());
+      vi.mocked(apiHooks.useSchoolSuggestions).mock.calls.forEach(([familyId]) =>
+        expect(familyId).toBeUndefined(),
+      );
+      expect(mockedUseEvents).toHaveBeenCalledWith('fam-1');
+    });
+
+    it('opens an event to read, with no form, delete or change request', async () => {
+      render(
+        <MemoryRouter initialEntries={['/calendar?event=swim']}>
+          <CalendarPage />
+        </MemoryRouter>,
+      );
+
+      expect((await screen.findAllByRole('heading', { name: 'Event' })).length).toBeGreaterThan(0);
+      expect(screen.getByText('Bring goggles')).toBeInTheDocument();
+      expect(screen.getByText('Leisure centre')).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Close' }).length).toBeGreaterThan(0);
+      expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Request a change/ })).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText('e.g. Football training')).not.toBeInTheDocument();
+    });
+
+    it('ignores a link that would open the add form', async () => {
+      render(
+        <MemoryRouter initialEntries={['/calendar?create=true']}>
+          <CalendarPage />
+        </MemoryRouter>,
+      );
+
+      expect(await screen.findByRole('heading', { name: 'Family calendar' })).toBeInTheDocument();
+      expect(screen.queryByPlaceholderText('e.g. Football training')).not.toBeInTheDocument();
+    });
   });
 });

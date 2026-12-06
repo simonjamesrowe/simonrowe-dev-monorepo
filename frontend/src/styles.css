@@ -19611,3 +19611,55 @@ label.meals-button { position: relative; }
     grid-template-columns: 7.5rem minmax(0, 1fr) 4.5rem;
   }
 }
+
+/* ===========================================================================
+ * CoParent family viewers (specs/059-coparent-family-viewers): the settings
+ * section, the read-only event view, and a checkbox with a line under it.
+ * Hand-written BEM scoped under .coparent-app, like the rest of CoParent.
+ * ======================================================================== */
+
+/* A checkbox with a label and a one-line explanation, e.g. "Only parents can see this". */
+.coparent-app .cp-check { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 10px 12px; border: 1px solid var(--expense-border); border-radius: 12px; background: var(--expense-surface); cursor: pointer; }
+.coparent-app .cp-check input { flex: none; width: 16px !important; height: 16px; margin: 2px 0 0; padding: 0 !important; accent-color: var(--expense-teal); }
+.coparent-app .cp-check input:disabled + span { opacity: 0.6; }
+.coparent-app .cp-check__label { display: block; color: var(--expense-text); font-size: 14px; font-weight: 600; }
+.coparent-app .cp-check__hint { display: block; margin-top: 2px; color: var(--expense-muted); font-size: 12.5px; font-weight: 400; line-height: 1.4; }
+
+/* An event to read, for a member who cannot edit it. */
+.coparent-app .event-details { display: flex; flex-direction: column; gap: 18px; }
+.coparent-app .event-details__facts { display: grid; grid-template-columns: 140px 1fr; gap: 10px 14px; margin: 0; color: var(--expense-text); font-size: 14px; }
+.coparent-app .event-details__facts dt { color: var(--expense-muted); }
+.coparent-app .event-details__facts dd { margin: 0; font-weight: 500; }
+.coparent-app .event-details__notes { white-space: pre-wrap; }
+.coparent-app .event-details__private { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--expense-muted); font-size: 13px; }
+
+/* A dashboard row with nothing to open, such as a birthday. */
+.coparent-app .cp-brief__row--static:hover .cp-brief__title { text-decoration: none; }
+
+/* Settings: family viewers, and leaving a family. */
+.coparent-app .viewer-settings__page { display: flex; flex-direction: column; gap: 24px; max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; color: var(--expense-text); }
+.coparent-app .viewer-settings__heading { margin: 0; font-size: 28px; font-weight: 700; }
+.coparent-app .viewer-settings { display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 1px solid var(--expense-border); border-radius: 16px; background: var(--expense-surface); }
+.coparent-app .viewer-settings__title { margin: 0; font-size: 18px; font-weight: 700; }
+.coparent-app .viewer-settings__intro { margin: 0; color: var(--expense-text-2); font-size: 14px; line-height: 1.5; }
+.coparent-app .viewer-settings__muted { margin: 0; color: var(--expense-muted); font-size: 14px; }
+.coparent-app .viewer-settings__error { margin: 0; color: var(--expense-rose-text); font-size: 13.5px; }
+.coparent-app .viewer-settings__form { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--expense-border); border-radius: 12px; background: var(--expense-surface-2); }
+.coparent-app .viewer-settings__fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.coparent-app .viewer-settings__grants { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.coparent-app .viewer-settings__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.coparent-app .viewer-settings__list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.coparent-app .viewer-settings__row { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--expense-border); border-radius: 12px; }
+.coparent-app .viewer-settings__who { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.coparent-app .viewer-settings__relationship { color: var(--expense-text-2); }
+.coparent-app .viewer-settings__email { margin: 2px 0 0; color: var(--expense-muted); font-size: 13px; overflow-wrap: anywhere; }
+.coparent-app .viewer-settings__status { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.coparent-app .viewer-settings__status--active { background: var(--expense-teal-soft); color: var(--expense-teal-strong); }
+.coparent-app .viewer-settings__status--invited { background: var(--expense-amber-soft); color: var(--expense-amber-text); }
+.coparent-app .viewer-settings__invite { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--expense-border); }
+
+@media (max-width: 640px) {
+  .coparent-app .viewer-settings__fields,
+  .coparent-app .viewer-settings__grants { grid-template-columns: 1fr; }
+  .coparent-app .event-details__facts { grid-template-columns: 110px 1fr; }
+}

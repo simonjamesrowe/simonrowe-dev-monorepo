@@ -189,3 +189,44 @@ export const longDate = (date: Date): string => LONG_DATE.format(date).replace('
 
 /** "Mon" for a YYYY-MM-DD date. */
 export const shortWeekday = (ymd: string): string => SHORT_WEEKDAY.format(addDaysTo(ymd, 0));
+
+/** A child's next birthday, as the briefing lists it. */
+export interface UpcomingBirthday {
+  child: BriefingChild;
+  /** YYYY-MM-DD of the next birthday, today included. */
+  date: string;
+  /** The age they turn on it. */
+  turns: number;
+  /** Whole days from today: 0 is today. */
+  inDays: number;
+}
+
+/**
+ * Each child's next birthday within `withinDays`, soonest first. A 29 February birthday falls
+ * on 28 February in a year without one. Children with an unreadable date of birth are left out.
+ */
+export const upcomingBirthdays = (
+  children: { id: string; fullName: string; dateOfBirth: string }[],
+  today: string,
+  withinDays = 60,
+): UpcomingBirthday[] => {
+  const tones = briefingChildren(children);
+  const start = addDaysTo(today, 0);
+  const result: UpcomingBirthday[] = [];
+  children.forEach((entry, index) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(entry.dateOfBirth ?? '');
+    if (!match) return;
+    const [, born, month, day] = match.map(Number);
+    for (const year of [start.getFullYear(), start.getFullYear() + 1]) {
+      const lastDay = new Date(year, month, 0).getDate();
+      const next = new Date(year, month - 1, Math.min(day, lastDay), 12);
+      const inDays = Math.round((next.getTime() - start.getTime()) / 86_400_000);
+      if (inDays < 0) continue;
+      if (inDays <= withinDays && year > born) {
+        result.push({ child: tones[index], date: dateToYmd(next), turns: year - born, inDays });
+      }
+      break;
+    }
+  });
+  return result.sort((a, b) => a.inDays - b.inDays);
+};

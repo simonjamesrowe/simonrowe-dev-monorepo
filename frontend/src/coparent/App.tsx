@@ -16,6 +16,7 @@ import {
   ProtectedRoute,
   OnboardingGuard,
   IdleTimeoutWarning,
+  RequirePermission,
 } from './components/auth';
 import { UpdateNotification, OfflineIndicator, InstallPrompt } from './components/pwa';
 import type { NavigationItem } from './components/shell';
@@ -100,30 +101,35 @@ const App = () => {
       href: '/calendar',
       icon: <Calendar className="h-5 w-5" />,
       isActive: location.pathname === '/calendar',
+      permission: 'CALENDAR_READ',
     },
     {
       label: 'Messages',
       href: '/messages',
       icon: <MessageSquare className="h-5 w-5" />,
       isActive: location.pathname === '/messages',
+      permission: 'MESSAGES',
     },
     {
       label: 'Expenses',
       href: '/expenses',
       icon: <PoundSterling className="h-5 w-5" />,
       isActive: location.pathname.startsWith('/expenses'),
+      permission: 'EXPENSES',
     },
     {
       label: 'Documents',
       href: '/documents',
       icon: <FileText className="h-5 w-5" />,
       isActive: location.pathname === '/documents',
+      permission: 'DOCUMENTS_READ_SHARED',
     },
     {
       label: 'Contacts',
       href: '/contacts',
       icon: <BookUser className="h-5 w-5" />,
       isActive: location.pathname === '/contacts',
+      permission: 'CONTACTS_READ',
     },
     {
       label: 'Settings',
@@ -156,15 +162,46 @@ const App = () => {
                   <Routes>
                     <Route path="/" element={<DashboardPage />} />
                     <Route path="/dashboard" element={<DashboardPage />} />
-                    <Route path="/calendar" element={<CalendarPage />} />
-                    <Route path="/messages" element={<MessagesPage />} />
-                    <Route path="/expenses" element={<ExpensesPage />} />
-                    <Route path="/expenses/statements" element={<StatementsPage />} />
-                    <Route path="/documents" element={<DocumentsPage />} />
-                    <Route path="/contacts" element={<ContactsPage />} />
+                    {/* A page the member may not open sends them to the dashboard. */}
+                    <Route
+                      path="/calendar"
+                      element={<RequirePermission permission="CALENDAR_READ"><CalendarPage /></RequirePermission>}
+                    />
+                    <Route
+                      path="/messages"
+                      element={<RequirePermission permission="MESSAGES"><MessagesPage /></RequirePermission>}
+                    />
+                    <Route
+                      path="/expenses"
+                      element={<RequirePermission permission="EXPENSES"><ExpensesPage /></RequirePermission>}
+                    />
+                    <Route
+                      path="/expenses/statements"
+                      element={<RequirePermission permission="STATEMENTS"><StatementsPage /></RequirePermission>}
+                    />
+                    <Route
+                      path="/documents"
+                      element={
+                        <RequirePermission permission="DOCUMENTS_READ_SHARED"><DocumentsPage /></RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="/contacts"
+                      element={<RequirePermission permission="CONTACTS_READ"><ContactsPage /></RequirePermission>}
+                    />
                     <Route path="/settings" element={<SettingsPage />} />
-                    <Route path="/onboarding" element={<OnboardingPage />} />
-                    <Route path="/family-setup" element={<FamilySetupPage />} />
+                    <Route
+                      path="/onboarding"
+                      element={
+                        <RequirePermission permission="ONBOARDING" allowWithoutFamily>
+                          <OnboardingPage />
+                        </RequirePermission>
+                      }
+                    />
+                    <Route
+                      path="/family-setup"
+                      element={<RequirePermission permission="CHILDREN_EDIT"><FamilySetupPage /></RequirePermission>}
+                    />
                   </Routes>
                 </ShellWithBadges>
               </OnboardingGuard>

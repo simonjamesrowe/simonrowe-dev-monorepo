@@ -10,6 +10,7 @@ import com.simonrowe.coparent.persistence.ExpenseRepository;
 import com.simonrowe.coparent.persistence.FamilyRepository;
 import com.simonrowe.coparent.persistence.ParentRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -124,19 +125,19 @@ public class ExpenseService {
 
   /** Every live expense in the family, newest first. */
   public List<Expense> list(final ObjectId familyId) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.EXPENSES);
     return expenses.findByFamilyIdAndDeletedAtIsNullOrderByDateDescCreatedAtDesc(familyId);
   }
 
   /** One live expense in the family. */
   public Expense get(final ObjectId familyId, final ObjectId expenseId) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.EXPENSES);
     return find(familyId, expenseId);
   }
 
   /** The balance and to-do counts from the signed-in parent's point of view. */
   public ExpenseSummary summary(final ObjectId familyId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.EXPENSES);
     return ExpenseSummary.of(
         expenses.findByFamilyIdAndDeletedAtIsNullOrderByDateDescCreatedAtDesc(familyId),
         mongoTemplate.find(Query.query(Criteria.where("familyId").is(familyId)),
@@ -805,7 +806,7 @@ public class ExpenseService {
    * A family that already has two active parents ignores any invitation still open.
    */
   private Couple couple(final ObjectId familyId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.EXPENSES);
     List<Parent> others = othersWithStatus(familyId, actor, ACTIVE);
     if (others.isEmpty()) {
       others = othersWithStatus(familyId, actor, CoparentAccessPolicy.INVITED);

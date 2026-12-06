@@ -7,6 +7,7 @@ import com.simonrowe.coparent.model.Parent;
 import com.simonrowe.coparent.persistence.DocumentSchoolOfferRepository;
 import com.simonrowe.coparent.school.SchoolCalendarProperties;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import com.simonrowe.school.ingest.SchoolAttachmentStore;
 import com.simonrowe.school.model.SchoolDocument;
 import com.simonrowe.school.model.SchoolDocumentRepository;
@@ -88,7 +89,7 @@ public class DocumentSchoolOfferService {
 
   /** The family's offers waiting for a decision, newest first. */
   public List<DocumentSchoolOffer> pending(final ObjectId familyId) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.SCHOOL_OFFERS);
     return offers.findByFamilyIdAndStatusOrderBySentAtDesc(familyId,
         DocumentSchoolOffer.Status.PENDING);
   }
@@ -99,7 +100,7 @@ public class DocumentSchoolOfferService {
    */
   public FamilyDocument keep(final ObjectId familyId, final ObjectId offerId,
       final KeepValues values) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.SCHOOL_OFFERS);
     final DocumentSchoolOffer offer = find(familyId, offerId);
     if (offer.kind() != DocumentSchoolOffer.Kind.LETTER) {
       throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -125,7 +126,7 @@ public class DocumentSchoolOfferService {
 
   /** Marks an offer not needed. It is never offered again: the ledger row stays. */
   public void dismiss(final ObjectId familyId, final ObjectId offerId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.SCHOOL_OFFERS);
     final Instant now = clock.instant();
     final DocumentSchoolOffer dismissed = mongoTemplate.findAndModify(
         Query.query(Criteria.where("_id").is(offerId).and("familyId").is(familyId)

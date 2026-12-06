@@ -12,6 +12,8 @@ import com.simonrowe.coparent.persistence.EventRepository;
 import com.simonrowe.coparent.persistence.ParentRepository;
 import com.simonrowe.coparent.persistence.ScheduleChangeRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyMember;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -83,7 +85,7 @@ public class CalendarService {
       final EventValues values,
       final ObjectId eventId,
       final ObjectId assistantActionId) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.CALENDAR_EDIT);
     validateEvent(familyId, values);
     final Marking marking = marking(familyId, values, null);
     final Instant now = Instant.now();
@@ -91,7 +93,8 @@ public class CalendarService {
         values.title().trim(), values.startDate(), values.endDate(), values.startTime(),
         values.endTime(), values.allDay(), values.parentId(), marking.parentIds(),
         values.childIds(), values.location(), values.notes(), values.recurring(),
-        marking.fromCustody(), assistantActionId, null, now, now));
+        marking.fromCustody(), assistantActionId, null, now, now,
+        parentsOnly(values, null)));
     audits.record(familyId, "event", saved.id(), "create",
         Map.of("type", saved.type(), "title", saved.title(), "startDate", saved.startDate()));
     if (saved.custody()) {
@@ -100,17 +103,58 @@ public class CalendarService {
     return saved;
   }
 
-  /** Lists active events ordered by start instant. */
+  /**
+   * Lists active events ordered by start instant. A member without
+   * {@code CALENDAR_PARENTS_ONLY_READ} never receives a parents-only event: the condition is in
+   * the query, not applied to its result.
+   */
   public List<CalendarEvent> listEvents(final ObjectId familyId) {
-    access.requireMember(familyId);
-    return events.findByFamilyIdAndDeletedAtIsNullOrderByStartDateAsc(familyId);
+    final FamilyMember member = access.require(familyId, FamilyPermission.CALENDAR_READ);
+    if (member.can(FamilyPermission.CALENDAR_PARENTS_ONLY_READ)) {
+      return events.findByFamilyIdAndDeletedAtIsNullOrderByStartDateAsc(familyId);
+    }
+    return events.findByFamilyIdAndDeletedAtIsNullAndParentsOnlyNotOrderByStartDateAsc(
+        familyId, true);
   }
 
-  /** Returns one event through its family-scoped key. */
+  /** Returns one event through its family-scoped key, as {@link #listEvents} would show it. */
   public CalendarEvent getEvent(final ObjectId familyId, final ObjectId eventId) {
-    access.requireMember(familyId);
-    return events.findByIdAndFamilyIdAndDeletedAtIsNull(eventId, familyId)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found"));
+    final FamilyMember member = access.require(familyId, FamilyPermission.CALENDAR_READ);
+    return loadEvent(familyId, eventId)
+        .filter(event -> member.can(FamilyPermission.CALENDAR_PARENTS_ONLY_READ)
+            || !event.hiddenFromViewers())
+        .orElseThrow(CalendarService::eventNotFound);
+  }
+
+  /** The event for a write, after checking {@code CALENDAR_EDIT}. */
+  private CalendarEvent requireEditableEvent(final ObjectId familyId, final ObjectId eventId) {
+    access.requireParent(familyId, FamilyPermission.CALENDAR_EDIT);
+    return loadEvent(familyId, eventId).orElseThrow(CalendarService::eventNotFound);
+  }
+
+  private java.util.Optional<CalendarEvent> loadEvent(
+      final ObjectId familyId, final ObjectId eventId) {
+    return events.findByIdAndFamilyIdAndDeletedAtIsNull(eventId, familyId);
+  }
+
+  private static ResponseStatusException eventNotFound() {
+    return new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found");
+  }
+
+  /**
+   * The parents-only flag to store. Null in the request keeps what the event had (Quick add and
+   * schedule changes send no flag, and must not reveal an event a parent hid); a custody block
+   * is never hidden.
+   */
+  private static Boolean parentsOnly(final EventValues values, final CalendarEvent current) {
+    final Boolean requested = values.parentsOnly() != null ? values.parentsOnly()
+        : current == null ? null : current.parentsOnly();
+    if (Boolean.TRUE.equals(requested) && "custody".equalsIgnoreCase(
+        values.type() == null ? "" : values.type().trim())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "Custody is always shown to family viewers, so it cannot be parents only");
+    }
+    return Boolean.TRUE.equals(requested) ? Boolean.TRUE : null;
   }
 
   /** Replaces supported event values while retaining identity and lifecycle timestamps. */
@@ -127,7 +171,7 @@ public class CalendarService {
       final ObjectId eventId,
       final EventValues values,
       final ObjectId assistantActionId) {
-    final CalendarEvent current = getEvent(familyId, eventId);
+    final CalendarEvent current = requireEditableEvent(familyId, eventId);
     validateEvent(familyId, values);
     final Marking marking = marking(familyId, values, current);
     final CalendarEvent saved = events.save(new CalendarEvent(current.id(), familyId, values.type(),
@@ -136,7 +180,7 @@ public class CalendarService {
         values.childIds(), values.location(), values.notes(), values.recurring(),
         marking.fromCustody(),
         assistantActionId == null ? current.assistantActionId() : assistantActionId,
-        null, current.createdAt(), Instant.now()));
+        null, current.createdAt(), Instant.now(), parentsOnly(values, current)));
     audits.record(familyId, "event", saved.id(), "update",
         Map.of("type", saved.type(), "title", saved.title(), "startDate", saved.startDate()));
     if (current.custody() || saved.custody()) {
@@ -153,14 +197,14 @@ public class CalendarService {
   /** Soft-deletes an event and records an internal assistant action marker. */
   public void deleteEvent(
       final ObjectId familyId, final ObjectId eventId, final ObjectId assistantActionId) {
-    final CalendarEvent current = getEvent(familyId, eventId);
+    final CalendarEvent current = requireEditableEvent(familyId, eventId);
     final Instant now = Instant.now();
     events.save(new CalendarEvent(current.id(), familyId, current.type(), current.title(),
         current.startDate(), current.endDate(), current.startTime(), current.endTime(),
         current.allDay(), current.parentId(), current.parentIds(), current.childIds(),
         current.location(), current.notes(), current.recurring(), current.parentsFromCustody(),
         assistantActionId == null ? current.assistantActionId() : assistantActionId,
-        now, current.createdAt(), now));
+        now, current.createdAt(), now, current.parentsOnly()));
     audits.record(familyId, "event", eventId, "delete", Map.of("deletedAt", now));
     if (current.custody()) {
       remarkFromCustody(familyId);
@@ -185,7 +229,7 @@ public class CalendarService {
 
   private CalendarEvent changeOccurrence(
       final ObjectId familyId, final ObjectId eventId, final String date, final boolean skip) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.CALENDAR_EDIT);
     final String day = parseOccurrenceDate(date).toString();
     final Criteria target = Criteria.where("_id").is(eventId).and("familyId").is(familyId)
         .and("deletedAt").is(null).and("recurring").ne(null);
@@ -201,7 +245,8 @@ public class CalendarService {
         update.set("updatedAt", Instant.now()),
         FindAndModifyOptions.options().returnNew(true), CalendarEvent.class);
     if (saved == null) {
-      final CalendarEvent current = getEvent(familyId, eventId);
+      final CalendarEvent current = loadEvent(familyId, eventId)
+          .orElseThrow(CalendarService::eventNotFound);
       if (current.recurring() == null) {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
             "Only a repeating event has occurrences to skip");
@@ -230,7 +275,7 @@ public class CalendarService {
       final CategoryValues values,
       final ObjectId categoryId,
       final ObjectId assistantActionId) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.CALENDAR_EDIT);
     validateCategory(values);
     final Instant now = Instant.now();
     final EventCategory saved = categories.save(new EventCategory(categoryId, familyId,
@@ -243,13 +288,17 @@ public class CalendarService {
 
   /** Lists active event categories for an authorised family. */
   public List<EventCategory> listCategories(final ObjectId familyId) {
-    access.requireMember(familyId);
+    access.require(familyId, FamilyPermission.CALENDAR_READ);
     return categories.findByFamilyIdAndDeletedAtIsNullOrderByNameAsc(familyId);
   }
 
   /** Returns one active category through its family-scoped key. */
   public EventCategory getCategory(final ObjectId familyId, final ObjectId categoryId) {
-    access.requireMember(familyId);
+    access.require(familyId, FamilyPermission.CALENDAR_READ);
+    return loadCategory(familyId, categoryId);
+  }
+
+  private EventCategory loadCategory(final ObjectId familyId, final ObjectId categoryId) {
     return categories.findByIdAndFamilyIdAndDeletedAtIsNull(categoryId, familyId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
             "Event category not found"));
@@ -269,7 +318,8 @@ public class CalendarService {
       final ObjectId categoryId,
       final CategoryValues values,
       final ObjectId assistantActionId) {
-    final EventCategory current = getCategory(familyId, categoryId);
+    access.requireParent(familyId, FamilyPermission.CALENDAR_EDIT);
+    final EventCategory current = loadCategory(familyId, categoryId);
     if (current.system()) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
           "System categories cannot be modified");
@@ -292,7 +342,8 @@ public class CalendarService {
   /** Soft-deletes a category and records an internal assistant action marker. */
   public void deleteCategory(
       final ObjectId familyId, final ObjectId categoryId, final ObjectId assistantActionId) {
-    final EventCategory current = getCategory(familyId, categoryId);
+    access.requireParent(familyId, FamilyPermission.CALENDAR_EDIT);
+    final EventCategory current = loadCategory(familyId, categoryId);
     if (current.system()) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
           "System categories cannot be deleted");
@@ -322,7 +373,7 @@ public class CalendarService {
       final String reason,
       final ObjectId requestId,
       final ObjectId assistantActionId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.SCHEDULE_CHANGES);
     if (reason == null || reason.isBlank() || proposedChange == null) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
           "A proposed change and reason are required");
@@ -352,13 +403,13 @@ public class CalendarService {
 
   /** Lists active schedule-change requests newest first. */
   public List<ScheduleChangeRequest> listChanges(final ObjectId familyId) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.SCHEDULE_CHANGES);
     return changes.findByFamilyIdAndDeletedAtIsNullOrderByRequestedAtDesc(familyId);
   }
 
   /** Returns one family-scoped active schedule-change request. */
   public ScheduleChangeRequest getChange(final ObjectId familyId, final ObjectId requestId) {
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.SCHEDULE_CHANGES);
     return changes.findByIdAndFamilyIdAndDeletedAtIsNull(requestId, familyId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
             "Schedule change request not found"));
@@ -373,7 +424,7 @@ public class CalendarService {
     if (!List.of("approved", "declined").contains(decision)) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid decision");
     }
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.SCHEDULE_CHANGES);
     final Instant now = Instant.now();
     final ScheduleChangeRequest saved = mongoTemplate.findAndModify(
         Query.query(Criteria.where("_id").is(requestId).and("familyId").is(familyId)
@@ -419,7 +470,7 @@ public class CalendarService {
   /** Withdraws a schedule request and records an internal assistant action marker. */
   public void withdrawChange(
       final ObjectId familyId, final ObjectId requestId, final ObjectId assistantActionId) {
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.SCHEDULE_CHANGES);
     final ScheduleChangeRequest current = getChange(familyId, requestId);
     if (!actor.id().equals(current.requestedBy())) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN,
@@ -653,7 +704,9 @@ public class CalendarService {
       String notes,
       CalendarEvent.Recurring recurring,
       // True to mark the event with whoever has the children; null lets the parents decide.
-      Boolean parentsFromCustody
+      Boolean parentsFromCustody,
+      // True to hide the event from family viewers; null keeps what the event had.
+      Boolean parentsOnly
   ) {
     public EventValues {
       parentIds = parentIds == null ? List.of() : List.copyOf(parentIds);
@@ -667,7 +720,18 @@ public class CalendarService {
         final ObjectId parentId, final List<ObjectId> parentIds, final List<ObjectId> childIds,
         final String location, final String notes, final CalendarEvent.Recurring recurring) {
       this(type, title, startDate, endDate, startTime, endTime, allDay, parentId, parentIds,
-          childIds, location, notes, recurring, null);
+          childIds, location, notes, recurring, null, null);
+    }
+
+    /** Values that say nothing about who may see the event, so an edit keeps it as it was. */
+    public EventValues(
+        final String type, final String title, final Instant startDate, final Instant endDate,
+        final String startTime, final String endTime, final boolean allDay,
+        final ObjectId parentId, final List<ObjectId> parentIds, final List<ObjectId> childIds,
+        final String location, final String notes, final CalendarEvent.Recurring recurring,
+        final Boolean parentsFromCustody) {
+      this(type, title, startDate, endDate, startTime, endTime, allDay, parentId, parentIds,
+          childIds, location, notes, recurring, parentsFromCustody, null);
     }
   }
 

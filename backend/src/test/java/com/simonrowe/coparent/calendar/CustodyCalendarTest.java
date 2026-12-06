@@ -77,7 +77,7 @@ class CustodyCalendarTest {
     final CalendarEvent skipping = new CalendarEvent(new ObjectId(), FAMILY, "custody", "Rota",
         day("2026-11-30"), null, null, null, true, null, List.of(), List.of(CHILD), null, null,
         new CalendarEvent.Recurring(Recurrence.ROTA, List.of(), List.of("2026-12-02"),
-            ROTA.recurring().rota()), false, null, null, Instant.EPOCH, Instant.EPOCH);
+            ROTA.recurring().rota()), false, null, null, Instant.EPOCH, Instant.EPOCH, null);
     assertThat(CustodyCalendar.parentOn(LocalDate.parse("2026-12-02"), List.of(skipping)))
         .isEmpty();
     assertThat(CustodyCalendar.rotaParentOn(skipping, LocalDate.parse("2026-12-02")))
@@ -89,10 +89,10 @@ class CustodyCalendarTest {
     final CalendarEvent weekends = new CalendarEvent(new ObjectId(), FAMILY, "custody",
         "Weekends", day("2026-11-28"), null, null, null, true, RHIAN, List.of(), List.of(CHILD),
         null, null, new CalendarEvent.Recurring("weekly", List.of("saturday", "sunday")), false,
-        null, null, Instant.EPOCH, Instant.EPOCH);
+        null, null, Instant.EPOCH, Instant.EPOCH, null);
     final CalendarEvent football = new CalendarEvent(new ObjectId(), FAMILY, "activity",
         "Football", day("2026-12-05"), null, null, null, false, SIMON, List.of(SIMON),
-        List.of(CHILD), null, null, null, false, null, null, Instant.EPOCH, Instant.EPOCH);
+        List.of(CHILD), null, null, null, false, null, null, Instant.EPOCH, Instant.EPOCH, null);
     assertThat(CustodyCalendar.parentOn(LocalDate.parse("2026-12-05"),
         List.of(weekends, football))).contains(RHIAN);
     assertThat(CustodyCalendar.parentOn(LocalDate.parse("2026-12-07"),
@@ -104,13 +104,13 @@ class CustodyCalendarTest {
     return new CalendarEvent(new ObjectId(), FAMILY, "custody", "Rota", day(start),
         end == null ? null : day(end), null, null, true, null, List.of(), List.of(CHILD), null,
         null, new CalendarEvent.Recurring(Recurrence.ROTA, List.of(), List.of(), List.of(blocks)),
-        false, null, null, Instant.EPOCH, Instant.EPOCH);
+        false, null, null, Instant.EPOCH, Instant.EPOCH, null);
   }
 
   private static CalendarEvent block(final String start, final String end, final ObjectId who) {
     return new CalendarEvent(new ObjectId(), FAMILY, "custody", "Holiday", day(start), day(end),
         null, null, true, who, List.of(), List.of(CHILD), null, null, null, false, null, null,
-        Instant.EPOCH, Instant.EPOCH);
+        Instant.EPOCH, Instant.EPOCH, null);
   }
 
   private static CalendarEvent.RotaBlock block(final ObjectId who, final int days) {

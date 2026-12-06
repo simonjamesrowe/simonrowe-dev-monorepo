@@ -2,6 +2,8 @@ package com.simonrowe.coparent.expense;
 
 import com.simonrowe.coparent.model.ExpenseSettlement;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -27,12 +29,14 @@ public class ExpenseSettlementController {
     this.service = service;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @GetMapping
   List<SettlementResponse> list(@PathVariable final String familyId) {
     return service.list(CoparentIds.parse(familyId)).stream().map(SettlementResponse::from)
         .toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PostMapping
   RecordedResponse record(
       @PathVariable final String familyId,
@@ -48,6 +52,7 @@ public class ExpenseSettlementController {
   }
 
   /** Corrects what was paid, and when and how. The expenses it paid back are unchanged. */
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PutMapping("/{settlementId}")
   SettlementResponse update(
       @PathVariable final String familyId,
@@ -57,6 +62,7 @@ public class ExpenseSettlementController {
         CoparentIds.parse(settlementId), values(request.payments())));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.EXPENSES)
   @PostMapping("/{settlementId}/confirm")
   List<ExpenseController.SettleResponse> confirm(
       @PathVariable final String familyId,

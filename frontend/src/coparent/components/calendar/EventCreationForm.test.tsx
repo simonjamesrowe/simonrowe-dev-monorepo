@@ -504,4 +504,90 @@ describe('EventCreationForm', () => {
       'Theo — Football training with Alex · Tue 13 Oct, all day',
     );
   });
+
+  describe('Only parents can see this', () => {
+    it('is off by default, and sends true once ticked', async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      const ref = createRef<EventCreationFormRef>();
+      render(
+        <EventCreationForm
+          ref={ref}
+          parents={parents}
+          children={children}
+          currentParentId="parent-1"
+          initialDate="2026-02-20"
+          onSubmit={onSubmit}
+        />,
+      );
+
+      const box = screen.getByRole('checkbox', { name: /Only parents can see this/ });
+      expect(box).not.toBeChecked();
+      await user.type(screen.getByPlaceholderText('e.g. Football training'), 'Mediation');
+      await user.click(box);
+      await act(async () => {
+        ref.current?.submit();
+      });
+
+      expect(onSubmit.mock.calls[0][0].parentsOnly).toBe(true);
+    });
+
+    it('keeps a saved parents-only event parents-only when it is edited', async () => {
+      const onSubmit = vi.fn();
+      const ref = createRef<EventCreationFormRef>();
+      render(
+        <EventCreationForm
+          ref={ref}
+          parents={parents}
+          children={children}
+          currentParentId="parent-1"
+          initialEvent={{
+            id: 'solicitor',
+            type: 'other',
+            title: 'Solicitor',
+            startDate: '2026-02-20',
+            allDay: true,
+            parentId: null,
+            parentIds: ['parent-1'],
+            childIds: ['child-1'],
+            recurring: null,
+            parentsOnly: true,
+          }}
+          onSubmit={onSubmit}
+        />,
+      );
+
+      expect(screen.getByRole('checkbox', { name: /Only parents can see this/ })).toBeChecked();
+      await act(async () => {
+        ref.current?.submit();
+      });
+      expect(onSubmit.mock.calls[0][0].parentsOnly).toBe(true);
+    });
+
+    it('is not offered for custody, which is never hidden', async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn();
+      const ref = createRef<EventCreationFormRef>();
+      render(
+        <EventCreationForm
+          ref={ref}
+          parents={parents}
+          children={children}
+          currentParentId="parent-1"
+          initialDate="2026-02-20"
+          onSubmit={onSubmit}
+        />,
+      );
+
+      await user.type(screen.getByPlaceholderText('e.g. Football training'), 'Weekend');
+      await user.click(screen.getByRole('checkbox', { name: /Only parents can see this/ }));
+      await user.click(screen.getByRole('button', { name: /^Custody/ }));
+
+      expect(screen.queryByRole('checkbox', { name: /Only parents can see this/ })).not.toBeInTheDocument();
+      await act(async () => {
+        ref.current?.submit();
+      });
+      expect(onSubmit.mock.calls[0][0].parentsOnly).toBe(false);
+    });
+  });
 });

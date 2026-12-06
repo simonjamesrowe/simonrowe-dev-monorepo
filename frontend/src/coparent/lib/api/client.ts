@@ -54,11 +54,56 @@ export { apiClient };
 
 // Type definitions for API responses
 export type ParentRole = 'primary' | 'co-parent';
+/** Who an invitation is for: a parent, or a family viewer with read-only access. */
+export type InvitationRole = ParentRole | 'viewer';
 export type InvitationStatus = 'pending' | 'accepted' | 'expired' | 'canceled';
 export type OnboardingStep = 'family' | 'child' | 'invite' | 'review' | 'complete';
 export type ConversationType = 'message' | 'permission';
 export type PermissionRequestType = 'medical' | 'travel' | 'schedule' | 'extracurricular';
 export type PermissionStatus = 'pending' | 'approved' | 'denied';
+
+/**
+ * What the signed-in person may do in a family. The server decides; the app only reads it to
+ * choose what to render and which requests to make (specs/059-coparent-family-viewers).
+ */
+export type FamilyPermission =
+  | 'FAMILY_READ'
+  | 'FAMILY_EDIT'
+  | 'MEMBERS_READ'
+  | 'MEMBER_EMAILS_READ'
+  | 'PARENTS_MANAGE'
+  | 'INVITATIONS_READ'
+  | 'INVITE'
+  | 'COPARENT_INVITE'
+  | 'VIEWERS_MANAGE'
+  | 'FAMILY_LEAVE'
+  | 'ONBOARDING'
+  | 'CHILDREN_READ'
+  | 'CHILDREN_EDIT'
+  | 'CHILD_MEDICAL_READ'
+  | 'CALENDAR_READ'
+  | 'CALENDAR_PARENTS_ONLY_READ'
+  | 'CALENDAR_EDIT'
+  | 'SCHEDULE_CHANGES'
+  | 'SCHOOL_SUGGESTIONS'
+  | 'CONTACTS_READ'
+  | 'CONTACTS_EDIT'
+  | 'ARCHIVE_READ'
+  | 'DOCUMENTS_READ_SHARED'
+  | 'DOCUMENTS_READ_ALL'
+  | 'DOCUMENTS_EDIT'
+  | 'SCHOOL_OFFERS'
+  | 'EXPENSES'
+  | 'STATEMENTS'
+  | 'MESSAGES'
+  | 'ASSISTANT'
+  | 'HISTORY_READ';
+
+export interface FamilyMembership {
+  kind: 'parent' | 'viewer';
+  role: 'primary' | 'co-parent' | 'viewer';
+  permissions: FamilyPermission[];
+}
 
 export interface Family {
   id: string;
@@ -68,13 +113,39 @@ export interface Family {
   childIds: string[];
   invitationIds: string[];
   createdAt: string;
+  /** The caller's membership. Absent from servers older than family viewers. */
+  membership?: FamilyMembership;
+}
+
+/** The two switches a parent sets for a family viewer. Both default off. */
+export interface ViewerGrants {
+  medicalNotes: boolean;
+  sharedDocuments: boolean;
+}
+
+export interface FamilyViewer {
+  id: string;
+  familyId: string;
+  fullName: string;
+  email: string;
+  relationship: string | null;
+  status: 'invited' | 'active';
+  grants: ViewerGrants;
+  createdAt: string;
+  acceptedAt: string | null;
+}
+
+export interface UpdateViewerRequest {
+  relationship?: string | null;
+  grants?: ViewerGrants;
 }
 
 export interface Parent {
   id: string;
   familyId: string | null;
   fullName: string;
-  email?: string;
+  /** Null when the caller may not read parents' email addresses (a family viewer). */
+  email?: string | null;
   role: ParentRole;
   /** 'active', or 'invited' for a co-parent who has not accepted yet (expenses only). */
   status: string;
@@ -104,7 +175,8 @@ export interface Child {
   fullName: string;
   dateOfBirth: string;
   school?: string;
-  medicalNotes?: string;
+  /** Null for a family viewer without the medical notes grant. */
+  medicalNotes?: string | null;
   /** Null or absent when the child is not linked to the school calendar. */
   schoolCalendar?: SchoolCalendarLink | null;
 }
@@ -113,7 +185,7 @@ export interface Invitation {
   id: string;
   familyId: string;
   email: string;
-  role: ParentRole;
+  role: InvitationRole;
   status: InvitationStatus;
   sentAt: string;
   expiresAt: string;
@@ -233,9 +305,13 @@ export interface UpdateChildRequest {
 
 export interface CreateInvitationRequest {
   email: string;
-  role: ParentRole;
+  role: InvitationRole;
   /** Optional: without it the invited parent is named from their email until they join. */
   name?: string;
+  /** Viewer invitations only: "Grandma", at most 40 characters. */
+  relationship?: string;
+  /** Viewer invitations only. */
+  grants?: ViewerGrants;
 }
 
 export interface UpdateOnboardingRequest {

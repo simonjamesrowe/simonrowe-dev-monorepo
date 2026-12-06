@@ -3,6 +3,8 @@ package com.simonrowe.coparent.document;
 import com.simonrowe.coparent.model.DocumentSchoolOffer;
 import com.simonrowe.coparent.model.DocumentSection;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -31,12 +33,14 @@ public class DocumentSchoolOfferController {
     this.service = service;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHOOL_OFFERS)
   @GetMapping
   List<SchoolOfferResponse> pending(@PathVariable final String familyId) {
     return service.pending(CoparentIds.parse(familyId)).stream()
         .map(SchoolOfferResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHOOL_OFFERS)
   @PostMapping("/{offerId}/keep")
   @ResponseStatus(HttpStatus.CREATED)
   DocumentController.DocumentResponse keep(
@@ -51,6 +55,7 @@ public class DocumentSchoolOfferController {
         new DocumentSchoolOfferService.KeepValues(childIds, body.section(), body.title())));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.SCHOOL_OFFERS)
   @PostMapping("/{offerId}/dismiss")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void dismiss(@PathVariable final String familyId, @PathVariable final String offerId) {

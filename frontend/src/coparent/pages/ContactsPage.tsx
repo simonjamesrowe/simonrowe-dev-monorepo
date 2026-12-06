@@ -28,8 +28,9 @@ import { briefingChildren } from '../components/dashboard/briefing';
 import { ChildDots } from '../components/documents/ChildDot';
 import type { DocChild } from '../components/documents/documentText';
 import { firstName } from '../components/expenses/parentTone';
-import { useChildren, useCurrentParentId, useFamilies, useParentsWithInvited } from '../hooks/api';
+import { useChildren, useCurrentParentId, useParentsWithInvited } from '../hooks/api';
 import { useContact, useContacts } from '../hooks/api/useContacts';
+import { useActiveFamily } from '../hooks/useMembership';
 import type { Contact, ContactKind } from '../types/contacts';
 
 const KIND_ICONS: Record<ContactKind, ReactNode> = {
@@ -47,14 +48,16 @@ const INTRO = "The children's people and places, one tap from a call.";
 const ContactsPage = () => {
   const [params, setParams] = useSearchParams();
   const { copiedKey, copy } = useCopy();
-  const { data: families = [], isLoading: familiesLoading } = useFamilies();
-  const familyId = families[0]?.id;
+  const { familyId, isLoading: familiesLoading, can } = useActiveFamily();
+  // A family viewer reads the address book: no adding, editing, archive or edit history.
+  const canEdit = can('CONTACTS_EDIT');
+  const canSeeArchive = can('ARCHIVE_READ');
   const meId = useCurrentParentId(familyId);
   // With the invited co-parent: contacts can be added before they join, and history names them.
   const { data: parents = [] } = useParentsWithInvited(familyId);
   const { data: childRows = [] } = useChildren(familyId);
   const current = useContacts(familyId);
-  const archived = useContacts(familyId, true);
+  const archived = useContacts(canSeeArchive ? familyId : undefined, true);
   const contactId = params.get('contact');
   const detail = useContact(familyId, contactId);
 
@@ -125,7 +128,7 @@ const ContactsPage = () => {
           <h1 className="contact-page__title">Contacts</h1>
           <p className="contact-page__sub">{INTRO}</p>
         </div>
-        {!firstVisit && <div className="contact-page__actions">{addButton('contact-page__add')}</div>}
+        {!firstVisit && canEdit && <div className="contact-page__actions">{addButton('contact-page__add')}</div>}
       </header>
 
       {current.isError && (
@@ -138,11 +141,15 @@ const ContactsPage = () => {
         <section className="contact-empty">
           <BookUser size={34} aria-hidden="true" />
           <h2>No contacts yet</h2>
-          <p>
-            Keep the school office, the GP, coaches, childminders and grandparents here. You both see every
-            contact and either of you can add or change one.
-          </p>
-          {addButton('')}
+          {canEdit ? (
+            <p>
+              Keep the school office, the GP, coaches, childminders and grandparents here. You both see every
+              contact and either of you can add or change one.
+            </p>
+          ) : (
+            <p>The parents have not added any contacts yet.</p>
+          )}
+          {canEdit && addButton('')}
           <ul className="contact-starter">
             {KINDS.map((kind) => (
               <li key={kind.key}>
@@ -177,14 +184,16 @@ const ContactsPage = () => {
                   {chip.label} <span className="document-chip__count">{countFor(chip.key)}</span>
                 </button>
               ))}
-              <button
-                type="button"
-                className={`document-chip${showArchived ? ' is-on' : ''}`}
-                aria-pressed={showArchived}
-                onClick={() => setShowArchived(!showArchived)}
-              >
-                Archived <span className="document-chip__count">{archivedContacts.length}</span>
-              </button>
+              {canSeeArchive && (
+                <button
+                  type="button"
+                  className={`document-chip${showArchived ? ' is-on' : ''}`}
+                  aria-pressed={showArchived}
+                  onClick={() => setShowArchived(!showArchived)}
+                >
+                  Archived <span className="document-chip__count">{archivedContacts.length}</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -225,13 +234,15 @@ const ContactsPage = () => {
             </div>
           )}
 
-          <button type="button" className="contact-fab" aria-label="Add contact" onClick={() => setAdding(true)}>
-            <Plus size={24} aria-hidden="true" />
-          </button>
+          {canEdit && (
+            <button type="button" className="contact-fab" aria-label="Add contact" onClick={() => setAdding(true)}>
+              <Plus size={24} aria-hidden="true" />
+            </button>
+          )}
         </>
       )}
 
-      {(adding || open) && (
+      {((adding && canEdit) || open) && (
         <ContactDrawer
           // A new key per contact (or for a new one) starts the drawer afresh, out of any edit.
           key={adding ? 'new' : open?.id}
@@ -240,6 +251,8 @@ const ContactsPage = () => {
           contact={adding ? null : open}
           children={children}
           nameOf={nameOf}
+          readOnly={!canEdit}
+          showHistory={can('HISTORY_READ')}
           onClose={() => (adding ? setAdding(false) : setContact(null))}
           onCreated={(saved) => {
             setAdding(false);

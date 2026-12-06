@@ -4,20 +4,20 @@ import com.simonrowe.coparent.assistant.AssistantInferenceService.ProposedCall;
 import com.simonrowe.coparent.calendar.Recurrence;
 import com.simonrowe.coparent.config.CoparentProperties;
 import com.simonrowe.coparent.contact.FamilyContactService;
-import com.simonrowe.coparent.expense.ExpenseService;
 import com.simonrowe.coparent.document.DocumentService;
+import com.simonrowe.coparent.expense.ExpenseService;
 import com.simonrowe.coparent.model.CalendarEvent;
 import com.simonrowe.coparent.model.ContactKind;
-import com.simonrowe.coparent.model.FamilyContact;
 import com.simonrowe.coparent.model.DocumentSection;
 import com.simonrowe.coparent.model.DueKind;
-import com.simonrowe.coparent.model.FamilyDocument;
 import com.simonrowe.coparent.model.EventCategory;
 import com.simonrowe.coparent.model.Expense;
+import com.simonrowe.coparent.model.FamilyContact;
+import com.simonrowe.coparent.model.FamilyDocument;
 import com.simonrowe.coparent.model.Parent;
 import com.simonrowe.coparent.model.ScheduleChangeRequest;
-import com.simonrowe.coparent.persistence.ChildRepository;
 import com.simonrowe.coparent.persistence.AssistantProposalRepository;
+import com.simonrowe.coparent.persistence.ChildRepository;
 import com.simonrowe.coparent.persistence.ConversationRepository;
 import com.simonrowe.coparent.persistence.EventCategoryRepository;
 import com.simonrowe.coparent.persistence.EventRepository;
@@ -27,6 +27,7 @@ import com.simonrowe.coparent.persistence.FamilyDocumentRepository;
 import com.simonrowe.coparent.persistence.ParentRepository;
 import com.simonrowe.coparent.persistence.ScheduleChangeRepository;
 import com.simonrowe.coparent.shared.CoparentAccessPolicy;
+import com.simonrowe.coparent.shared.FamilyPermission;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -38,7 +39,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.bson.types.ObjectId;
-import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -46,6 +46,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -161,7 +162,7 @@ public class AssistantProposalService {
   public AssistantDtos.Batch analyse(
       final ObjectId familyId, final String text, final MultipartFile image) {
     requireEnabled();
-    final Parent actor = access.requireMember(familyId);
+    final Parent actor = access.requireParent(familyId, FamilyPermission.ASSISTANT);
     final AssistantInputValidator.ValidatedInput input = inputValidator.validate(text, image);
     final AssistantContextFactory.Context context = contextFactory.build(familyId);
     final List<ProposedCall> calls = inference.propose(context, input,
@@ -187,7 +188,7 @@ public class AssistantProposalService {
 
   public List<AssistantDtos.BatchSummary> list(final ObjectId familyId) {
     requireEnabled();
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.ASSISTANT);
     return batches.findTop20ByFamilyIdAndSubmittedBySubjectAndExpiresAtAfterOrderByCreatedAtDesc(
         familyId, access.identity().subject(), clock.instant()).stream()
         .map(AssistantDtos.BatchSummary::from).toList();
@@ -218,7 +219,7 @@ public class AssistantProposalService {
     final ProposedCall replacement = new ProposedCall(toolName(current.actionType()),
         request.payload() == null ? Map.of() : request.payload());
     final AssistantProposalBatch.Action normalized = normalize(familyId,
-        access.requireMember(familyId), replacement);
+        access.requireParent(familyId, FamilyPermission.ASSISTANT), replacement);
     final AssistantProposalBatch.Action updated = new AssistantProposalBatch.Action(current.id(),
         current.actionType(), normalized.status(), normalized.payload(), normalized.fieldErrors(),
         current.revision() + 1, normalized.targetSnapshot(), null, current.operationId(), null,
@@ -250,7 +251,7 @@ public class AssistantProposalService {
 
   AssistantProposalBatch requireOwned(final ObjectId familyId, final ObjectId batchId) {
     requireEnabled();
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.ASSISTANT);
     return batches.findByIdAndFamilyIdAndSubmittedBySubjectAndExpiresAtAfter(batchId, familyId,
         access.identity().subject(), clock.instant())
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
@@ -313,7 +314,7 @@ public class AssistantProposalService {
       final ObjectId actionId,
       final long version) {
     requireEnabled();
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.ASSISTANT);
     final Criteria action = Criteria.where("_id").is(actionId)
         .and("revision").is(version)
         .and("status").in(AssistantProposalBatch.ActionStatus.PENDING,
@@ -341,7 +342,7 @@ public class AssistantProposalService {
       final long currentRevision,
       final Instant staleBefore) {
     requireEnabled();
-    access.requireMember(familyId);
+    access.requireParent(familyId, FamilyPermission.ASSISTANT);
     final Criteria action = Criteria.where("_id").is(actionId)
         .and("revision").is(currentRevision)
         .and("status").is(AssistantProposalBatch.ActionStatus.APPLYING)

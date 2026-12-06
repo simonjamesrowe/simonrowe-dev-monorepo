@@ -112,7 +112,7 @@ class DocumentMailerTest {
     return new FamilyDocument(new ObjectId(), new ObjectId(), List.of(),
         DocumentSection.IDENTITY, "Passport", LocalDate.of(2017, 8, 2),
         LocalDate.of(2027, 8, 2), kind, null, List.of(), DocumentSource.upload(), null, null,
-        Set.of(), new ObjectId(), now, now, 1);
+        Set.of(), new ObjectId(), now, now, 1, null);
   }
 
   private static Parent parent(final String name, final String email, final String status) {

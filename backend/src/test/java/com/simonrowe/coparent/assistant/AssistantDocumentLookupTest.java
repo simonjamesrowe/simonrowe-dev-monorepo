@@ -81,6 +81,6 @@ class AssistantDocumentLookupTest {
         section, title, dated, LocalDate.of(2035, 8, 2), DueKind.EXPIRES, "a private note",
         List.of(new DocumentVersion(new ObjectId(), List.of(), dated, LocalDate.of(2035, 8, 2),
             DueKind.EXPIRES, parent, NOW)),
-        DocumentSource.upload(), null, null, Set.of(), parent, NOW, NOW, 1);
+        DocumentSource.upload(), null, null, Set.of(), parent, NOW, NOW, 1, null);
   }
 }

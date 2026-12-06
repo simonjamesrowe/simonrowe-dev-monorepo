@@ -104,6 +104,10 @@ export interface DocumentDetailDrawerProps {
   onDownload: (version: DocumentVersion) => void;
   onNewVersion: () => void;
   onEdit: () => void;
+  /** Viewing and downloading only, for a member who cannot change documents (a family viewer). */
+  readOnly?: boolean;
+  /** False leaves out who changed what, for a member who may not read edit history. */
+  showHistory?: boolean;
 }
 
 /** One document: preview, dates, versions, history and what either parent can do with it. */
@@ -120,6 +124,8 @@ export function DocumentDetailDrawer({
   onDownload,
   onNewVersion,
   onEdit,
+  readOnly = false,
+  showHistory = true,
 }: DocumentDetailDrawerProps) {
   const archive = useArchiveDocument();
   const { showToast } = useToast();
@@ -180,20 +186,24 @@ export function DocumentDetailDrawer({
           <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={() => latest && onDownload(latest)} disabled={!latest?.files.length}>
             <Download size={15} aria-hidden="true" /> Download
           </button>
-          <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={onNewVersion}>
-            <Upload size={15} aria-hidden="true" /> Upload {expires ? 'renewed' : 'newer'} version
-          </button>
-          <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={onEdit}>
-            <Pencil size={15} aria-hidden="true" /> Edit details
-          </button>
-          {document.archivedAt ? (
-            <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={toggleArchive} disabled={archive.isPending}>
-              <ArchiveRestore size={15} aria-hidden="true" /> Restore
-            </button>
-          ) : (
-            <button type="button" className="cp-button cp-button--quiet cp-button--sm" onClick={toggleArchive} disabled={archive.isPending}>
-              <Archive size={15} aria-hidden="true" /> Archive
-            </button>
+          {!readOnly && (
+            <>
+              <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={onNewVersion}>
+                <Upload size={15} aria-hidden="true" /> Upload {expires ? 'renewed' : 'newer'} version
+              </button>
+              <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={onEdit}>
+                <Pencil size={15} aria-hidden="true" /> Edit details
+              </button>
+              {document.archivedAt ? (
+                <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={toggleArchive} disabled={archive.isPending}>
+                  <ArchiveRestore size={15} aria-hidden="true" /> Restore
+                </button>
+              ) : (
+                <button type="button" className="cp-button cp-button--quiet cp-button--sm" onClick={toggleArchive} disabled={archive.isPending}>
+                  <Archive size={15} aria-hidden="true" /> Archive
+                </button>
+              )}
+            </>
           )}
         </>
       )}
@@ -205,7 +215,7 @@ export function DocumentDetailDrawer({
           <span>{error}</span>
         </p>
       )}
-      {callout && (
+      {callout && !readOnly && (
         <p className="document-callout document-callout--amber">
           <CircleAlert size={16} aria-hidden="true" />
           <span>{callout}</span>
@@ -249,6 +259,12 @@ export function DocumentDetailDrawer({
             <dd>{SOURCE[document.source.kind]}</dd>
           </>
         )}
+        {!readOnly && (
+          <>
+            <dt>Family viewers</dt>
+            <dd>{document.sharedWithViewers ? 'Shared with family viewers' : 'Not shared'}</dd>
+          </>
+        )}
         {document.note && (
           <>
             <dt>Note</dt>
@@ -285,21 +301,23 @@ export function DocumentDetailDrawer({
         </section>
       )}
 
-      <section>
-        <h3 className="document-h3">History</h3>
-        {history ? (
-          <ul className="document-log">
-            {history.map((item, index) => (
-              <li key={`${item.action}-${item.at}-${index}`}>
-                <span>{HISTORY[item.action] ?? item.action} by {nameOf(item.parentId)}</span>
-                <time dateTime={item.at}>{formatInstant(item.at)}</time>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="document-muted">Loading history…</p>
-        )}
-      </section>
+      {showHistory && (
+        <section>
+          <h3 className="document-h3">History</h3>
+          {history ? (
+            <ul className="document-log">
+              {history.map((item, index) => (
+                <li key={`${item.action}-${item.at}-${index}`}>
+                  <span>{HISTORY[item.action] ?? item.action} by {nameOf(item.parentId)}</span>
+                  <time dateTime={item.at}>{formatInstant(item.at)}</time>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="document-muted">Loading history…</p>
+          )}
+        </section>
+      )}
     </DocumentSheet>
   );
 }

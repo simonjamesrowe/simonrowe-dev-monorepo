@@ -32,11 +32,11 @@ import {
   useExpenses,
   useExpenseSummary,
   useExpenseTransition,
-  useFamilies,
   useParentsWithInvited,
   useSettlements,
   useStatementOverview,
 } from '../hooks/api';
+import { useActiveFamily } from '../hooks/useMembership';
 import type { Child, Parent } from '../lib/api/client';
 import { apiErrorMessage } from '../lib/api/errorMessage';
 import type { Expense, ExpenseCategory, ExpenseSettlement } from '../types/expenses';
@@ -68,8 +68,7 @@ const ExpensesPage = () => {
   const { showToast } = useToast();
   const quickAdd = useQuickAdd();
   const [params, setParams] = useSearchParams();
-  const { data: families = [], isLoading: familiesLoading } = useFamilies();
-  const familyId = families[0]?.id;
+  const { familyId, isLoading: familiesLoading } = useActiveFamily();
   const meId = useCurrentParentId(familyId);
   // With the invited co-parent: a cost can be logged against them before they join.
   const { data: parents = [] } = useParentsWithInvited(familyId);

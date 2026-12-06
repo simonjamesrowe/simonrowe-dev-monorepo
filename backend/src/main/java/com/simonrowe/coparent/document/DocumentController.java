@@ -7,6 +7,8 @@ import com.simonrowe.coparent.model.DocumentVersion;
 import com.simonrowe.coparent.model.DueKind;
 import com.simonrowe.coparent.model.FamilyDocument;
 import com.simonrowe.coparent.shared.CoparentIds;
+import com.simonrowe.coparent.shared.FamilyPermission;
+import com.simonrowe.coparent.shared.RequiresFamilyPermission;
 import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -60,6 +62,7 @@ public class DocumentController {
     this.reading = reading;
   }
 
+  @RequiresFamilyPermission(FamilyPermission.DOCUMENTS_READ_SHARED)
   @GetMapping
   List<DocumentResponse> list(
       @PathVariable final String familyId,
@@ -68,6 +71,7 @@ public class DocumentController {
         .map(DocumentResponse::from).toList();
   }
 
+  @RequiresFamilyPermission(FamilyPermission.DOCUMENTS_EDIT)
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   @ResponseStatus(HttpStatus.CREATED)
   DocumentResponse create(
@@ -79,6 +83,7 @@ public class DocumentController {
         DocumentUploads.fromMultipart(files), optionalId(request.schoolOfferId())));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.DOCUMENTS_EDIT)
   @PostMapping(path = "/read", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   ProposalResponse read(
       @PathVariable final String familyId,
@@ -87,6 +92,7 @@ public class DocumentController {
         DocumentUploads.fromMultipart(files)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.DOCUMENTS_READ_SHARED)
   @GetMapping("/{documentId}")
   DocumentResponse get(@PathVariable final String familyId,
       @PathVariable final String documentId) {
@@ -95,6 +101,7 @@ public class DocumentController {
     return DocumentResponse.from(detail.document(), detail.history());
   }
 
+  @RequiresFamilyPermission(FamilyPermission.DOCUMENTS_EDIT)
   @PutMapping("/{documentId}")
   DocumentResponse edit(
       @PathVariable final String familyId,
@@ -104,6 +111,7 @@ public class DocumentController {
         CoparentIds.parse(documentId), requireVersion(request.version()), request.values()));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.DOCUMENTS_EDIT)
   @PostMapping(path = "/{documentId}/versions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   DocumentResponse addVersion(
       @PathVariable final String familyId,
@@ -117,6 +125,7 @@ public class DocumentController {
         DocumentUploads.fromMultipart(files)));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.DOCUMENTS_EDIT)
   @PostMapping("/{documentId}/archive")
   DocumentResponse archive(
       @PathVariable final String familyId,
@@ -126,6 +135,7 @@ public class DocumentController {
         CoparentIds.parse(documentId), requireVersion(request.version())));
   }
 
+  @RequiresFamilyPermission(FamilyPermission.DOCUMENTS_EDIT)
   @PostMapping("/{documentId}/restore")
   DocumentResponse restore(
       @PathVariable final String familyId,
@@ -142,6 +152,7 @@ public class DocumentController {
    * itself, replacing the feature filter's {@code no-store} rather than adding a second header.
    * Downloads are not audited.
    */
+  @RequiresFamilyPermission(FamilyPermission.DOCUMENTS_READ_SHARED)
   @GetMapping("/{documentId}/files/{fileId}")
   ResponseEntity<byte[]> file(
       @PathVariable final String familyId,
@@ -220,13 +231,14 @@ public class DocumentController {
       DueKind dueKind,
       String note,
       String schoolOfferId,
-      Long version
+      Long version,
+      Boolean sharedWithViewers
   ) {
     DocumentService.DocumentValues values() {
       final List<ObjectId> ids = childIds == null ? List.of()
           : childIds.stream().map(CoparentIds::parse).toList();
       return new DocumentService.DocumentValues(ids, section, title, datedOn, dueOn, dueKind,
-          note);
+          note, sharedWithViewers);
     }
   }
 
@@ -258,6 +270,7 @@ public class DocumentController {
       Instant createdAt,
       Instant updatedAt,
       long version,
+      boolean sharedWithViewers,
       @JsonInclude(JsonInclude.Include.NON_NULL) List<HistoryResponse> history
   ) {
     static DocumentResponse from(final FamilyDocument document) {
@@ -275,6 +288,7 @@ public class DocumentController {
               document.source().schoolDocumentId()),
           document.archivedAt(), hex(document.archivedBy()), hex(document.createdBy()),
           document.createdAt(), document.updatedAt(), document.version(),
+          document.sharedWithFamilyViewers(),
           history == null ? null : history.stream().map(item -> new HistoryResponse(
               item.action(), hex(item.parentId()), item.at())).toList());
     }
