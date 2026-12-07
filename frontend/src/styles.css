@@ -13838,6 +13838,13 @@ body[data-narration-bar] .app-layout__main {
   .coparent-app .expense-invited { flex-wrap: wrap; }
   .coparent-app .expense-invited__actions { width: 100%; }
 }
+/* sending a co-parent's invitation to a different address, keeping the person it reserved */
+.coparent-app .invite-email-form { margin-top: 12px; color: inherit; }
+.coparent-app .invite-email-form__label { display: block; font-size: 13px; font-weight: 700; }
+.coparent-app .invite-email-form__hint { margin: 2px 0 8px; font-size: 13px; line-height: 1.5; opacity: 0.85; }
+.coparent-app .invite-email-form__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.coparent-app .invite-email-form__row .expense-input { flex: 1; min-width: 200px; }
+.coparent-app .invite-email-form__error { margin: 8px 0 0; color: var(--expense-rose-text); font-size: 13px; }
 /* copied invite link: always names the one email address the link works for */
 .coparent-app .invite-link { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--expense-teal-line, rgba(13, 148, 136, 0.35)); border-radius: 12px; background: var(--expense-teal-tint, rgba(13, 148, 136, 0.08)); color: inherit; font-size: 13px; line-height: 1.5; }
 .coparent-app .invite-link--error { border-color: rgba(225, 29, 72, 0.4); background: rgba(225, 29, 72, 0.08); }

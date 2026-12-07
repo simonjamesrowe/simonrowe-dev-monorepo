@@ -3,6 +3,7 @@ import { useState, useMemo } from 'react';
 import type { CalendarSchedulingProps, Parent } from '../../types/calendar';
 
 import { CalendarHeader } from './CalendarHeader';
+import { custodyDaysByParent, isCustody } from './custody';
 import { DayView } from './DayView';
 import { MonthView } from './MonthView';
 import { PendingRequestsBadge } from './PendingRequestsBadge';
@@ -27,6 +28,12 @@ export function CalendarView({
 }: CalendarSchedulingProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [currentDate, setCurrentDate] = useState(new Date());
+  // "Custody only" hides every other event, leaving who has the children on each day.
+  const [custodyOnly, setCustodyOnly] = useState(false);
+  const visibleEvents = useMemo(
+    () => (custodyOnly ? events.filter((event) => isCustody(event)) : events),
+    [custodyOnly, events],
+  );
   const dateToYmd = (date: Date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -103,6 +110,45 @@ export function CalendarView({
       (event) => event.startDate.slice(0, 7) === toYmd(first).slice(0, 7),
     );
   }, [events, currentDate]);
+  const monthCustody = useMemo(() => {
+    if (!custodyOnly) return null;
+    const first = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+    const last = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+    return custodyDaysByParent(events, toYmd(first), toYmd(last));
+  }, [custodyOnly, events, currentDate]);
+
+  const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+  const stats = monthCustody
+    ? [
+        ...parents.map((parent) => {
+          const days = monthCustody.get(parent.id) ?? 0;
+          return { label: `${parent.name}'s days`, value: days, suffix: plural(days, 'day this month', 'days this month') };
+        }),
+        ...((monthCustody.get(null) ?? 0) > 0
+          ? [{ label: 'No custody set', value: monthCustody.get(null) ?? 0, suffix: plural(monthCustody.get(null) ?? 0, 'day', 'days') }]
+          : []),
+      ]
+    : [
+        {
+          label: 'This month',
+          value: monthOccurrences.length,
+          suffix: 'events',
+        },
+        {
+          label: 'Activities',
+          value: monthOccurrences.filter((e) => normalizeType(e.type) === 'activity').length,
+          suffix: 'scheduled',
+        },
+        {
+          label: 'Medical',
+          value: monthOccurrences.filter((e) => normalizeType(e.type) === 'medical').length,
+          suffix: 'appointments',
+        },
+        // Change requests are between the parents; a viewer has none to count.
+        ...(onViewRequest
+          ? [{ label: 'Pending', value: pendingRequests.length, suffix: 'requests' }]
+          : []),
+      ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-teal-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-teal-950/20">
@@ -183,7 +229,7 @@ export function CalendarView({
             </div>
           </div>
 
-          {/* Parent Legend */}
+          {/* Parent Legend, and the switch between every event and custody alone */}
           <div className="mb-6 flex flex-wrap items-center gap-4">
             {parents.map((parent) => (
               <div key={parent.id} className="flex items-center gap-2">
@@ -197,6 +243,30 @@ export function CalendarView({
                 </span>
               </div>
             ))}
+            <div
+              role="group"
+              aria-label="What the calendar shows"
+              className="ml-auto flex items-center rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+            >
+              {[
+                { id: 'all', label: 'All events', active: !custodyOnly },
+                { id: 'custody', label: 'Custody only', active: custodyOnly },
+              ].map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={option.active}
+                  onClick={() => setCustodyOnly(option.id === 'custody')}
+                  className={`rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${
+                    option.active
+                      ? 'bg-white text-teal-700 shadow-sm dark:bg-slate-700 dark:text-teal-400'
+                      : 'text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  } `}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Calendar Navigation Header */}
@@ -213,7 +283,7 @@ export function CalendarView({
           {viewMode === 'month' && (
             <MonthView
               currentDate={currentDate}
-              events={events}
+              events={visibleEvents}
               parents={parentsMap}
               onDayClick={handleDayClick}
               onEventClick={onViewEvent}
@@ -222,7 +292,7 @@ export function CalendarView({
           {viewMode === 'week' && (
             <WeekView
               currentDate={currentDate}
-              events={events}
+              events={visibleEvents}
               parents={parentsMap}
               onDayClick={handleDayClick}
               onEventClick={onViewEvent}
@@ -231,7 +301,7 @@ export function CalendarView({
           {viewMode === 'day' && (
             <DayView
               currentDate={currentDate}
-              events={events}
+              events={visibleEvents}
               parents={parentsMap}
               children={children}
               onEventClick={onViewEvent}
@@ -242,27 +312,7 @@ export function CalendarView({
 
         {/* Quick Stats Footer */}
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            {
-              label: 'This month',
-              value: monthOccurrences.length,
-              suffix: 'events',
-            },
-            {
-              label: 'Activities',
-              value: monthOccurrences.filter((e) => normalizeType(e.type) === 'activity').length,
-              suffix: 'scheduled',
-            },
-            {
-              label: 'Medical',
-              value: monthOccurrences.filter((e) => normalizeType(e.type) === 'medical').length,
-              suffix: 'appointments',
-            },
-            // Change requests are between the parents; a viewer has none to count.
-            ...(onViewRequest
-              ? [{ label: 'Pending', value: pendingRequests.length, suffix: 'requests' }]
-              : []),
-          ].map((stat, i) => (
+          {stats.map((stat, i) => (
             <div
               key={stat.label}
               className="rounded-xl border border-slate-200/40 bg-white/60 p-3 backdrop-blur-sm dark:border-slate-700/40 dark:bg-slate-800/30"

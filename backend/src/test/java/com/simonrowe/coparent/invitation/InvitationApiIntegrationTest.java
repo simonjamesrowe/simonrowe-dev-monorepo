@@ -3,6 +3,9 @@ package com.simonrowe.coparent.invitation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -17,6 +20,7 @@ import com.simonrowe.migration.changeunits.V043CreateCoparentCollections;
 import java.time.Instant;
 import java.util.List;
 import org.bson.Document;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +30,9 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Invitation lifecycle contract tests, including recipient and one-time-token rules. */
 @TestPropertySource(properties = "coparent.enabled=true")
@@ -45,6 +51,9 @@ class InvitationApiIntegrationTest extends AbstractIntegrationTest {
 
   @Autowired
   private InvitationRepository invitations;
+
+  @MockitoSpyBean
+  private InvitedParents invitedParents;
 
   @BeforeEach
   @AfterEach
@@ -210,6 +219,150 @@ class InvitationApiIntegrationTest extends AbstractIntegrationTest {
             .with(user("alice", "alice@example.com")))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.url").doesNotExist());
+  }
+
+  @Test
+  void changingTheEmailKeepsTheReservedParentAndRetiresTheOldLink() throws Exception {
+    final String familyId = createFamily();
+    final String invitationId = createInvitation(familyId, "rhian.old@example.com");
+    final String oldToken = invitations.findAll().getFirst().token();
+    final String reservedId = invitedParentId(familyId);
+
+    mockMvc.perform(changeEmail(invitationId, "Rhian.New@Example.com", "alice"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id", is(invitationId)))
+        .andExpect(jsonPath("$.email", is("rhian.new@example.com")))
+        .andExpect(jsonPath("$.status", is("pending")))
+        .andExpect(jsonPath("$.token").doesNotExist());
+
+    // The same reserved parent, now at the new address: nothing named them is orphaned.
+    mockMvc.perform(get("/api/coparent/families/{familyId}/parents", familyId)
+            .param("includeInvited", "true").with(user("alice", "alice@example.com")))
+        .andExpect(jsonPath("$", hasSize(2)))
+        .andExpect(jsonPath("$[?(@.id=='" + reservedId + "')].email")
+            .value("rhian.new@example.com"))
+        .andExpect(jsonPath("$[?(@.id=='" + reservedId + "')].status").value("invited"));
+
+    final Invitation moved = invitations.findById(new ObjectId(invitationId)).orElseThrow();
+    assertThat(moved.token()).isNotEqualTo(oldToken);
+    // The link emailed to the old address no longer works, for either address.
+    mockMvc.perform(accept("rhian", "rhian.old@example.com", oldToken))
+        .andExpect(status().isNotFound());
+    mockMvc.perform(accept("rhian", "rhian.old@example.com", moved.token()))
+        .andExpect(status().isForbidden());
+
+    mockMvc.perform(accept("rhian", "rhian.new@example.com", moved.token()))
+        .andExpect(status().isOk());
+    mockMvc.perform(get("/api/coparent/families/{familyId}/parents", familyId)
+            .with(user("alice", "alice@example.com")))
+        .andExpect(jsonPath("$", hasSize(2)))
+        .andExpect(jsonPath("$[?(@.id=='" + reservedId + "')].status").value("active"));
+  }
+
+  @Test
+  void expiredOrCancelledInvitationCanGoToNewAddress() throws Exception {
+    final String familyId = createFamily();
+    final String invitationId = createInvitation(familyId, "bob@example.com");
+    final String reservedId = invitedParentId(familyId);
+    final Invitation bob = invitations.findAll().getFirst();
+    invitations.save(new Invitation(bob.id(), bob.familyId(), bob.email(), bob.role(),
+        bob.status(), bob.token(), bob.sentAt(), Instant.now().minusSeconds(1), null, null,
+        null, null, bob.createdAt(), Instant.now()));
+    mockMvc.perform(get("/api/coparent/families/{familyId}/invitations", familyId)
+            .with(user("alice", "alice@example.com")))
+        .andExpect(jsonPath("$[0].status", is("expired")));
+
+    mockMvc.perform(changeEmail(invitationId, "robert@example.com", "alice"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status", is("pending")));
+    final Invitation renewed = invitations.findById(bob.id()).orElseThrow();
+    assertThat(renewed.expiresAt()).isAfter(Instant.now());
+
+    mockMvc.perform(post("/api/coparent/invitations/{id}/cancel", invitationId)
+            .with(user("alice", "alice@example.com")))
+        .andExpect(status().isOk());
+    mockMvc.perform(changeEmail(invitationId, "bobby@example.com", "alice"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status", is("pending")))
+        .andExpect(jsonPath("$.canceledAt").doesNotExist());
+    // Cancelling left the parent uninvited; the new address re-opens that same parent.
+    assertThat(invitedParentId(familyId)).isEqualTo(reservedId);
+  }
+
+  @Test
+  void changingTheEmailRefusesWhatWouldDuplicateOrLoseSomeone() throws Exception {
+    final String familyId = createFamily();
+    final String bobsId = createInvitation(familyId, "bob@example.com");
+    createInvitation(familyId, "carol@example.com");
+
+    mockMvc.perform(changeEmail(bobsId, "bob@example.com", "alice"))
+        .andExpect(status().isBadRequest());
+    mockMvc.perform(changeEmail(bobsId, "carol@example.com", "alice"))
+        .andExpect(status().isBadRequest());
+    mockMvc.perform(changeEmail(bobsId, "alice@example.com", "alice"))
+        .andExpect(status().isBadRequest());
+    mockMvc.perform(changeEmail(bobsId, "not-an-email", "alice"))
+        .andExpect(status().isBadRequest());
+
+    final Invitation bob = invitations.findById(new ObjectId(bobsId)).orElseThrow();
+    mockMvc.perform(accept("bob", "bob@example.com", bob.token())).andExpect(status().isOk());
+    mockMvc.perform(changeEmail(bobsId, "robert@example.com", "alice"))
+        .andExpect(status().isBadRequest());
+    assertThat(invitations.findById(bob.id()).orElseThrow().email()).isEqualTo("bob@example.com");
+
+    // Only the primary parent may redirect an invitation, as only they may invite.
+    final String carolsId = invitations.findAll().stream()
+        .filter(invitation -> "carol@example.com".equals(invitation.email()))
+        .findFirst().orElseThrow().id().toHexString();
+    mockMvc.perform(changeEmail(carolsId, "caroline@example.com", "bob"))
+        .andExpect(status().isForbidden());
+    mockMvc.perform(changeEmail(carolsId, "caroline@example.com", "mallory"))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void collisionMovingTheReservedParentPutsTheInvitationBack() throws Exception {
+    final String familyId = createFamily();
+    final String bobsId = createInvitation(familyId, "bob@example.com");
+    final Invitation before = invitations.findById(new ObjectId(bobsId)).orElseThrow();
+    // Another invitation to the new address reserved its row between the checks and the move.
+    doReturn(false).when(invitedParents)
+        .changeEmail(any(), anyString(), anyString(), anyString(), any());
+
+    mockMvc.perform(changeEmail(bobsId, "robert@example.com", "alice"))
+        .andExpect(status().isConflict());
+
+    final Invitation after = invitations.findById(before.id()).orElseThrow();
+    assertThat(after.email()).isEqualTo("bob@example.com");
+    assertThat(after.token()).isEqualTo(before.token());
+    assertThat(after.status()).isEqualTo(before.status());
+    assertThat(after.expiresAt()).isEqualTo(before.expiresAt());
+    mockMvc.perform(accept("bob", "bob@example.com", before.token())).andExpect(status().isOk());
+  }
+
+  private MockHttpServletRequestBuilder changeEmail(
+      final String invitationId, final String email, final String subject) {
+    return post("/api/coparent/invitations/{id}/email", invitationId)
+        .with(user(subject, subject + "@example.com"))
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"email\":\"" + email + "\"}");
+  }
+
+  private MockHttpServletRequestBuilder accept(
+      final String subject, final String email, final String token) {
+    return post("/api/coparent/invitations/accept")
+        .with(user(subject, email))
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"token\":\"" + token + "\"}");
+  }
+
+  private String invitedParentId(final String familyId) throws Exception {
+    final MvcResult listed = mockMvc.perform(get(
+            "/api/coparent/families/{familyId}/parents", familyId)
+            .param("includeInvited", "true").with(user("alice", "alice@example.com")))
+        .andExpect(status().isOk()).andReturn();
+    return JsonPath.<List<String>>read(listed.getResponse().getContentAsString(),
+        "$[?(@.status=='invited')].id").getFirst();
   }
 
   private String createFamily() throws Exception {

@@ -56,6 +56,19 @@ public class InvitationController {
     return InvitationResponse.from(service.resend(CoparentIds.parse(invitationId)));
   }
 
+  /**
+   * Primary parent only. Sends a co-parent's invitation to a new address, keeping the parent it
+   * reserved, so nothing logged against them is lost.
+   */
+  @RequiresFamilyPermission(FamilyPermission.INVITE)
+  @PostMapping("/invitations/{invitationId}/email")
+  InvitationResponse changeEmail(
+      @PathVariable final String invitationId,
+      @Valid @RequestBody final ChangeInvitationEmailRequest request) {
+    return InvitationResponse.from(
+        service.changeEmail(CoparentIds.parse(invitationId), request.email()));
+  }
+
   /** Primary parent only; the one response that carries the token, so it is never listed. */
   @RequiresFamilyPermission(FamilyPermission.INVITE)
   @GetMapping("/invitations/{invitationId}/link")
@@ -91,6 +104,9 @@ public class InvitationController {
   }
 
   record AcceptInvitationRequest(@NotBlank String token) {
+  }
+
+  record ChangeInvitationEmailRequest(@NotBlank @Email String email) {
   }
 
   record FamilySummary(String id, String name) {

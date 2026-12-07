@@ -1,6 +1,6 @@
 import type { Event } from '../../types/calendar';
 
-import { expandRecurringEvents } from './recurrence';
+import { addDays, dateToYmd, expandRecurringEvents } from './recurrence';
 
 const toYmd = (value: string) => (value.includes('T') ? value.slice(0, 10) : value);
 
@@ -73,6 +73,25 @@ export function custodyOnDay(expanded: Event[], ymd: string): CustodyDay | null 
 /** Who has the children on a YYYY-MM-DD day, from the family's stored events. */
 export function custodyParentOn(events: Event[], ymd: string): string | null {
   return custodyOnDay(expandRecurringEvents(events, ymd, ymd), ymd)?.parentId ?? null;
+}
+
+/**
+ * How many days each parent has the children from one YYYY-MM-DD day to another, inclusive,
+ * by the same precedence the calendar draws. Days nobody's custody covers count under `null`.
+ */
+export function custodyDaysByParent(events: Event[], from: string, to: string) {
+  const counts = new Map<string | null, number>();
+  const expanded = expandRecurringEvents(events, from, to);
+  const [year, month, day] = from.split('-').map(Number);
+  for (
+    let date = new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1, 12);
+    dateToYmd(date) <= to;
+    date = addDays(date, 1)
+  ) {
+    const parentId = custodyOnDay(expanded, dateToYmd(date))?.parentId ?? null;
+    counts.set(parentId, (counts.get(parentId) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /**

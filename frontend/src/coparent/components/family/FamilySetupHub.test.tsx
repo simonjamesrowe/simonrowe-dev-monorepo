@@ -359,3 +359,81 @@ describe('FamilySetupHub copy invite link', () => {
     expect(screen.queryByRole('button', { name: 'Copy invite link' })).not.toBeInTheDocument();
   });
 });
+
+describe('FamilySetupHub sending an invitation to a new address', () => {
+  const renderHub = (
+    invite: Invitation,
+    onChangeInviteEmail?: (id: string, email: string) => Promise<unknown>,
+  ) =>
+    render(
+      <FamilySetupHub
+        families={[family]}
+        parents={[parent]}
+        children={[]}
+        invitations={[invite]}
+        activeFamilyId="fam-1"
+        onResendInvite={vi.fn()}
+        onCancelInvite={vi.fn()}
+        onGetInviteLink={vi.fn()}
+        onChangeInviteEmail={onChangeInviteEmail}
+      />,
+    );
+
+  it('sends an expired invitation to the new address and says where it went', async () => {
+    const user = userEvent.setup();
+    const onChangeInviteEmail = vi.fn().mockResolvedValue(undefined);
+    renderHub({ ...invitation, status: 'expired' }, onChangeInviteEmail);
+
+    // An expired invitation can be resent or redirected, but has no link and nothing to cancel.
+    expect(screen.getByRole('button', { name: 'Resend invitation' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy invite link' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel invitation' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Change email' }));
+    expect(screen.getByText(/The invitation to sam@example.com stops working/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('New email address'), 'Sam.New@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send invitation' }));
+
+    expect(onChangeInviteEmail).toHaveBeenCalledWith('inv-1', 'Sam.New@example.com');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'A new invitation is on its way to sam.new@example.com.',
+    );
+    expect(screen.queryByLabelText('New email address')).not.toBeInTheDocument();
+  });
+
+  it('keeps the form open with the reason when the address is refused', async () => {
+    const user = userEvent.setup();
+    renderHub(
+      invitation,
+      vi.fn().mockRejectedValue({
+        response: { data: { message: 'This email is already a member of this family' } },
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Change email' }));
+    await user.type(screen.getByLabelText('New email address'), 'alex@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send invitation' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('already a member');
+    expect(screen.getByLabelText('New email address')).toBeInTheDocument();
+  });
+
+  it('offers a cancelled invitation only a new address, and nothing to a co-parent', () => {
+    const { unmount } = renderHub({ ...invitation, status: 'canceled' }, vi.fn());
+    expect(screen.getByRole('button', { name: 'Invite at a new address' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Resend invitation' })).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <FamilySetupHub
+        families={[family]}
+        parents={[parent]}
+        children={[]}
+        invitations={[{ ...invitation, status: 'expired' }]}
+        activeFamilyId="fam-1"
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Change email' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Resend invitation' })).not.toBeInTheDocument();
+  });
+});

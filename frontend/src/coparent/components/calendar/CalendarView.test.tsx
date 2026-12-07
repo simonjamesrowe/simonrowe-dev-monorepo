@@ -211,6 +211,45 @@ describe('CalendarView', () => {
     expect(stat('Medical')).toBe('1 appointments');
   });
 
+  it('shows custody alone, and each parent\'s days this month, when asked', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 10, 12, 0));
+    const user = userEvent.setup();
+    const base = { allDay: true, childIds: ['child-1'], notes: null, recurring: null };
+
+    render(
+      <CalendarView
+        parents={parents}
+        children={children}
+        events={[
+          { ...base, id: 'c1', type: 'custody', title: 'Custody', startDate: '2026-12-01', endDate: '2026-12-20', parentId: 'parent-1' },
+          { ...base, id: 'c2', type: 'custody', title: 'Custody', startDate: '2026-12-21', endDate: '2026-12-28', parentId: 'parent-2' },
+          { ...base, id: 'a1', type: 'activity', title: 'Swimming', startDate: '2026-12-10', parentId: 'parent-1' },
+        ]}
+        scheduleChangeRequests={[]}
+        currentParentId="parent-1"
+      />,
+    );
+
+    expect(screen.getByText('Swimming')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All events' })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Custody only' }));
+
+    expect(screen.getByRole('button', { name: 'Custody only' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('Swimming')).not.toBeInTheDocument();
+    expect(screen.getAllByText("Alex's day").length).toBeGreaterThan(0);
+    const stat = (label: string) =>
+      screen.getByText(label).parentElement?.textContent?.replace(label, '').trim();
+    expect(stat("Alex's days")).toBe('20 days this month');
+    expect(stat("Sam's days")).toBe('8 days this month');
+    expect(stat('No custody set')).toBe('3 days');
+    expect(screen.queryByText('This month')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'All events' }));
+    expect(screen.getByText('Swimming')).toBeInTheDocument();
+  });
+
   describe('across the October clock change in London', () => {
     const originalTz = process.env.TZ;
 

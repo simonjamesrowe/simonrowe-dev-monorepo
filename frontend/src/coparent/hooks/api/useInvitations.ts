@@ -68,6 +68,26 @@ export function useResendInvitation() {
 }
 
 /**
+ * Sends a co-parent's invitation to a different address. The parent it reserved moves with it,
+ * keeping everything logged against them, and the link sent to the old address stops working.
+ */
+export function useChangeInvitationEmail() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, familyId, email }: { id: string; familyId: string; email: string }) => {
+      const { data } = await apiClient.post<Invitation>(`/invitations/${id}/email`, { email });
+      return { ...data, familyId };
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: invitationKeys.list(data.familyId) });
+      // The reserved parent's email changed, and a cancelled one is invited again.
+      queryClient.invalidateQueries({ queryKey: parentKeys.list(data.familyId) });
+    },
+  });
+}
+
+/**
  * Reads a pending invitation's current accept link. Deliberately a plain call made on click,
  * not a cached query: the link carries the invitation's secret, and a resend replaces it.
  */

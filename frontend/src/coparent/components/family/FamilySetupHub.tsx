@@ -13,6 +13,7 @@ import type {
 import { formatDate } from '../../lib/formatters/date';
 import { CloseButton } from '../ui/CloseButton';
 
+import { ChangeInviteEmailForm } from './ChangeInviteEmailForm';
 import { useCopyInviteLink } from './copyInviteLink';
 import { InviteLinkFeedback } from './InviteLinkFeedback';
 
@@ -50,58 +51,106 @@ interface FamilySetupHubProps {
   onCancelInvite?: (invitationId: string) => void;
   /** Fetches a pending invitation's link to pass on by hand. Without it, no Copy button. */
   onGetInviteLink?: (invitationId: string) => Promise<InvitationLink>;
+  /**
+   * Sends a co-parent's invitation to a different address, keeping the person it reserved.
+   * Without it (a co-parent, who may not invite one) the action is not offered.
+   */
+  onChangeInviteEmail?: (invitationId: string, email: string) => Promise<unknown>;
   onAssignRole?: (parentId: string, role: ParentRole) => void;
 }
 
-/** Resend, copy link and cancel for one pending invitation, with the copy's outcome below. */
-function PendingInviteActions({
-  invitationId,
+/**
+ * The actions an invitation not yet accepted offers, with the copy's outcome below: a pending
+ * one can be resent, copied, sent to a new address or cancelled; an expired one resent or sent
+ * to a new address; a cancelled one only sent to a new address, which re-opens it for the same
+ * person rather than inviting someone new.
+ */
+function InviteActions({
+  invitation,
   onResend,
   onCancel,
   onGetLink,
+  onChangeEmail,
 }: {
-  invitationId: string;
+  invitation: Invitation;
   onResend?: (invitationId: string) => void;
   onCancel?: (invitationId: string) => void;
   onGetLink?: (invitationId: string) => Promise<InvitationLink>;
+  onChangeEmail?: (invitationId: string, email: string) => Promise<unknown>;
 }) {
+  const invitationId = invitation.id;
+  const pendingInvite = invitation.status === 'pending';
   const getLink = useCallback(
     () => (onGetLink ? onGetLink(invitationId) : Promise.reject(new Error('No link available'))),
     [onGetLink, invitationId],
   );
   const { copy, pending, state, dismiss } = useCopyInviteLink(getLink);
+  const [changingEmail, setChangingEmail] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const resend = invitation.status !== 'canceled' ? onResend : undefined;
+  const getInviteLink = pendingInvite ? onGetLink : undefined;
+  const cancel = pendingInvite ? onCancel : undefined;
+  if (!resend && !getInviteLink && !cancel && !onChangeEmail) return null;
   return (
     <div className="border-t border-slate-200/60 pt-2 dark:border-slate-700/60">
-      <div className="flex flex-wrap gap-2">
-        {onResend && (
-          <button
-            type="button"
-            onClick={() => onResend(invitationId)}
-            className="cp-button cp-button--secondary cp-button--sm flex-1"
-          >
-            Resend invitation
-          </button>
-        )}
-        {onGetLink && (
-          <button
-            type="button"
-            onClick={() => void copy()}
-            disabled={pending}
-            className="cp-button cp-button--secondary cp-button--sm flex-1"
-          >
-            {pending ? 'Copying…' : 'Copy invite link'}
-          </button>
-        )}
-        {onCancel && (
-          <button
-            type="button"
-            onClick={() => onCancel(invitationId)}
-            className="cp-button cp-button--danger cp-button--sm flex-1"
-          >
-            Cancel invitation
-          </button>
-        )}
-      </div>
+      {changingEmail && onChangeEmail ? (
+        <ChangeInviteEmailForm
+          currentEmail={invitation.email}
+          onSubmit={(email) => onChangeEmail(invitationId, email)}
+          onDone={(email) => {
+            setChangingEmail(false);
+            if (email) setSentTo(email);
+          }}
+        />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {resend && (
+            <button
+              type="button"
+              onClick={() => resend(invitationId)}
+              className="cp-button cp-button--secondary cp-button--sm flex-1"
+            >
+              Resend invitation
+            </button>
+          )}
+          {getInviteLink && (
+            <button
+              type="button"
+              onClick={() => void copy()}
+              disabled={pending}
+              className="cp-button cp-button--secondary cp-button--sm flex-1"
+            >
+              {pending ? 'Copying…' : 'Copy invite link'}
+            </button>
+          )}
+          {onChangeEmail && (
+            <button
+              type="button"
+              onClick={() => {
+                setSentTo(null);
+                setChangingEmail(true);
+              }}
+              className="cp-button cp-button--secondary cp-button--sm flex-1"
+            >
+              {invitation.status === 'canceled' ? 'Invite at a new address' : 'Change email'}
+            </button>
+          )}
+          {cancel && (
+            <button
+              type="button"
+              onClick={() => cancel(invitationId)}
+              className="cp-button cp-button--danger cp-button--sm flex-1"
+            >
+              Cancel invitation
+            </button>
+          )}
+        </div>
+      )}
+      {sentTo && (
+        <p role="status" className="invite-email-form__hint">
+          A new invitation is on its way to {sentTo}.
+        </p>
+      )}
       <InviteLinkFeedback state={state} onDismiss={dismiss} />
     </div>
   );
@@ -182,6 +231,7 @@ export function FamilySetupHub({
   onResendInvite,
   onCancelInvite,
   onGetInviteLink,
+  onChangeInviteEmail,
   onAssignRole,
 }: FamilySetupHubProps) {
   const activeFamily = families.find((f) => f.id === activeFamilyId);
@@ -1112,12 +1162,13 @@ export function FamilySetupHub({
                             </span>
                           </div>
                         </div>
-                        {invite.status === 'pending' && (onResendInvite || onCancelInvite || onGetInviteLink) && (
-                          <PendingInviteActions
-                            invitationId={invite.id}
+                        {invite.status !== 'accepted' && (
+                          <InviteActions
+                            invitation={invite}
                             onResend={onResendInvite}
                             onCancel={onCancelInvite}
                             onGetLink={onGetInviteLink}
+                            onChangeEmail={onChangeInviteEmail}
                           />
                         )}
                         {invite.status === 'accepted' && invite.acceptedAt && (

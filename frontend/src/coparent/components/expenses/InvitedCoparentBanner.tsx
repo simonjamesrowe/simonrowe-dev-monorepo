@@ -5,10 +5,12 @@ import {
   fetchInvitationLink,
   useInvitations,
   useRenameInvitedParent,
+  useChangeInvitationEmail,
   useResendInvitation,
 } from '../../hooks/api';
 import type { Parent } from '../../lib/api/client';
 import { apiErrorMessage } from '../../lib/api/errorMessage';
+import { ChangeInviteEmailForm } from '../family/ChangeInviteEmailForm';
 import { useCopyInviteLink } from '../family/copyInviteLink';
 import { InviteLinkFeedback } from '../family/InviteLinkFeedback';
 import { useToast } from '../ui/ToastProvider';
@@ -19,7 +21,8 @@ import { firstName } from './parentTone';
  * Shown while the co-parent has not accepted their invitation. Expenses can be logged against
  * them already, and until they join the parent here agrees to every one, whoever paid, and can
  * agree to them all at once. The primary parent can resend the invitation, copy its link to
- * send some other way, and rename them until they join and set their own name.
+ * send some other way, send it to a different address (they stay the same person, so nothing
+ * logged against them moves), and rename them until they join and set their own name.
  */
 export function InvitedCoparentBanner({
   familyId,
@@ -41,7 +44,9 @@ export function InvitedCoparentBanner({
   const { data: invitations = [] } = useInvitations(familyId);
   const resend = useResendInvitation();
   const rename = useRenameInvitedParent();
+  const changeEmail = useChangeInvitationEmail();
   const [editing, setEditing] = useState(false);
+  const [changingEmail, setChangingEmail] = useState(false);
   const [name, setName] = useState(invited.fullName);
   const who = firstName(invited);
   const canAgreeAll = toAgree > 0 && onAgreeAll !== undefined;
@@ -88,6 +93,18 @@ export function InvitedCoparentBanner({
           new waits for them to agree.
         </p>
         <InviteLinkFeedback state={inviteLink.state} onDismiss={inviteLink.dismiss} />
+        {changingEmail && invitation && (
+          <ChangeInviteEmailForm
+            currentEmail={invitation.email}
+            onSubmit={(email) => changeEmail.mutateAsync({ id: invitation.id, familyId, email })}
+            onDone={(email) => {
+              setChangingEmail(false);
+              if (email) {
+                showToast({ variant: 'success', title: 'Invitation sent', description: `Sent to ${email}.` });
+              }
+            }}
+          />
+        )}
         {editing && (
           <div className="expense-invited__rename">
             <input
@@ -106,14 +123,14 @@ export function InvitedCoparentBanner({
           </div>
         )}
       </div>
-      {(canAgreeAll || (canManage && !editing)) && (
+      {(canAgreeAll || (canManage && !editing && !changingEmail)) && (
         <div className="expense-invited__actions">
           {canAgreeAll && (
             <button type="button" className="cp-button cp-button--primary cp-button--sm" disabled={agreeing} onClick={onAgreeAll}>
               <Check size={14} aria-hidden="true" /> {agreeing ? 'Agreeing…' : `Agree all ${toAgree}`}
             </button>
           )}
-          {canManage && !editing && (
+          {canManage && !editing && !changingEmail && (
             <>
               <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={() => setEditing(true)}>
                 <Pencil size={14} aria-hidden="true" /> Change name
@@ -121,6 +138,11 @@ export function InvitedCoparentBanner({
               {invitation && (
                 <button type="button" className="cp-button cp-button--secondary cp-button--sm" disabled={resend.isPending} onClick={resendInvite}>
                   Resend invitation
+                </button>
+              )}
+              {invitation && (
+                <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={() => setChangingEmail(true)}>
+                  Change email
                 </button>
               )}
               {invitation?.status === 'pending' && (
