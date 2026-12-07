@@ -3,6 +3,9 @@ package com.simonrowe.coparent.invitation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -27,6 +30,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -47,6 +51,9 @@ class InvitationApiIntegrationTest extends AbstractIntegrationTest {
 
   @Autowired
   private InvitationRepository invitations;
+
+  @MockitoSpyBean
+  private InvitedParents invitedParents;
 
   @BeforeEach
   @AfterEach
@@ -311,6 +318,26 @@ class InvitationApiIntegrationTest extends AbstractIntegrationTest {
         .andExpect(status().isForbidden());
     mockMvc.perform(changeEmail(carolsId, "caroline@example.com", "mallory"))
         .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void collisionMovingTheReservedParentPutsTheInvitationBack() throws Exception {
+    final String familyId = createFamily();
+    final String bobsId = createInvitation(familyId, "bob@example.com");
+    final Invitation before = invitations.findById(new ObjectId(bobsId)).orElseThrow();
+    // Another invitation to the new address reserved its row between the checks and the move.
+    doReturn(false).when(invitedParents)
+        .changeEmail(any(), anyString(), anyString(), anyString(), any());
+
+    mockMvc.perform(changeEmail(bobsId, "robert@example.com", "alice"))
+        .andExpect(status().isConflict());
+
+    final Invitation after = invitations.findById(before.id()).orElseThrow();
+    assertThat(after.email()).isEqualTo("bob@example.com");
+    assertThat(after.token()).isEqualTo(before.token());
+    assertThat(after.status()).isEqualTo(before.status());
+    assertThat(after.expiresAt()).isEqualTo(before.expiresAt());
+    mockMvc.perform(accept("bob", "bob@example.com", before.token())).andExpect(status().isOk());
   }
 
   private MockHttpServletRequestBuilder changeEmail(

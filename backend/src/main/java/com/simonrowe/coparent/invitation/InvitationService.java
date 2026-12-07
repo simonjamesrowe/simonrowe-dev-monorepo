@@ -257,6 +257,10 @@ public class InvitationService {
           "This invitation was accepted or changed meanwhile");
     }
     if (!invitedParents.changeEmail(familyId, current.email(), email, current.role(), now)) {
+      // Only reachable in a race with another invitation to the new address (the checks above
+      // refuse it otherwise). Put the invitation back as it was, guarded on the token issued
+      // above, or its new link would adopt that other invitation's reserved parent on accept.
+      restore(current, saved.token());
       throw new ResponseStatusException(HttpStatus.CONFLICT,
           "Another invitation was sent to this address. Resend that one instead");
     }
@@ -264,6 +268,20 @@ public class InvitationService {
     audits.record(familyId, "invitation", saved.id(), "change-email",
         Map.of("email", email, "previousEmail", current.email(), "expiresAt", saved.expiresAt()));
     return saved;
+  }
+
+  private void restore(final Invitation previous, final String issuedToken) {
+    final Update update = new Update().set("email", previous.email())
+        .set("status", previous.status()).set("token", previous.token())
+        .set("sentAt", previous.sentAt()).set("expiresAt", previous.expiresAt())
+        .set("updatedAt", previous.updatedAt());
+    if (previous.canceledAt() == null) {
+      update.unset("canceledAt");
+    } else {
+      update.set("canceledAt", previous.canceledAt());
+    }
+    mongoTemplate.updateFirst(Query.query(Criteria.where("_id").is(previous.id())
+        .and("token").is(issuedToken)), update, Invitation.class);
   }
 
   /**
