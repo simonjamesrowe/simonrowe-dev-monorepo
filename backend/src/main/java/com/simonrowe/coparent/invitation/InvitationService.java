@@ -40,6 +40,8 @@ public class InvitationService {
   private static final Logger log = LoggerFactory.getLogger(InvitationService.class);
   private static final String PENDING = "pending";
   private static final String VIEWER = FamilyRole.VIEWER.value();
+  /** Statuses an invitation can be sent to a different address from: not yet accepted. */
+  private static final List<String> CHANGEABLE = List.of(PENDING, "expired", "canceled");
 
   private final InvitationRepository invitations;
   private final FamilyRepository families;
@@ -192,6 +194,79 @@ public class InvitationService {
   }
 
   /**
+   * Sends a co-parent's invitation to a different address, for someone who was invited at an
+   * address they no longer use. Unlike cancelling and inviting again, which reserves a second
+   * parent, this moves the parent already reserved, so every expense, custody block and message
+   * that names them stays theirs. The invitation keeps its id and gets a new token, so a link
+   * sent to the old address stops working. Primary parent only, like inviting.
+   *
+   * <p>A viewer's invitation is refused: a viewer owns nothing, so cancelling and inviting the
+   * new address loses nothing.
+   */
+  public Invitation changeEmail(final ObjectId invitationId, final String rawEmail) {
+    final Invitation current = requireInvitation(invitationId);
+    final Parent inviter = requireInviter(current);
+    if (VIEWER.equals(current.role())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "Cancel a viewer's invitation and invite their new address instead");
+    }
+    if (!CHANGEABLE.contains(current.status())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "Only an invitation that has not been accepted can go to a different address");
+    }
+    final Family family = requireFamily(current.familyId());
+    final ObjectId familyId = current.familyId();
+    final String email = normaliseEmail(rawEmail);
+    if (email.equals(current.email())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "The invitation already goes to that address. Resend it instead");
+    }
+    if (parents.existsByFamilyIdAndEmailIgnoreCaseAndStatus(
+        familyId, email, CoparentAccessPolicy.ACTIVE)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "This email is already a member of this family");
+    }
+    if (parents.existsByFamilyIdAndEmailIgnoreCaseAndStatus(
+        familyId, email, CoparentAccessPolicy.INVITED)
+        || parents.existsByFamilyIdAndEmailIgnoreCaseAndStatus(
+        familyId, email, CoparentAccessPolicy.UNINVITED)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "Another invitation was sent to this address. Resend that one instead");
+    }
+    if (viewers.findByFamilyIdAndEmail(familyId, email)
+        .filter(existing -> FamilyViewer.ACTIVE.equals(existing.status())).isPresent()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "This person views the family. Remove them as a viewer first");
+    }
+    if (invitations.existsByFamilyIdAndEmailAndStatus(familyId, email, PENDING)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "A pending invitation already exists for this email");
+    }
+    final Instant now = Instant.now();
+    // The invitation moves first, guarded on its status and rotating its token, so the old
+    // address cannot accept it after the reserved parent has moved to the new one.
+    final Invitation saved = mongoTemplate.findAndModify(
+        Query.query(Criteria.where("_id").is(current.id()).and("status").in(CHANGEABLE)),
+        new Update().set("email", email).set("status", PENDING)
+            .set("token", UUID.randomUUID().toString()).set("sentAt", now)
+            .set("expiresAt", now.plus(7, ChronoUnit.DAYS)).unset("canceledAt")
+            .set("updatedAt", now),
+        FindAndModifyOptions.options().returnNew(true), Invitation.class);
+    if (saved == null) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "This invitation was accepted or changed meanwhile");
+    }
+    if (!invitedParents.changeEmail(familyId, current.email(), email, current.role(), now)) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT,
+          "Another invitation was sent to this address. Resend that one instead");
+    }
+    deliver(saved, inviter, family);
+    audits.record(familyId, "invitation", saved.id(), "change-email",
+        Map.of("email", email, "previousEmail", current.email(), "expiresAt", saved.expiresAt()));
+    return saved;
+  }
+
+  /**
    * The current accept link for a pending invitation, for the primary parent to pass on by
    * hand (a message app, say) when the email has not arrived. The token is not rotated, so the
    * emailed link keeps working too; a resend rotates it and this link stops working.
@@ -261,13 +336,17 @@ public class InvitationService {
     }
     if (PENDING.equals(invitation.status())) {
       invitation = mongoTemplate.findAndModify(
-          Query.query(Criteria.where("_id").is(invitation.id())
+          Query.query(Criteria.where("_id").is(invitation.id()).and("token").is(token)
               .and("status").is(PENDING).and("expiresAt").gt(now)),
           new Update().set("status", "accepted").set("acceptedAt", now)
               .set("acceptedByAuth0Id", identity.subject()).set("updatedAt", now),
           FindAndModifyOptions.options().returnNew(true), Invitation.class);
       if (invitation == null) {
-        invitation = invitations.findByToken(token).orElseThrow();
+        // Consumed by someone else, or resent or moved to another address since it was read:
+        // a rotated token finds nothing.
+        invitation = invitations.findByToken(token)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Invitation has already been used or canceled"));
       }
     }
     if (!"accepted".equals(invitation.status())

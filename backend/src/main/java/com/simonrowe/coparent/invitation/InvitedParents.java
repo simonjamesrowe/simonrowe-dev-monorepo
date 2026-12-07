@@ -77,6 +77,37 @@ public class InvitedParents {
   }
 
   /**
+   * Moves the invited parent reserved for {@code fromEmail} to {@code toEmail}, keeping its id,
+   * name and everything logged against it, and re-opens it if its invitation was cancelled. Used
+   * when the co-parent was invited at an address they no longer use. Reserves a fresh row when
+   * none was reserved for the old address (an invitation cancelled before rows were reserved).
+   *
+   * @return false when another invited (or uninvited) parent already holds {@code toEmail}
+   */
+  public boolean changeEmail(
+      final ObjectId familyId,
+      final String fromEmail,
+      final String toEmail,
+      final String role,
+      final Instant now) {
+    final Query query = Query.query(Criteria.where("familyId").is(familyId)
+        .and("email").is(fromEmail).and("status").in(INVITED, UNINVITED));
+    try {
+      final boolean moved = mongoTemplate.updateFirst(query, new Update()
+          .set("email", toEmail).set("status", INVITED).set("role", role)
+          .set("updatedAt", now), Parent.class).getMatchedCount() > 0;
+      if (!moved) {
+        reserve(familyId, toEmail, role, null, now);
+      }
+      return true;
+    } catch (DuplicateKeyException taken) {
+      // The unique (familyId, email) index on invited and uninvited rows: an earlier invitation
+      // to the new address left a row of its own, which may have expenses logged against it.
+      return false;
+    }
+  }
+
+  /**
    * A readable first name from an address, for invitations that gave none: {@code
    * rhian.jones+school@example.com} becomes "Rhian Jones". Splitting on a possessive class
    * keeps it linear however the local part is shaped.

@@ -12,6 +12,7 @@ import {
   useCreateInvitation,
   useResendInvitation,
   useCancelInvitation,
+  useChangeInvitationEmail,
   fetchInvitationLink,
   useUpdateParentRole,
   useCurrentParentId,
@@ -37,6 +38,7 @@ const FamilySetupPage = () => {
   const createInvitation = useCreateInvitation();
   const resendInvitation = useResendInvitation();
   const cancelInvitation = useCancelInvitation();
+  const changeInvitationEmail = useChangeInvitationEmail();
   const updateParentRole = useUpdateParentRole();
   const saveSchoolCalendar = useSaveSchoolCalendar();
 
@@ -98,6 +100,11 @@ const FamilySetupPage = () => {
     await cancelInvitation.mutateAsync({ id: invitationId, familyId: activeFamilyId });
   };
 
+  const handleChangeInviteEmail = async (invitationId: string, email: string) => {
+    if (!activeFamilyId) return;
+    await changeInvitationEmail.mutateAsync({ id: invitationId, familyId: activeFamilyId, email });
+  };
+
   const handleAssignRole = async (parentId: string, role: 'primary' | 'co-parent') => {
     if (!activeFamilyId) return;
     await updateParentRole.mutateAsync({ id: parentId, familyId: activeFamilyId, role });
@@ -130,6 +137,7 @@ const FamilySetupPage = () => {
       onCancelInvite={canInviteCoParent ? handleCancel : undefined}
       // Only the primary parent may read a link; a co-parent would just be refused.
       onGetInviteLink={canInviteCoParent ? fetchInvitationLink : undefined}
+      onChangeInviteEmail={canInviteCoParent ? handleChangeInviteEmail : undefined}
       onAssignRole={handleAssignRole}
     />
   );

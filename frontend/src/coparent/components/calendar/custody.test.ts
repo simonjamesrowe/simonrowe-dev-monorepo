@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Event, Parent } from '../../types/calendar';
 
-import { custodyOnDay, custodyParentOn, markedFromCustody } from './custody';
+import { custodyDaysByParent, custodyOnDay, custodyParentOn, markedFromCustody } from './custody';
 import { getEventOwnerLabel } from './eventOwners';
 import { expandRecurringEvents, rotaParentOn } from './recurrence';
 
@@ -98,6 +98,21 @@ describe('custodyParentOn', () => {
     const skipping = { ...rota, recurring: { ...rota.recurring!, excludedDates: ['2026-12-02'] } };
     expect(custodyParentOn([skipping], '2026-12-02')).toBeNull();
     expect(rotaParentOn(skipping, '2026-12-02')).toBe(RHIAN);
+  });
+});
+
+describe('custodyDaysByParent', () => {
+  it('counts December 2026 day for day, holidays over the rota included', () => {
+    const counts = custodyDaysByParent(december, '2026-12-01', '2026-12-31');
+    expect(counts.get(SIMON)).toBe(15);
+    expect(counts.get(RHIAN)).toBe(16);
+    expect(counts.has(null)).toBe(false);
+  });
+
+  it('counts days no custody covers under null', () => {
+    const counts = custodyDaysByParent(december, '2026-11-28', '2026-11-30');
+    expect(counts.get(null)).toBe(2);
+    expect(counts.get(SIMON)).toBe(1);
   });
 });
 

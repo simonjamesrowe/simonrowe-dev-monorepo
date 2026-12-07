@@ -22,6 +22,7 @@ vi.mock('../hooks/api', () => ({
   useParentsWithInvited: vi.fn(),
   useInvitations: vi.fn(),
   useResendInvitation: vi.fn(),
+  useChangeInvitationEmail: vi.fn(),
   useRenameInvitedParent: vi.fn(),
   useChildren: vi.fn(),
   useCurrentParentId: vi.fn(),
@@ -55,6 +56,7 @@ const markPaidBackMutate = vi.fn();
 const createMutate = vi.fn();
 const resendMutate = vi.fn();
 const renameMutate = vi.fn();
+const changeEmailMutate = vi.fn().mockResolvedValue({});
 
 const alex = { id: 'alex', familyId: 'fam-1', fullName: 'Alex Rowe', role: 'primary' as const, status: 'active' };
 const sam = { id: 'sam', familyId: 'fam-1', fullName: 'Sam Taylor', role: 'co-parent' as const, status: 'active' };
@@ -118,6 +120,7 @@ function setUp({
   >);
   vi.mocked(apiHooks.useResendInvitation).mockReturnValue(mutation(resendMutate) as never);
   vi.mocked(apiHooks.useRenameInvitedParent).mockReturnValue(mutation(renameMutate) as never);
+  vi.mocked(apiHooks.useChangeInvitationEmail).mockReturnValue(mutation(changeEmailMutate) as never);
   vi.mocked(apiHooks.useChildren).mockReturnValue({
     data: [{ id: 'child-1', familyId: 'fam-1', fullName: 'Mia Rowe', dateOfBirth: '2016-01-01' }],
   } as unknown as ReturnType<typeof apiHooks.useChildren>);
@@ -280,6 +283,32 @@ describe('ExpensesPage', () => {
     await user.type(screen.getByLabelText('Amount in pounds'), '20');
     await user.click(screen.getByRole('button', { name: 'Rhian' }));
     expect(screen.getByTestId('expense-summary')).toHaveTextContent('Rhian paid £20.00');
+  });
+
+  it('sends an expired invitation to a new address, keeping the same co-parent', async () => {
+    const rhian = {
+      id: 'rhian',
+      familyId: 'fam-1',
+      fullName: 'Rhian',
+      email: 'rhian@example.com',
+      role: 'co-parent' as const,
+      status: 'invited',
+    };
+    setUp({
+      parents: [{ ...alex, role: 'primary' as const }, rhian],
+      expenses: [],
+      invitations: [{ id: 'inv-1', familyId: 'fam-1', email: 'rhian@example.com', role: 'co-parent', status: 'expired' }],
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    const banner = screen.getByRole('region', { name: 'Co-parent not joined yet' });
+    await user.click(within(banner).getByRole('button', { name: 'Change email' }));
+    await user.type(within(banner).getByLabelText('New email address'), 'rhian.new@example.com');
+    await user.click(within(banner).getByRole('button', { name: 'Send invitation' }));
+
+    expect(changeEmailMutate).toHaveBeenCalledWith({ id: 'inv-1', familyId: 'fam-1', email: 'rhian.new@example.com' });
+    expect(within(banner).queryByLabelText('New email address')).not.toBeInTheDocument();
   });
 
   it('copies an invite link that names the email address it is for', async () => {

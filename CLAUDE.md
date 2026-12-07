@@ -281,6 +281,25 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-invite-change-email-custody-only: **A co-parent's invitation can go to a different
+  address without becoming a different person, and the calendar has a "Custody only" view.**
+  Load-bearing bits:
+  - **Cancel and re-invite was the wrong tool.** A new address reserves a second `parents` row,
+    so everything logged against the first (expenses, custody, messages) stays with someone who
+    can never join. `POST /api/coparent/invitations/{id}/email` (primary only) moves the
+    invitation and its reserved row (`InvitedParents.changeEmail`) to the new address: same
+    ids, a new token, seven new days. It works on pending, expired and cancelled invitations
+    (cancelled re-opens the `uninvited` row). It refuses a viewer's invitation, because a
+    viewer owns nothing and cancel-and-invite loses nothing.
+  - **The invitation moves first, guarded on status, and acceptance is now guarded on the token
+    as well as the status**, so a link read just before a resend or a change of address cannot
+    still be consumed by the old address.
+  - Family setup offered no action at all on an **expired** invitation, which is what most
+    "I can't resend it" reports are. It now offers Resend and Change email there; cancelled
+    offers "Invite at a new address". The Expenses banner has Change email too.
+  - "Custody only" (`CalendarView`) filters the events handed to the views to `isCustody`, so
+    the bands stay drawn by the same precedence. The footer switches to each parent's days this
+    month (`custodyDaysByParent`, with uncovered days under `null`).
 - 059-coparent-family-viewers: **A parent can invite a family viewer (a grandparent, say) who
   sees the family and changes nothing**, and every CoParent check is now an explicit permission.
   Load-bearing bits:
