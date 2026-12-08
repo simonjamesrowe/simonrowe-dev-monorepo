@@ -44,9 +44,19 @@ if (!isE2ETestMode && !auth0ClientId) {
 // (components/auth/PasskeyGate.tsx): the server answers nothing until Face ID or the phone's PIN
 // unlocks the app. The CoParent application in Auth0 needs Refresh Token Rotation switched on;
 // until it is, Auth0 issues no refresh token and the SDK falls back to the old silent sign-in.
-const authorizationParams: { redirect_uri: string; audience?: string; scope: string } = {
+//
+// max_age is there for auth_time: Auth0 puts it in the ID token only when the sign-in asks for a
+// max_age, and adding a passkey needs it (the server's RecentSignIn). Without it the first sign-in
+// always said "sign in once more". Thirty days matches the refresh token's maximum lifetime.
+const authorizationParams: {
+  redirect_uri: string;
+  audience?: string;
+  scope: string;
+  max_age: number;
+} = {
   redirect_uri: auth0RedirectUri,
   scope: 'openid profile email offline_access',
+  max_age: 30 * 24 * 60 * 60,
 };
 
 if (auth0Audience) {

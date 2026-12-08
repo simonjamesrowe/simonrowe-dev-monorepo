@@ -5,7 +5,22 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useCurrentUser } from '../../hooks/api/useParents';
 import { clearAuth0Cache } from '../../lib/auth/clearAuth0Cache';
 
+import { PasskeyGate } from './PasskeyGate';
+
+/**
+ * Where Auth0 returns after sign-in. It loads the person's profile to decide where to send them,
+ * and the server refuses that (423) until CoParent is unlocked, so the passkey lock comes first:
+ * without it every sign-in ended on "We couldn't finish signing you in".
+ */
 export function AuthCallback() {
+  return (
+    <PasskeyGate>
+      <CallbackRoute />
+    </PasskeyGate>
+  );
+}
+
+function CallbackRoute() {
   const { isAuthenticated, isLoading, error } = useAuth0();
   const navigate = useNavigate();
   const location = useLocation();
