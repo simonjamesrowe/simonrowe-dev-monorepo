@@ -12,6 +12,13 @@ not the page: with `coparent.passkey.required` on, every `/api/coparent/**` requ
   `coparent.passkey.sign-in-window` (10 minutes). The refresh token alone is not enough: anyone
   holding the phone holds it too. Without a recent sign-in the app sends the person to Auth0 with
   `prompt=login&max_age=0`, then they tap "Set up Face ID". Adding a passkey also unlocks.
+  **Auth0 puts `auth_time` in the ID token only when the sign-in asks for a `max_age`**, so every
+  CoParent sign-in sends `max_age` (30 days, in `main.tsx`). Without it the first sign-in always
+  said "sign in once more".
+- **The sign-in callback (`/auth/callback`) is behind the lock too.** It loads the person's
+  profile to decide where to send them, which answers 423 until CoParent is unlocked. Left
+  outside, every sign-in ended on "We couldn't finish signing you in" (2026-12-08, the day the
+  lock shipped). Any new signed-in page that calls the API belongs inside `PasskeyGate`.
 - **Unlocking** (`/unlock/options`, then `/unlock`) checks the phone's signature with Yubico's
   `webauthn-server-core`. User verification (Face ID or PIN) is required, never mere presence.
   The relying party is the host of `coparent.app-url` and only that origin may answer.
@@ -26,10 +33,10 @@ not the page: with `coparent.passkey.required` on, every `/api/coparent/**` requ
 
 ## Operator steps
 
-1. **Auth0, CoParent application → Refresh Token Rotation on** (the main site's SPA already has
-   it: 30-day absolute, 15-day idle). The API already allows offline access. Until this is done
-   Auth0 issues no refresh token and the app falls back to silent sign-in, exactly as before:
-   locking works, but people still get signed out when Safari drops the Auth0 cookie.
+1. **Auth0, CoParent application ("Coparent App") → Refresh Token Rotation on, with long
+   lifetimes.** Done 2026-12-08: rotation was already on, but with a 5-hour idle and 10-hour
+   maximum lifetime, which signs people out daily; both are now the main site's 15 days idle and
+   30 days maximum. The Refresh Token grant type is on, and the API allows offline access.
 2. Optional: set `COPARENT_PASSKEY_ID_TOKEN_AUDIENCE` in `.env` to the CoParent client id, to
    accept only ID tokens issued to CoParent. Without it any ID token this tenant signed for the
    same person is accepted, which proves the same thing (see `RecentSignIn`).

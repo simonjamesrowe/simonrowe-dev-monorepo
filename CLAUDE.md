@@ -302,8 +302,13 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
     without Face ID are all refused by the library itself, not a mock.
   - **The app relocks** on every load, after 2 minutes hidden (a receipt photo hides the page),
     on a back-forward-cache restore, and on idle, which now locks instead of signing out.
-  - **Operator action:** switch on Refresh Token Rotation for the CoParent application in Auth0.
-    Until then no refresh token is issued and sign-in behaves as before.
+  - **Auth0 (done 2026-12-08):** the CoParent application already had rotation on, but a 10-hour
+    maximum refresh token lifetime; it is now 15 days idle and 30 days maximum, like the main site.
+  - **The sign-in callback is behind the lock.** It loads the profile, which answers 423 until
+    unlocked, so outside the gate every sign-in failed ("We couldn't finish signing you in") on
+    the day this shipped. Any signed-in page that calls the API goes inside `PasskeyGate`.
+  - **Every sign-in sends `max_age` (30 days)**: Auth0 puts `auth_time` in the ID token only then,
+    and adding a passkey needs it, or the first sign-in always asks for a second one.
   - **Crash screen:** `CrashBoundary` around the app plus a pre-React fallback in
     `frontend/coparent/index.html`, both reporting to public, globally capped
     `POST /api/coparent/client-errors` (one flattened WARN line, query strings dropped, since an
