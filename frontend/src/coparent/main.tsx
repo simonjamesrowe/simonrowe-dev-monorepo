@@ -8,6 +8,7 @@ import { AnalyticsIdentity } from '../analytics/AnalyticsIdentity';
 import { initAnalytics } from '../analytics/analytics';
 import { AUTH0_AUDIENCE, AUTH0_DOMAIN } from '../config/auth';
 import App from './App';
+import { CrashBoundary } from './components/CrashBoundary';
 import { ToastProvider } from './components/ui/ToastProvider';
 import { TestAuthProvider } from './lib/auth/TestAuthProvider';
 import '../styles.css';
@@ -38,8 +39,14 @@ if (!isE2ETestMode && !auth0ClientId) {
   throw new Error('Missing CoParent Auth0 client configuration.');
 }
 
-const authorizationParams: { redirect_uri: string; audience?: string } = {
+// offline_access asks for a refresh token, which keeps someone signed in for weeks instead of
+// until Safari drops the Auth0 session cookie. That is safe only because of the passkey lock
+// (components/auth/PasskeyGate.tsx): the server answers nothing until Face ID or the phone's PIN
+// unlocks the app. The CoParent application in Auth0 needs Refresh Token Rotation switched on;
+// until it is, Auth0 issues no refresh token and the SDK falls back to the old silent sign-in.
+const authorizationParams: { redirect_uri: string; audience?: string; scope: string } = {
   redirect_uri: auth0RedirectUri,
+  scope: 'openid profile email offline_access',
 };
 
 if (auth0Audience) {
@@ -68,20 +75,24 @@ function AppProviders() {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {isE2ETestMode ? (
-      <TestAuthProvider>
-        <AppProviders />
-      </TestAuthProvider>
-    ) : (
-      <Auth0Provider
-        domain={AUTH0_DOMAIN}
-        clientId={auth0ClientId!}
-        authorizationParams={authorizationParams}
-        cacheLocation="localstorage"
-        onRedirectCallback={handleAuthRedirect}
-      >
-        <AppProviders />
-      </Auth0Provider>
-    )}
+    <CrashBoundary>
+      {isE2ETestMode ? (
+        <TestAuthProvider>
+          <AppProviders />
+        </TestAuthProvider>
+      ) : (
+        <Auth0Provider
+          domain={AUTH0_DOMAIN}
+          clientId={auth0ClientId!}
+          authorizationParams={authorizationParams}
+          cacheLocation="localstorage"
+          useRefreshTokens
+          useRefreshTokensFallback
+          onRedirectCallback={handleAuthRedirect}
+        >
+          <AppProviders />
+        </Auth0Provider>
+      )}
+    </CrashBoundary>
   </React.StrictMode>,
 );

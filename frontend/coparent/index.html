@@ -17,6 +17,72 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // If the app's JavaScript fails before React draws anything (a script that will not load,
+      // or an error while the modules run), the page would stay blank with no explanation.
+      // CrashBoundary cannot help there: it only exists once React is running. This classic
+      // script runs first, notices an error, and if #root is still empty a few seconds later
+      // shows a message and reports it. Same report shape as src/coparent/lib/crashReport.ts.
+      (function () {
+        var handled = false;
+        function fail(message, stack) {
+          if (handled) return;
+          window.setTimeout(function () {
+            var root = document.getElementById('root');
+            if (handled || !root || root.childElementCount > 0) return;
+            handled = true;
+            try {
+              fetch('/api/coparent/client-errors', {
+                method: 'POST',
+                keepalive: true,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  message: String(message).slice(0, 500),
+                  stack: stack ? String(stack).slice(0, 3000) : undefined,
+                  path: window.location.pathname,
+                  userAgent: navigator.userAgent
+                })
+              }).catch(function () {});
+            } catch (e) {}
+            var page = document.createElement('main');
+            page.className = 'coparent-crash';
+            page.setAttribute('role', 'alert');
+            var card = document.createElement('div');
+            card.className = 'coparent-crash__card';
+            var title = document.createElement('h1');
+            title.className = 'coparent-crash__title';
+            title.textContent = 'CoParent could not start';
+            var text = document.createElement('p');
+            text.className = 'coparent-crash__text';
+            text.textContent = 'The app failed to load. It has been reported. Reloading usually fixes it.';
+            var detail = document.createElement('code');
+            detail.className = 'coparent-crash__detail';
+            detail.textContent = String(message);
+            var reload = document.createElement('button');
+            reload.type = 'button';
+            reload.className = 'coparent-crash__button';
+            reload.textContent = 'Reload';
+            reload.onclick = function () { window.location.reload(); };
+            card.append(title, text, detail, reload);
+            page.append(card);
+            root.append(page);
+          }, 3000);
+        }
+        window.addEventListener('error', function (event) {
+          var target = event.target;
+          if (target && target !== window && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
+            if (target.tagName === 'LINK' && target.rel !== 'modulepreload') return;
+            fail('Could not load ' + (target.src || target.href));
+            return;
+          }
+          fail(event.message || 'Script error', event.error && event.error.stack);
+        }, true);
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event.reason;
+          fail(reason && reason.message ? reason.message : String(reason), reason && reason.stack);
+        });
+      })();
+    </script>
     <script type="module" src="/src/coparent/main.tsx"></script>
   </body>
 </html>

@@ -76,7 +76,13 @@ class CoparentViewerEndpointSweepTest extends AbstractIntegrationTest {
       "GET /api/coparent/families",
       "POST /api/coparent/families",
       "POST /api/coparent/invitations/accept",
-      "GET /api/coparent/assistant/config");
+      "GET /api/coparent/assistant/config",
+      "GET /api/coparent/passkeys/status",
+      "POST /api/coparent/passkeys/registration/options",
+      "POST /api/coparent/passkeys/registration",
+      "POST /api/coparent/passkeys/unlock/options",
+      "POST /api/coparent/passkeys/unlock",
+      "DELETE /api/coparent/passkeys/unlock");
 
   private static final Pattern VARIABLE = Pattern.compile("\\{([A-Za-z]++)[^}]*+}");
 

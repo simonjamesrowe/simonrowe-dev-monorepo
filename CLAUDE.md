@@ -281,6 +281,34 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-passkey-lock: **CoParent stays signed in and asks for Face ID (or the phone's PIN)
+  every time it is opened**, and a render crash now shows a Reload screen instead of a white page.
+  Load-bearing bits:
+  - **The lock is the server's, not the page's.** With `coparent.passkey.required` (`false` in
+    yml, `true` in prod compose) `PasskeyLockInterceptor` answers `423` to every
+    `/api/coparent/**` request without a live `X-CoParent-Unlock`, ahead of the family permission
+    check. Only `/api/coparent/passkeys/**` and the crash report are exempt. Someone with no
+    passkey is locked too: they can add one and nothing else.
+  - **Adding a passkey needs an ID token with `auth_time` in the last 10 minutes**
+    (`RecentSignIn`), because the refresh token that keeps people signed in is on the phone too.
+    The app asks Auth0 for `prompt=login&max_age=0` when it has none.
+  - **Yubico `webauthn-server-core` checks everything**: one-use challenges (`passkey_challenges`,
+    5 minutes), user verification required, relying party = host of `coparent.app-url`, one
+    origin. Unlock tokens live in the app's memory only; the server keeps their SHA-256
+    (`passkey_unlocks`, 12h TTL). `passkeys` (public keys) is backed up; the other two are not
+    (`V074CreateCoparentPasskeys`, `CoparentBackupCoverageTest`).
+  - `PasskeyLockIntegrationTest` signs real WebAuthn answers with a P-256 key
+    (`SoftwareAuthenticator`), so replay, another person's passkey, a wrong origin and a touch
+    without Face ID are all refused by the library itself, not a mock.
+  - **The app relocks** on every load, after 2 minutes hidden (a receipt photo hides the page),
+    on a back-forward-cache restore, and on idle, which now locks instead of signing out.
+  - **Operator action:** switch on Refresh Token Rotation for the CoParent application in Auth0.
+    Until then no refresh token is issued and sign-in behaves as before.
+  - **Crash screen:** `CrashBoundary` around the app plus a pre-React fallback in
+    `frontend/coparent/index.html`, both reporting to public, globally capped
+    `POST /api/coparent/client-errors` (one flattened WARN line, query strings dropped, since an
+    invitation link carries its token there).
+  See `docs/runbooks/coparent-passkey-lock.md`.
 - coparent-invite-change-email-custody-only: **A co-parent's invitation can go to a different
   address without becoming a different person, and the calendar has a "Custody only" view.**
   Load-bearing bits:

@@ -19673,3 +19673,74 @@ label.meals-button { position: relative; }
   .coparent-app .viewer-settings__grants { grid-template-columns: 1fr; }
   .coparent-app .event-details__facts { grid-template-columns: 110px 1fr; }
 }
+
+/* CoParent crash screen (CrashBoundary, and the pre-React fallback in coparent/index.html).
+   It sits outside .coparent-app, so it cannot lean on the app's utility classes or preflight. */
+.coparent-crash, .coparent-lock {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+.coparent-crash__card, .coparent-lock__card {
+  width: 100%;
+  max-width: 28rem;
+  padding: 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgb(15 23 42 / 8%);
+}
+.coparent-crash__title, .coparent-lock__title { margin: 0 0 0.75rem; font-size: 1.25rem; font-weight: 700; }
+.coparent-crash__text, .coparent-lock__text { margin: 0 0 1rem; font-size: 0.95rem; line-height: 1.5; color: #475569; }
+.coparent-crash__detail, .coparent-lock__detail {
+  display: block;
+  margin-bottom: 1.25rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.coparent-crash__actions, .coparent-lock__actions { display: flex; flex-direction: column; gap: 0.5rem; }
+.coparent-crash__button, .coparent-lock__button {
+  padding: 0.75rem 1rem;
+  border: 1px solid #0d9488;
+  border-radius: 0.75rem;
+  background: #0d9488;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.coparent-crash__button--quiet, .coparent-lock__button--quiet { background: transparent; color: #0f766e; }
+@media (prefers-color-scheme: dark) {
+.coparent-crash, .coparent-lock { background: #020617; color: #f1f5f9; }
+.coparent-crash__card, .coparent-lock__card { border-color: #1e293b; background: #0f172a; box-shadow: none; }
+.coparent-crash__text, .coparent-lock__text { color: #94a3b8; }
+.coparent-crash__detail, .coparent-lock__detail { background: #1e293b; color: #cbd5e1; }
+.coparent-crash__button--quiet, .coparent-lock__button--quiet { color: #5eead4; }
+}
+.coparent-lock__error { margin: 0 0 1rem; font-size: 0.9rem; color: #b91c1c; }
+.coparent-lock__button:disabled { opacity: 0.6; cursor: progress; }
+@media (prefers-color-scheme: dark) {
+  .coparent-lock__error { color: #fca5a5; }
+}
+/* The lock screen renders inside .coparent-app, whose frozen preflight sets every button's
+   padding and background; these repeat the button rules at a specificity that beats it. */
+.coparent-app .coparent-lock__button {
+  padding: 0.75rem 1rem;
+  border: 1px solid #0d9488;
+  background: #0d9488;
+  color: #ffffff;
+}
+.coparent-app .coparent-lock__button--quiet { background: transparent; color: #0f766e; }
+@media (prefers-color-scheme: dark) {
+  .coparent-app .coparent-lock__button--quiet { color: #5eead4; }
+}

@@ -66,6 +66,10 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.PUT, "/api/playlist/**").authenticated()
             .requestMatchers(HttpMethod.POST, "/api/playlist/**").authenticated()
             .requestMatchers(HttpMethod.DELETE, "/api/playlist/**").authenticated()
+            // A CoParent page crash is reported before sign-in as often as after it, so this one
+            // write under the CoParent prefix needs no session. It only writes a capped log line
+            // (ClientErrorController). Order matters: it must precede the CoParent-wide rule.
+            .requestMatchers(HttpMethod.POST, "/api/coparent/client-errors").permitAll()
             .requestMatchers("/api/coparent/**").authenticated()
             .anyRequest().permitAll()
         )
