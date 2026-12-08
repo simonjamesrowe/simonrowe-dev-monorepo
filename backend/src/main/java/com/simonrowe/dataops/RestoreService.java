@@ -51,6 +51,7 @@ import com.simonrowe.migration.changeunits.V069CreateCoparentDocuments;
 import com.simonrowe.migration.changeunits.V070CreateListeningHistory;
 import com.simonrowe.migration.changeunits.V072CreateCoparentContacts;
 import com.simonrowe.migration.changeunits.V073CreateCoparentViewers;
+import com.simonrowe.migration.changeunits.V074CreateCoparentPasskeys;
 import com.simonrowe.narration.NarrationRestoreValidator;
 import com.simonrowe.school.judge.SchoolJudgement;
 import com.simonrowe.school.news.NewsletterSummary;
@@ -167,7 +168,8 @@ public class RestoreService {
       V069CreateCoparentDocuments.OFFERS,
       V069CreateCoparentDocuments.NOTICES,
       V072CreateCoparentContacts.CONTACTS,
-      V073CreateCoparentViewers.VIEWERS);
+      V073CreateCoparentViewers.VIEWERS,
+      V074CreateCoparentPasskeys.PASSKEYS);
 
   private static final List<String> IMPORT_ORDER_DEPENDENT = List.of(
       "skill_groups", "jobs", "blogs", "code_examples", "narrations"
@@ -584,6 +586,7 @@ public class RestoreService {
     V069CreateCoparentDocuments.createIndexes(coparentMongoTemplate);
     V072CreateCoparentContacts.createIndexes(coparentMongoTemplate);
     V073CreateCoparentViewers.createIndexes(coparentMongoTemplate);
+    V074CreateCoparentPasskeys.createIndexes(coparentMongoTemplate);
     LOG.info("Recreated CoParent indexes after restore");
   }
 

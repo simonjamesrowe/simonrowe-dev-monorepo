@@ -8,7 +8,8 @@ import {
   FileText,
   Settings,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
 import {
@@ -16,6 +17,7 @@ import {
   ProtectedRoute,
   OnboardingGuard,
   IdleTimeoutWarning,
+  PasskeyGate,
   RequirePermission,
 } from './components/auth';
 import { UpdateNotification, OfflineIndicator, InstallPrompt } from './components/pwa';
@@ -25,6 +27,9 @@ import { useApiClient, useAssistantConfig } from './hooks/api';
 import { useIdleTimeout } from './hooks/useIdleTimeout';
 import { initDB, initSync } from './lib/pwa';
 import { clearIdleActivity } from './lib/auth/idleActivity';
+import { lockApp, PASSKEY_STATUS_KEY } from './lib/passkey/lock';
+import { fetchPasskeyStatus } from './lib/passkey/passkeyApi';
+import { getUnlockToken, subscribeUnlock } from './lib/passkey/unlock';
 import AcceptInvitePage from './pages/AcceptInvitePage';
 import CalendarPage from './pages/CalendarPage';
 import ContactsPage from './pages/ContactsPage';
@@ -69,6 +74,19 @@ const App = () => {
     logout({ logoutParams: { returnTo: window.location.origin } });
   };
 
+  // With the passkey lock on, being idle locks the app instead of signing out: staying signed
+  // in is the point, and the lock is what protects it.
+  // While locked there is nothing to time out, and timing out then would sign them out.
+  const unlocked = useSyncExternalStore(subscribeUnlock, getUnlockToken) !== null;
+  const passkeyStatus = useQuery({
+    queryKey: PASSKEY_STATUS_KEY,
+    queryFn: fetchPasskeyStatus,
+    enabled: isAuthenticated,
+    staleTime: Infinity,
+  });
+  const lockOn = passkeyStatus.data?.required === true;
+  const handleIdleTimeout = lockOn ? lockApp : handleLogout;
+
   const configuredTimeoutMinutes = Number(import.meta.env.VITE_IDLE_TIMEOUT_MINUTES);
   const idleTimeoutMinutes = Number.isFinite(configuredTimeoutMinutes)
     ? Math.max(1, configuredTimeoutMinutes)
@@ -81,8 +99,8 @@ const App = () => {
   const { showWarning, remainingSeconds, resetTimer } = useIdleTimeout({
     timeout: idleTimeoutMs,
     warningTime: warningTimeMs,
-    onTimeout: handleLogout,
-    enabled: isAuthenticated,
+    onTimeout: handleIdleTimeout,
+    enabled: isAuthenticated && (!lockOn || unlocked),
   });
 
   const handleNavigate = (href: string) => {
@@ -144,67 +162,76 @@ const App = () => {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/auth/callback" element={<AuthCallback />} />
-        <Route path="/invitations/accept" element={<AcceptInvitePage />} />
+        <Route
+          path="/invitations/accept"
+          element={
+            <PasskeyGate>
+              <AcceptInvitePage />
+            </PasskeyGate>
+          }
+        />
         <Route
           path="/*"
           element={
             <ProtectedRoute>
-              <OnboardingGuard>
-                <ShellWithBadges
-                  navigationItems={navigationItems}
-                  user={user}
-                  onNavigate={handleNavigate}
-                  onLogout={handleLogout}
-                  showIdleCountdown={showIdleCountdown}
-                  idleCountdownSeconds={remainingSeconds}
-                  assistantEnabled={assistantConfig.data?.enabled}
-                >
-                  <Routes>
-                    <Route path="/" element={<DashboardPage />} />
-                    <Route path="/dashboard" element={<DashboardPage />} />
-                    {/* A page the member may not open sends them to the dashboard. */}
-                    <Route
-                      path="/calendar"
-                      element={<RequirePermission permission="CALENDAR_READ"><CalendarPage /></RequirePermission>}
-                    />
-                    <Route
-                      path="/messages"
-                      element={<RequirePermission permission="MESSAGES"><MessagesPage /></RequirePermission>}
-                    />
-                    <Route
-                      path="/expenses"
-                      element={<RequirePermission permission="EXPENSES"><ExpensesPage /></RequirePermission>}
-                    />
-                    <Route
-                      path="/expenses/statements"
-                      element={<RequirePermission permission="STATEMENTS"><StatementsPage /></RequirePermission>}
-                    />
-                    <Route
-                      path="/documents"
-                      element={
-                        <RequirePermission permission="DOCUMENTS_READ_SHARED"><DocumentsPage /></RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="/contacts"
-                      element={<RequirePermission permission="CONTACTS_READ"><ContactsPage /></RequirePermission>}
-                    />
-                    <Route path="/settings" element={<SettingsPage />} />
-                    <Route
-                      path="/onboarding"
-                      element={
-                        <RequirePermission permission="ONBOARDING" allowWithoutFamily>
-                          <OnboardingPage />
-                        </RequirePermission>
-                      }
-                    />
-                    <Route
-                      path="/family-setup"
-                      element={<RequirePermission permission="CHILDREN_EDIT"><FamilySetupPage /></RequirePermission>}
-                    />
-                  </Routes>
-                </ShellWithBadges>
-              </OnboardingGuard>
+              <PasskeyGate>
+                <OnboardingGuard>
+                  <ShellWithBadges
+                    navigationItems={navigationItems}
+                    user={user}
+                    onNavigate={handleNavigate}
+                    onLogout={handleLogout}
+                    showIdleCountdown={showIdleCountdown}
+                    idleCountdownSeconds={remainingSeconds}
+                    assistantEnabled={assistantConfig.data?.enabled}
+                  >
+                    <Routes>
+                      <Route path="/" element={<DashboardPage />} />
+                      <Route path="/dashboard" element={<DashboardPage />} />
+                      {/* A page the member may not open sends them to the dashboard. */}
+                      <Route
+                        path="/calendar"
+                        element={<RequirePermission permission="CALENDAR_READ"><CalendarPage /></RequirePermission>}
+                      />
+                      <Route
+                        path="/messages"
+                        element={<RequirePermission permission="MESSAGES"><MessagesPage /></RequirePermission>}
+                      />
+                      <Route
+                        path="/expenses"
+                        element={<RequirePermission permission="EXPENSES"><ExpensesPage /></RequirePermission>}
+                      />
+                      <Route
+                        path="/expenses/statements"
+                        element={<RequirePermission permission="STATEMENTS"><StatementsPage /></RequirePermission>}
+                      />
+                      <Route
+                        path="/documents"
+                        element={
+                          <RequirePermission permission="DOCUMENTS_READ_SHARED"><DocumentsPage /></RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="/contacts"
+                        element={<RequirePermission permission="CONTACTS_READ"><ContactsPage /></RequirePermission>}
+                      />
+                      <Route path="/settings" element={<SettingsPage />} />
+                      <Route
+                        path="/onboarding"
+                        element={
+                          <RequirePermission permission="ONBOARDING" allowWithoutFamily>
+                            <OnboardingPage />
+                          </RequirePermission>
+                        }
+                      />
+                      <Route
+                        path="/family-setup"
+                        element={<RequirePermission permission="CHILDREN_EDIT"><FamilySetupPage /></RequirePermission>}
+                      />
+                    </Routes>
+                  </ShellWithBadges>
+                </OnboardingGuard>
+              </PasskeyGate>
             </ProtectedRoute>
           }
         />
@@ -219,7 +246,8 @@ const App = () => {
             isOpen={showWarning}
             remainingSeconds={remainingSeconds}
             onStayLoggedIn={resetTimer}
-            onLogout={handleLogout}
+            onLogout={handleIdleTimeout}
+            locks={lockOn}
           />
         </>
       )}

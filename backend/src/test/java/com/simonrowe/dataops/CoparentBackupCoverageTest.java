@@ -12,6 +12,7 @@ import com.simonrowe.migration.changeunits.V067CreateCoparentSchoolSuggestions;
 import com.simonrowe.migration.changeunits.V069CreateCoparentDocuments;
 import com.simonrowe.migration.changeunits.V072CreateCoparentContacts;
 import com.simonrowe.migration.changeunits.V073CreateCoparentViewers;
+import com.simonrowe.migration.changeunits.V074CreateCoparentPasskeys;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -51,7 +52,8 @@ class CoparentBackupCoverageTest extends AbstractIntegrationTest {
       V069CreateCoparentDocuments.OFFERS,
       V069CreateCoparentDocuments.NOTICES,
       V072CreateCoparentContacts.CONTACTS,
-      V073CreateCoparentViewers.VIEWERS);
+      V073CreateCoparentViewers.VIEWERS,
+      V074CreateCoparentPasskeys.PASSKEYS);
 
   @Autowired
   @Qualifier("coparentMongoTemplate")
@@ -80,6 +82,9 @@ class CoparentBackupCoverageTest extends AbstractIntegrationTest {
         .doesNotContain(AssistantProposalBatch.COLLECTION);
     assertThat(collections(RestoreService.class, "COPARENT_IMPORT_ORDER"))
         .doesNotContain(AssistantProposalBatch.COLLECTION);
+    // A passkey challenge lasts five minutes and an unlock a few hours; neither is restored.
+    assertThat(collections(BackupService.class, "COPARENT_BACKUP_COLLECTIONS"))
+        .doesNotContain(V074CreateCoparentPasskeys.CHALLENGES, V074CreateCoparentPasskeys.UNLOCKS);
   }
 
   @Test
@@ -160,6 +165,13 @@ class CoparentBackupCoverageTest extends AbstractIntegrationTest {
     assertThat(indexNames(V073CreateCoparentViewers.VIEWERS))
         .contains("idx_coparent_viewer_family_email", "idx_coparent_viewer_family_subject",
             "idx_coparent_viewer_subject_status");
+    assertThat(indexNames(V074CreateCoparentPasskeys.PASSKEYS))
+        .contains("idx_coparent_passkey_credential", "idx_coparent_passkey_subject",
+            "idx_coparent_passkey_user_handle");
+    assertThat(indexNames(V074CreateCoparentPasskeys.CHALLENGES))
+        .contains("idx_coparent_passkey_challenge_expiry");
+    assertThat(indexNames(V074CreateCoparentPasskeys.UNLOCKS))
+        .contains("idx_coparent_passkey_unlock_expiry");
   }
 
   private List<String> indexNames(final String collection) {

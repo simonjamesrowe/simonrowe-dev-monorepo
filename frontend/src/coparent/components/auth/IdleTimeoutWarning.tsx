@@ -5,6 +5,8 @@ export interface IdleTimeoutWarningProps {
   remainingSeconds: number;
   onStayLoggedIn: () => void;
   onLogout: () => void;
+  /** True when timing out locks the app (the passkey lock) rather than signing out. */
+  locks?: boolean;
 }
 
 export function IdleTimeoutWarning({
@@ -12,6 +14,7 @@ export function IdleTimeoutWarning({
   remainingSeconds,
   onStayLoggedIn,
   onLogout,
+  locks = false,
 }: IdleTimeoutWarningProps) {
   if (!isOpen) return null;
 
@@ -39,14 +42,15 @@ export function IdleTimeoutWarning({
                   id="idle-timeout-title"
                   className="text-xl font-semibold text-slate-900 dark:text-slate-100"
                 >
-                  Session expiring soon
+                  {locks ? 'CoParent will lock soon' : 'Session expiring soon'}
                 </h2>
                 <p
                   id="idle-timeout-description"
                   className="mt-1 text-sm text-slate-600 dark:text-slate-400"
                 >
-                  You have been inactive. You will be logged out automatically unless you stay
-                  logged in.
+                  {locks
+                    ? 'You have been inactive. CoParent will lock itself unless you keep it open.'
+                    : 'You have been inactive. You will be logged out automatically unless you stay logged in.'}
                 </p>
               </div>
             </div>
@@ -68,14 +72,14 @@ export function IdleTimeoutWarning({
                 onClick={onLogout}
                 className="cp-button cp-button--secondary"
               >
-                Log out now
+                {locks ? 'Lock now' : 'Log out now'}
               </button>
               <button
                 type="button"
                 onClick={onStayLoggedIn}
                 className="cp-button cp-button--primary"
               >
-                Stay logged in
+                {locks ? 'Keep it open' : 'Stay logged in'}
               </button>
             </div>
           </div>

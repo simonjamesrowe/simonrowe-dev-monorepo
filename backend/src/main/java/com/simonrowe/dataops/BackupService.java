@@ -117,7 +117,11 @@ public class BackupService {
       // The children's contacts (spec 058), typed in by parents and kept nowhere else.
       "contacts",
       // Family viewers (spec 059): who a parent let see the family, and what they may see.
-      "family_viewers"
+      "family_viewers",
+      // Passkeys hold public keys only. Without them a restore would lock every parent out
+      // until they signed in afresh and added one again. Their challenges and unlock sessions
+      // last minutes or hours and are deliberately not kept.
+      "passkeys"
   );
 
   /** Writes every file under {@code dir} into the archive below {@code prefix}. */

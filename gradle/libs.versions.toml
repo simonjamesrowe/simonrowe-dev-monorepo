@@ -24,8 +24,11 @@ googleAuthLibrary = "1.35.0"
 googleHttpClient = "1.47.0"
 temporal = "1.36.0"
 bouncycastle = "1.85"
+# CoParent passkey lock: server-side WebAuthn registration and assertion checks.
+webauthn = "2.10.1"
 
 [libraries]
+webauthn-server-core = { module = "com.yubico:webauthn-server-core", version.ref = "webauthn" }
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }

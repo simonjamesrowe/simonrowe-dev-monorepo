@@ -1,6 +1,8 @@
 import type { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import axios from 'axios';
 
+import { getUnlockToken, setUnlockToken } from '../passkey/unlock';
+
 const API_URL = '/api/coparent';
 
 // Create axios instance
@@ -31,6 +33,12 @@ apiClient.interceptors.request.use(
         console.error('Failed to get access token:', error);
       }
     }
+    // The passkey lock's unlock (lib/passkey/unlock.ts). Without it every CoParent request but
+    // the lock's own answers 423 while the lock is on.
+    const unlock = getUnlockToken();
+    if (unlock && !config.headers['X-CoParent-Unlock']) {
+      config.headers['X-CoParent-Unlock'] = unlock;
+    }
     return config;
   },
   (error) => {
@@ -42,7 +50,13 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 423) {
+      // The unlock has expired or was ended: forget it, and the lock screen comes back. Only the
+      // unlock this request carried, so a late answer cannot undo a newer unlock.
+      if (error.config?.headers?.['X-CoParent-Unlock'] === getUnlockToken()) {
+        setUnlockToken(null);
+      }
+    } else if (error.response?.status === 401) {
       // Token expired or invalid - could trigger re-authentication
       console.error('Authentication error - token may be expired');
     }

@@ -41,6 +41,15 @@ coparent:
   # Family document files (spec 057): passports, certificates, care plans. Same rule as
   # receipts: relative locally, absolute on its own volume in production, never under uploads/.
   document-path: ${COPARENT_DOCUMENT_PATH:coparent-documents/}
+  passkey:
+    # Every CoParent request needs an unlock from a passkey (Face ID or the device PIN), so the
+    # app can keep people signed in for weeks. Off here, on in prod compose.
+    required: ${COPARENT_PASSKEY_REQUIRED:false}
+    # The CoParent Auth0 application's client id, to pin the audience of the ID token that
+    # proves a recent sign-in. Optional: see RecentSignIn.
+    id-token-audience: ${COPARENT_PASSKEY_ID_TOKEN_AUDIENCE:}
+    sign-in-window: ${COPARENT_PASSKEY_SIGN_IN_WINDOW:10m}
+    unlock-lifetime: ${COPARENT_PASSKEY_UNLOCK_LIFETIME:12h}
   assistant:
     enabled: ${COPARENT_ASSISTANT_ENABLED:false}
     # Luna, not nano. On a four-item note (an expense, a weekly lesson, a jab and a message),

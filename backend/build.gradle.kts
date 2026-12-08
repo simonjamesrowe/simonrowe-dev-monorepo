@@ -287,6 +287,7 @@ dependencies {
     implementation(libs.spring.ai.vector.store.advisor)
     implementation(libs.spring.boot.starter.websocket)
     implementation(libs.bucket4j.core)
+    implementation(libs.webauthn.server.core)
     implementation(libs.spring.boot.starter.security.oauth2.resource.server)
     implementation(libs.thumbnailator)
     implementation(libs.mongock.springboot.v3)
