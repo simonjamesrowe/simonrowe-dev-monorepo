@@ -19744,3 +19744,85 @@ label.meals-button { position: relative; }
 @media (prefers-color-scheme: dark) {
   .coparent-app .coparent-lock__button--quiet { color: #5eead4; }
 }
+
+/* CoParent's lock and passkey setup (PasskeyGate's PasskeyPanel): one large fingerprint button
+   and small icon controls. Inside .coparent-app, whose frozen preflight strips button padding
+   and background, hence the .coparent-app prefix on each button rule. */
+.coparent-lock__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 22rem;
+  text-align: center;
+  animation: coparent-lock-in 240ms ease-out;
+}
+@keyframes coparent-lock-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.coparent-lock__brand {
+  margin: 0 0 2.5rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.coparent-app .coparent-lock__key {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 7.5rem;
+  height: 7.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #0d9488;
+  color: #ffffff;
+  box-shadow: 0 14px 40px rgb(13 148 136 / 35%);
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+}
+.coparent-app .coparent-lock__key svg { width: 3.75rem; height: 3.75rem; }
+.coparent-app .coparent-lock__key:hover:not(:disabled) { transform: scale(1.04); }
+.coparent-app .coparent-lock__key:active:not(:disabled) { transform: scale(0.97); }
+.coparent-app .coparent-lock__key:focus-visible { outline: 3px solid #5eead4; outline-offset: 4px; }
+.coparent-app .coparent-lock__key:disabled { cursor: progress; opacity: 0.75; }
+.coparent-lock__key--busy::after {
+  content: '';
+  position: absolute;
+  inset: -0.5rem;
+  border-radius: 999px;
+  border: 2px solid #0d9488;
+  animation: coparent-lock-pulse 1.2s ease-out infinite;
+}
+@keyframes coparent-lock-pulse {
+  from { opacity: 0.8; transform: scale(0.92); }
+  to { opacity: 0; transform: scale(1.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coparent-lock__panel, .coparent-lock__key--busy::after { animation: none; }
+}
+.coparent-lock__hint { margin: 1.25rem 0 0; font-size: 0.95rem; color: #475569; }
+.coparent-lock__panel .coparent-lock__error { margin: 1rem 0 0; }
+.coparent-lock__tools { display: flex; gap: 2rem; margin-top: 3rem; }
+.coparent-app .coparent-lock__tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.coparent-app .coparent-lock__tool svg { width: 1.35rem; height: 1.35rem; }
+.coparent-app .coparent-lock__tool:hover { color: #0f766e; }
+.coparent-app .coparent-lock__tool:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; border-radius: 0.5rem; }
+@media (prefers-color-scheme: dark) {
+  .coparent-lock__hint { color: #94a3b8; }
+  .coparent-app .coparent-lock__tool { color: #94a3b8; }
+  .coparent-app .coparent-lock__tool:hover { color: #5eead4; }
+}

@@ -49,7 +49,7 @@ describe('LoginPage', () => {
     expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument();
   });
 
-  it('calls loginWithRedirect on sign in click', async () => {
+  it('asks Auth0 for a fresh sign-in, so a passkey can be added straight after it', async () => {
     const user = userEvent.setup();
 
     render(
@@ -59,7 +59,9 @@ describe('LoginPage', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(loginWithRedirectMock).toHaveBeenCalledWith();
+    // max_age 0: an old single sign-on session's auth_time would make the passkey setup ask for
+    // a second sign-in.
+    expect(loginWithRedirectMock).toHaveBeenCalledWith({ authorizationParams: { max_age: 0 } });
   });
 
   it('calls loginWithRedirect with signup hint on create account click', async () => {
@@ -74,6 +76,7 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('button', { name: 'Create account' }));
     expect(loginWithRedirectMock).toHaveBeenCalledWith({
       authorizationParams: {
+        max_age: 0,
         screen_hint: 'signup',
       },
     });

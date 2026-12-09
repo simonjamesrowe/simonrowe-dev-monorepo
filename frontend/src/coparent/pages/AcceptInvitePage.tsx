@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useAcceptInvitation } from '../hooks/api/useInvitations';
+import { FRESH_SIGN_IN } from '../lib/auth/freshSignIn';
 
 const AcceptInvitePage = () => {
   const [token] = useState(() => {
@@ -34,6 +35,8 @@ const AcceptInvitePage = () => {
 
     if (!isAuthenticated) {
       loginWithRedirect({
+        // Accepting is usually someone's first sign-in, and a passkey is added next.
+        authorizationParams: FRESH_SIGN_IN,
         appState: {
           returnTo: `/invitations/accept#token=${encodeURIComponent(token)}`,
         },

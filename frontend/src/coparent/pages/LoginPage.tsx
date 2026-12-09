@@ -1,26 +1,45 @@
 import { useAuth0 } from '@auth0/auth0-react';
-import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useSyncExternalStore } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { clearAuth0Cache } from '../lib/auth/clearAuth0Cache';
+import { FRESH_SIGN_IN } from '../lib/auth/freshSignIn';
+import { getUnlockToken, subscribeUnlock } from '../lib/passkey/unlock';
+import { usePasskeySignIn } from '../lib/passkey/usePasskeySignIn';
+import { passkeysSupported } from '../lib/passkey/webauthn';
 
 const LoginPage = () => {
   const { loginWithRedirect, isAuthenticated, isLoading } = useAuth0();
   const navigate = useNavigate();
+  const location = useLocation();
+  const unlocked = useSyncExternalStore(subscribeUnlock, getUnlockToken) !== null;
+  const passkey = usePasskeySignIn();
+  const offerPasskey = passkeysSupported();
+  const returnTo =
+    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/dashboard';
 
   useEffect(() => {
-    if (!isLoading && isAuthenticated) {
-      navigate('/dashboard', { replace: true });
+    if (unlocked || (!isLoading && isAuthenticated)) {
+      navigate(unlocked ? returnTo : '/dashboard', { replace: true });
     }
-  }, [isAuthenticated, isLoading, navigate]);
+  }, [unlocked, isAuthenticated, isLoading, navigate, returnTo]);
 
+  // Fetched before any tap: Safari lets a tap start a passkey only if nothing slow comes first.
+  const { prepare } = passkey;
+  useEffect(() => {
+    if (offerPasskey) void prepare();
+  }, [offerPasskey, prepare]);
+
+  // Only a device without a passkey reaches this button, and it adds one next: the sign-in must
+  // be fresh for that (lib/auth/freshSignIn.ts).
   const handleLogin = () => {
-    loginWithRedirect();
+    loginWithRedirect({ authorizationParams: FRESH_SIGN_IN });
   };
 
   const handleSignup = () => {
     loginWithRedirect({
       authorizationParams: {
+        ...FRESH_SIGN_IN,
         screen_hint: 'signup',
       },
     });
@@ -101,6 +120,35 @@ const LoginPage = () => {
           {/* Login Card */}
           <div className="rounded-3xl border border-slate-200/60 bg-white/80 p-8 shadow-2xl shadow-slate-200/40 backdrop-blur-xl sm:p-10 dark:border-slate-700/60 dark:bg-slate-900/60 dark:shadow-slate-950/50">
             <div className="space-y-4">
+              {offerPasskey && (
+                <button
+                  type="button"
+                  onClick={() => passkey.ceremony && void passkey.attempt(passkey.ceremony, false)}
+                  disabled={passkey.busy || !passkey.ceremony}
+                  className="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-slate-900 px-6 py-4 text-lg font-semibold text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:translate-y-0 disabled:opacity-60 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+                >
+                  <svg
+                    className="h-5 w-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M7.864 4.243A7.5 7.5 0 0 1 19.5 10.5c0 2.92-.556 5.709-1.568 8.268M5.742 6.364A7.465 7.465 0 0 0 4.5 10.5a7.464 7.464 0 0 1-1.15 3.993m1.989 3.559A11.209 11.209 0 0 0 8.25 10.5a3.75 3.75 0 1 1 7.5 0c0 .527-.021 1.049-.064 1.565M12 10.5a14.94 14.94 0 0 1-3.6 9.75m6.633-4.596a18.666 18.666 0 0 1-2.485 5.33"
+                    />
+                  </svg>
+                  Sign in with a passkey
+                </button>
+              )}
+              {passkey.error && (
+                <p role="alert" className="text-center text-sm text-rose-600 dark:text-rose-400">
+                  {passkey.error}
+                </p>
+              )}
               <button
                 onClick={handleLogin}
                 className="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-teal-600 px-6 py-4 text-lg font-semibold text-white shadow-lg shadow-teal-500/25 transition-all duration-200 hover:-translate-y-0.5 hover:bg-teal-700 hover:shadow-xl hover:shadow-teal-500/30 active:translate-y-0"

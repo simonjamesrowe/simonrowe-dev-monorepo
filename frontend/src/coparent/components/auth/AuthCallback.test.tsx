@@ -21,7 +21,7 @@ vi.mock('../../hooks/api/useParents', () => ({
 
 const passkeyApi = vi.hoisted(() => ({
   fetchPasskeyStatus: vi.fn(),
-  startUnlock: vi.fn(),
+  startSignIn: vi.fn(),
   endUnlock: vi.fn(),
 }));
 vi.mock('../../lib/passkey/passkeyApi', async (original) => ({
@@ -56,7 +56,7 @@ describe('AuthCallback', () => {
   it('asks for the passkey before loading the profile, then carries on signing in', async () => {
     passkeyApi.fetchPasskeyStatus.mockResolvedValue({ required: true, enrolled: true });
     // The unlock is never answered here: the lock screen just has to be what shows.
-    passkeyApi.startUnlock.mockReturnValue(new Promise(() => {}));
+    passkeyApi.startSignIn.mockReturnValue(new Promise(() => {}));
     mockedUseCurrentUser.mockReturnValue({
       data: undefined,
       isLoading: true,
@@ -74,7 +74,7 @@ describe('AuthCallback', () => {
 
     // Loading the profile while locked is refused with 423, which ended every sign-in on
     // "We couldn't finish signing you in".
-    expect(await screen.findByRole('heading', { name: 'CoParent is locked' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Unlock' })).toBeInTheDocument();
     expect(mockedUseCurrentUser).not.toHaveBeenCalledWith(true);
 
     act(() => setUnlockToken('unlocked'));

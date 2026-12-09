@@ -42,6 +42,18 @@ export async function finishUnlock(requestId: string, credential: string): Promi
   ).data.unlockToken;
 }
 
+/** Starts signing in with whichever passkey this device holds. Needs no Auth0 session. */
+export async function startSignIn(): Promise<Ceremony> {
+  return (await apiClient.post<Ceremony>('/passkeys/sign-in/options')).data;
+}
+
+/** Signs in with the passkey's answer; the unlock returned is the whole CoParent session. */
+export async function finishSignIn(requestId: string, credential: string): Promise<string> {
+  return (
+    await apiClient.post<{ unlockToken: string }>('/passkeys/sign-in', { requestId, credential })
+  ).data.unlockToken;
+}
+
 /** Ends an unlock on the server too, so it stops working before it expires. Best effort. */
 export function endUnlock(token: string): void {
   apiClient

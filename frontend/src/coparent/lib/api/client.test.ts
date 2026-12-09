@@ -94,6 +94,33 @@ describe('passkey unlock', () => {
     setUnlockToken(null);
   });
 
+  it('signs in with the passkey session alone, never asking Auth0 for a token', async () => {
+    const auth0 = vi.fn(async () => 'auth0-token');
+    setTokenGetter(auth0);
+    setUnlockToken('session-1');
+    const originalAdapter = apiClient.defaults.adapter;
+    let headers: Record<string, string> = {};
+    apiClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      headers = config.headers as Record<string, string>;
+      return { data: {}, status: 200, statusText: '', headers: {}, config };
+    };
+    try {
+      await apiClient.get('/families');
+    } finally {
+      apiClient.defaults.adapter = originalAdapter;
+      setUnlockToken(null);
+    }
+    expect(headers['X-CoParent-Unlock']).toBe('session-1');
+    expect(headers.Authorization).toBeUndefined();
+    expect(auth0).not.toHaveBeenCalled();
+  });
+
+  it('forgets a passkey session the server no longer knows (401)', async () => {
+    setUnlockToken('expired');
+    await call(401);
+    expect(getUnlockToken()).toBeNull();
+  });
+
   it('forgets the unlock the server calls locked, so the lock screen comes back', async () => {
     setUnlockToken('unlock-2');
     await call(423);

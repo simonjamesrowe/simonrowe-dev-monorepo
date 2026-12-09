@@ -11,6 +11,8 @@ public class PasskeyException extends RuntimeException {
   public static final String PASSKEY_FAILED = "passkey_failed";
   /** Unlocking was asked for by someone with no passkey. */
   public static final String NO_PASSKEY = "no_passkey";
+  /** Too many sign-ins were started this minute; the button can be pressed again shortly. */
+  public static final String SLOW_DOWN = "slow_down";
 
   private final HttpStatus status;
   private final String code;

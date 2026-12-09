@@ -1,6 +1,9 @@
 import { useAuth0 } from '@auth0/auth0-react';
-import type { ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+
+import { hasPasskeyOnDevice } from '../../lib/passkey/device';
+import { getUnlockToken, subscribeUnlock } from '../../lib/passkey/unlock';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -9,6 +12,13 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading } = useAuth0();
   const location = useLocation();
+  const unlocked = useSyncExternalStore(subscribeUnlock, getUnlockToken) !== null;
+
+  // A passkey sign-in is a session of its own, and a device with a passkey opens on the lock
+  // screen (PasskeyGate) rather than the sign-in page: neither needs Auth0.
+  if (unlocked || hasPasskeyOnDevice()) {
+    return <>{children}</>;
+  }
 
   if (isLoading) {
     return (
