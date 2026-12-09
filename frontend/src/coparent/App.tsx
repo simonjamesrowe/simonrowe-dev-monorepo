@@ -23,10 +23,11 @@ import {
 import { UpdateNotification, OfflineIndicator, InstallPrompt } from './components/pwa';
 import type { NavigationItem } from './components/shell';
 import { ShellWithBadges } from './components/shell';
-import { useApiClient, useAssistantConfig } from './hooks/api';
+import { useApiClient, useAssistantConfig, useCurrentUser } from './hooks/api';
 import { useIdleTimeout } from './hooks/useIdleTimeout';
 import { initDB, initSync } from './lib/pwa';
 import { clearIdleActivity } from './lib/auth/idleActivity';
+import { forgetPasskeyOnDevice } from './lib/passkey/device';
 import { lockApp, PASSKEY_STATUS_KEY } from './lib/passkey/lock';
 import { fetchPasskeyStatus } from './lib/passkey/passkeyApi';
 import { getUnlockToken, subscribeUnlock } from './lib/passkey/unlock';
@@ -60,28 +61,40 @@ const App = () => {
 
   const { user: authUser, logout, isAuthenticated } = useAuth0();
   useApiClient();
-  const assistantConfig = useAssistantConfig(isAuthenticated);
+  // A passkey sign-in is a session of its own, with no Auth0 session behind it.
+  const unlocked = useSyncExternalStore(subscribeUnlock, getUnlockToken) !== null;
+  const signedIn = isAuthenticated || unlocked;
+  const assistantConfig = useAssistantConfig(signedIn);
+  // Signed in with a passkey alone there is no Auth0 profile, so the name comes from CoParent.
+  const me = useCurrentUser(unlocked && !authUser);
 
   const user = authUser
     ? {
         name: authUser.name || authUser.email || 'Parent',
         avatarUrl: authUser.picture,
       }
-    : undefined;
+    : me.data
+      ? { name: me.data.profiles[0]?.fullName || me.data.email || 'Parent' }
+      : undefined;
 
   const handleLogout = () => {
+    lockApp();
+    forgetPasskeyOnDevice();
     clearIdleActivity();
-    logout({ logoutParams: { returnTo: window.location.origin } });
+    if (isAuthenticated) {
+      logout({ logoutParams: { returnTo: window.location.origin } });
+    } else {
+      window.location.assign('/login');
+    }
   };
 
   // With the passkey lock on, being idle locks the app instead of signing out: staying signed
   // in is the point, and the lock is what protects it.
   // While locked there is nothing to time out, and timing out then would sign them out.
-  const unlocked = useSyncExternalStore(subscribeUnlock, getUnlockToken) !== null;
   const passkeyStatus = useQuery({
     queryKey: PASSKEY_STATUS_KEY,
     queryFn: fetchPasskeyStatus,
-    enabled: isAuthenticated,
+    enabled: signedIn,
     staleTime: Infinity,
   });
   const lockOn = passkeyStatus.data?.required === true;
@@ -100,7 +113,7 @@ const App = () => {
     timeout: idleTimeoutMs,
     warningTime: warningTimeMs,
     onTimeout: handleIdleTimeout,
-    enabled: isAuthenticated && (!lockOn || unlocked),
+    enabled: signedIn && (!lockOn || unlocked),
   });
 
   const handleNavigate = (href: string) => {
@@ -183,6 +196,7 @@ const App = () => {
                     onLogout={handleLogout}
                     showIdleCountdown={showIdleCountdown}
                     idleCountdownSeconds={remainingSeconds}
+                    idleLocks={lockOn}
                     assistantEnabled={assistantConfig.data?.enabled}
                   >
                     <Routes>
@@ -237,7 +251,7 @@ const App = () => {
         />
       </Routes>
 
-      {isAuthenticated && (
+      {signedIn && (
         <>
           <UpdateNotification />
           <OfflineIndicator />

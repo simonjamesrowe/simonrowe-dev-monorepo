@@ -53,8 +53,15 @@ public class RecentSignIn {
     this.decoders = decoders;
   }
 
-  /** Refuses unless {@code idToken} shows that {@code subject} signed in within the window. */
-  public void require(final String subject, final String idToken) {
+  /**
+   * Refuses unless {@code idToken} shows that {@code subject} signed in within the window.
+   *
+   * @return the token's email when Auth0 says it is verified, or null. A passkey sign-in has no
+   *     Auth0 token to read the email from later, so it is kept with the passkey, and this is
+   *     the one place it is certain to be present: the access token carries CoParent's email
+   *     claim only when Auth0 adds it for this application.
+   */
+  public String require(final String subject, final String idToken) {
     if (idToken == null || idToken.isBlank() || idToken.length() > 8192) {
       throw signInAgain();
     }
@@ -78,6 +85,9 @@ public class RecentSignIn {
         || signedIn.isBefore(now.minus(properties.signInWindow()))) {
       throw signInAgain();
     }
+    final String email = token.getClaimAsString("email");
+    return Boolean.TRUE.equals(token.getClaimAsBoolean("email_verified"))
+        && email != null && !email.isBlank() ? email.trim().toLowerCase() : null;
   }
 
   private static Instant authTime(final Jwt token) {

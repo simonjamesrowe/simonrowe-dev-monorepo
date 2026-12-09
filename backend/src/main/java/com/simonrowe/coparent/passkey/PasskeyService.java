@@ -36,6 +36,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import java.util.HexFormat;
+import java.util.Optional;
 import java.util.Set;
 import org.bson.Document;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -53,6 +54,12 @@ import org.springframework.stereotype.Service;
  *
  * <p>An unlock gives the app a random token, kept in its memory only. The server stores the
  * token's SHA-256, never the token, so a database read hands nobody an unlock.
+ *
+ * <p>A passkey is also a way to sign in ({@link #startSignIn}): the phone offers the passkeys it
+ * holds for this site, the person picks theirs with Face ID or a PIN, and the passkey's user
+ * handle says who they are. The unlock it returns is then the person's whole session for
+ * CoParent ({@code PasskeySessionFilter}), so after the first sign-in Auth0 is needed only to add
+ * a passkey on another device.
  */
 @Service
 public class PasskeyService {
@@ -97,6 +104,26 @@ public class PasskeyService {
     return new Status(properties.required(), store.hasPasskey(subject));
   }
 
+  /** Keeps the person's verified email with their passkeys, for passkey sign-ins later. */
+  public void rememberEmail(final String subject, final String email) {
+    store.rememberEmail(subject, email);
+  }
+
+  /** The person a live unlock belongs to, when it is one: their CoParent session. */
+  public Optional<Session> session(final String token) {
+    if (token == null || token.isBlank() || token.length() > 128) {
+      return Optional.empty();
+    }
+    final Document unlock = mongo.findOne(query(where("_id").is(hash(token))
+        .and("expiresAt").gt(Date.from(clock.instant()))), Document.class,
+        V074CreateCoparentPasskeys.UNLOCKS);
+    if (unlock == null || unlock.getString("subject") == null) {
+      return Optional.empty();
+    }
+    return Optional.of(new Session(unlock.getString("subject"), unlock.getString("email"),
+        unlock.getDate("expiresAt").toInstant()));
+  }
+
   /** Whether {@code token} is a live unlock for {@code subject}. */
   public boolean isUnlocked(final String subject, final String token) {
     if (token == null || token.isBlank() || token.length() > 128) {
@@ -119,21 +146,23 @@ public class PasskeyService {
    * Starts adding a passkey on this device. The caller must already have checked a recent
    * sign-in ({@link RecentSignIn}).
    */
-  public Ceremony startRegistration(final String subject, final String name) {
+  public Ceremony startRegistration(final String subject, final String email) {
     final ByteArray userHandle = store.getUserHandleForUsername(subject)
         .orElseGet(() -> new ByteArray(randomBytes(32)));
-    final String label = name == null || name.isBlank() ? "CoParent" : name;
+    final String label = email == null || email.isBlank() ? "CoParent" : email;
     final PublicKeyCredentialCreationOptions options = relyingParty.startRegistration(
         StartRegistrationOptions.builder()
             .user(UserIdentity.builder().name(label).displayName(label).id(userHandle).build())
             .authenticatorSelection(AuthenticatorSelectionCriteria.builder()
-                .residentKey(ResidentKeyRequirement.PREFERRED)
+                // Required, so the passkey can sign in on its own: the phone finds it with no
+                // username, which is what lets CoParent open without Auth0.
+                .residentKey(ResidentKeyRequirement.REQUIRED)
                 .userVerification(UserVerificationRequirement.REQUIRED)
                 .build())
             .timeout(CEREMONY_TIMEOUT_MS)
             .build());
     try {
-      final String requestId = saveChallenge(subject, Kind.REGISTER, options.toJson());
+      final String requestId = saveChallenge(subject, Kind.REGISTER, options.toJson(), email);
       return new Ceremony(requestId, options.toCredentialsCreateJson());
     } catch (JsonProcessingException exception) {
       throw new IllegalStateException("Could not write passkey options", exception);
@@ -141,12 +170,15 @@ public class PasskeyService {
   }
 
   /** Checks the phone's new passkey, keeps it, and unlocks the app. */
-  public String finishRegistration(final String subject, final String requestId,
-      final String credentialJson) {
-    final String stored = takeChallenge(subject, Kind.REGISTER, requestId);
+  public String finishRegistration(final String subject, final String email,
+      final String requestId, final String credentialJson) {
+    final Document challenge = takeChallenge(subject, Kind.REGISTER, requestId);
+    // The email checked when the registration started (RecentSignIn), else this request's own.
+    final String verifiedEmail = challenge.getString("email") != null
+        ? challenge.getString("email") : email;
     try {
       final PublicKeyCredentialCreationOptions request =
-          PublicKeyCredentialCreationOptions.fromJson(stored);
+          PublicKeyCredentialCreationOptions.fromJson(challenge.getString("request"));
       final RegistrationResult result = relyingParty.finishRegistration(
           FinishRegistrationOptions.builder()
               .request(request)
@@ -156,9 +188,9 @@ public class PasskeyService {
       if (!result.isUserVerified()) {
         throw failed();
       }
-      store.save(subject, request.getUser().getId(), result.getKeyId().getId(),
+      store.save(subject, verifiedEmail, request.getUser().getId(), result.getKeyId().getId(),
           result.getPublicKeyCose(), result.getSignatureCount(), clock.instant());
-      return openUnlock(subject);
+      return openUnlock(subject, verifiedEmail);
     } catch (RegistrationFailedException | IOException exception) {
       throw failed();
     } catch (org.springframework.dao.DuplicateKeyException exception) {
@@ -179,7 +211,7 @@ public class PasskeyService {
         .timeout(CEREMONY_TIMEOUT_MS)
         .build());
     try {
-      final String requestId = saveChallenge(subject, Kind.UNLOCK, request.toJson());
+      final String requestId = saveChallenge(subject, Kind.UNLOCK, request.toJson(), null);
       return new Ceremony(requestId, request.toCredentialsGetJson());
     } catch (JsonProcessingException exception) {
       throw new IllegalStateException("Could not write passkey options", exception);
@@ -187,9 +219,9 @@ public class PasskeyService {
   }
 
   /** Checks the phone's signature and unlocks the app. */
-  public String finishUnlock(final String subject, final String requestId,
+  public String finishUnlock(final String subject, final String email, final String requestId,
       final String credentialJson) {
-    final String stored = takeChallenge(subject, Kind.UNLOCK, requestId);
+    final String stored = takeChallenge(subject, Kind.UNLOCK, requestId).getString("request");
     try {
       final AssertionResult result = relyingParty.finishAssertion(FinishAssertionOptions.builder()
           .request(AssertionRequest.fromJson(stored))
@@ -203,35 +235,86 @@ public class PasskeyService {
       }
       store.used(result.getCredential().getCredentialId(), result.getSignatureCount(),
           clock.instant());
-      return openUnlock(subject);
+      store.rememberEmail(subject, email);
+      return openUnlock(subject, email);
     } catch (AssertionFailedException | IOException exception) {
       throw failed();
     }
   }
 
-  private String openUnlock(final String subject) {
+  /**
+   * Starts a sign-in with a passkey, for nobody in particular: the options name no person and no
+   * passkey, so the phone offers whichever passkeys it holds for this site.
+   */
+  public Ceremony startSignIn() {
+    final AssertionRequest request = relyingParty.startAssertion(StartAssertionOptions.builder()
+        .userVerification(UserVerificationRequirement.REQUIRED)
+        .timeout(CEREMONY_TIMEOUT_MS)
+        .build());
+    try {
+      final String requestId = saveChallenge(null, Kind.SIGN_IN, request.toJson(), null);
+      return new Ceremony(requestId, request.toCredentialsGetJson());
+    } catch (JsonProcessingException exception) {
+      throw new IllegalStateException("Could not write passkey options", exception);
+    }
+  }
+
+  /**
+   * Checks the phone's signature and signs its owner in. Who they are comes from the passkey's
+   * user handle, which the library resolves through {@link PasskeyStore}; the signature over a
+   * one-use challenge, with Face ID or a PIN, is what proves it.
+   */
+  public String finishSignIn(final String requestId, final String credentialJson) {
+    final String stored = takeChallenge(null, Kind.SIGN_IN, requestId).getString("request");
+    try {
+      final AssertionResult result = relyingParty.finishAssertion(FinishAssertionOptions.builder()
+          .request(AssertionRequest.fromJson(stored))
+          .response(PublicKeyCredential.parseAssertionResponseJson(bounded(credentialJson)))
+          .build());
+      // The library's result is checked again here, so signing someone in never rests on a
+      // value it might leave null in another version.
+      final String subject = result.getUsername();
+      if (!result.isSuccess() || !result.isUserVerified() || subject == null
+          || subject.isBlank()) {
+        throw failed();
+      }
+      store.used(result.getCredential().getCredentialId(), result.getSignatureCount(),
+          clock.instant());
+      return openUnlock(subject, store.email(subject));
+    } catch (AssertionFailedException | IOException exception) {
+      throw failed();
+    }
+  }
+
+  private String openUnlock(final String subject, final String email) {
     final String token = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes(32));
     mongo.insert(new Document("_id", hash(token))
         .append("subject", subject)
+        .append("email", email)
         .append("expiresAt", Date.from(clock.instant().plus(properties.unlockLifetime()))),
         V074CreateCoparentPasskeys.UNLOCKS);
     return token;
   }
 
-  private String saveChallenge(final String subject, final Kind kind, final String request) {
+  private String saveChallenge(final String subject, final Kind kind, final String request,
+      final String email) {
     final String requestId =
         Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes(24));
     mongo.insert(new Document("_id", requestId)
         .append("subject", subject)
         .append("kind", kind.name())
         .append("request", request)
+        .append("email", email)
         .append("expiresAt", Date.from(clock.instant().plus(CHALLENGE_LIFETIME))),
         V074CreateCoparentPasskeys.CHALLENGES);
     return requestId;
   }
 
-  /** Removes and returns a live challenge of this person's, so it can be answered once only. */
-  private String takeChallenge(final String subject, final Kind kind, final String requestId) {
+  /**
+   * Removes and returns a live challenge of this person's, so it can be answered once only. A
+   * sign-in's challenge belongs to nobody yet, so its subject is null.
+   */
+  private Document takeChallenge(final String subject, final Kind kind, final String requestId) {
     if (requestId == null || requestId.isBlank() || requestId.length() > 64) {
       throw failed();
     }
@@ -243,7 +326,7 @@ public class PasskeyService {
     if (challenge == null) {
       throw failed();
     }
-    return challenge.getString("request");
+    return challenge;
   }
 
   private static String bounded(final String credentialJson) {
@@ -276,11 +359,16 @@ public class PasskeyService {
 
   private enum Kind {
     REGISTER,
-    UNLOCK
+    UNLOCK,
+    SIGN_IN
   }
 
   /** Whether the lock is on and whether the caller has a passkey. */
   public record Status(boolean required, boolean enrolled) {
+  }
+
+  /** Who a live unlock belongs to, and until when. The email may be null. */
+  public record Session(String subject, String email, Instant expiresAt) {
   }
 
   /** A started registration or unlock: its id and the options to hand to the browser. */

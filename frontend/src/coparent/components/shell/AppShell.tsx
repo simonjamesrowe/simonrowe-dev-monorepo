@@ -34,6 +34,8 @@ export interface AppShellProps {
   onLogout?: () => void;
   showIdleCountdown?: boolean;
   idleCountdownSeconds?: number;
+  /** Whether being idle locks the app (the passkey lock) rather than signing out. */
+  idleLocks?: boolean;
   assistantEnabled?: boolean;
 }
 
@@ -52,8 +54,10 @@ export function AppShell({
   onLogout,
   showIdleCountdown,
   idleCountdownSeconds,
+  idleLocks = false,
   assistantEnabled = false,
 }: AppShellProps) {
+  const idleAction = idleLocks ? 'Auto lock' : 'Auto logout';
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const shouldShowCountdown =
@@ -75,7 +79,7 @@ export function AppShell({
             <span className="text-xl font-bold text-slate-900 dark:text-white">CoParent</span>
             {shouldShowCountdown && countdownLabel && (
               <span className="rounded-full border border-amber-200/80 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                Auto logout {countdownLabel}
+                {idleAction} {countdownLabel}
               </span>
             )}
           </div>
@@ -128,7 +132,7 @@ export function AppShell({
           {shouldShowCountdown && countdownLabel && (
             <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
               <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
-              Auto logout in {countdownLabel}
+              {idleAction} in {countdownLabel}
             </div>
           )}
         </div>

@@ -40,10 +40,15 @@ public class PasskeyStore implements CredentialRepository {
     return mongo.exists(query(where("subject").is(subject)), V074CreateCoparentPasskeys.PASSKEYS);
   }
 
-  /** Saves a passkey a registration has just verified. */
-  public void save(final String subject, final ByteArray userHandle, final ByteArray credentialId,
-      final ByteArray publicKeyCose, final long signatureCount, final Instant now) {
+  /**
+   * Saves a passkey a registration has just verified, with the person's verified email: signing
+   * in with the passkey later has no Auth0 token to read it from.
+   */
+  public void save(final String subject, final String email, final ByteArray userHandle,
+      final ByteArray credentialId, final ByteArray publicKeyCose, final long signatureCount,
+      final Instant now) {
     mongo.insert(new Document("subject", subject)
+        .append("email", email)
         .append("userHandle", userHandle.getBase64Url())
         .append("credentialId", credentialId.getBase64Url())
         .append("publicKeyCose", publicKeyCose.getBase64Url())
@@ -57,6 +62,24 @@ public class PasskeyStore implements CredentialRepository {
     mongo.updateFirst(query(where("credentialId").is(credentialId.getBase64Url())),
         new Update().set("signatureCount", signatureCount).set("lastUsedAt", Date.from(now)),
         V074CreateCoparentPasskeys.PASSKEYS);
+  }
+
+  /** The verified email last seen for this person, or null when none was ever recorded. */
+  public String email(final String subject) {
+    final Document row = mongo.findOne(query(where("subject").is(subject)
+        .and("email").ne(null)), Document.class, V074CreateCoparentPasskeys.PASSKEYS);
+    return row == null ? null : row.getString("email");
+  }
+
+  /** Keeps the email current when the person is seen through Auth0 again. */
+  public void rememberEmail(final String subject, final String email) {
+    if (email == null || email.isBlank()) {
+      return;
+    }
+    final String normalised = email.trim().toLowerCase();
+    // Only rows that differ, so the status check on every open writes nothing most of the time.
+    mongo.updateMulti(query(where("subject").is(subject).and("email").ne(normalised)),
+        new Update().set("email", normalised), V074CreateCoparentPasskeys.PASSKEYS);
   }
 
   @Override

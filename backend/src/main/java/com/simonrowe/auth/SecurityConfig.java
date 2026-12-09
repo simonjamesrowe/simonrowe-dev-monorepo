@@ -1,6 +1,10 @@
 package com.simonrowe.auth;
 
 import com.simonrowe.coparent.config.CoparentFeatureFilter;
+import com.simonrowe.coparent.config.CoparentProperties;
+import com.simonrowe.coparent.passkey.PasskeyService;
+import com.simonrowe.coparent.passkey.PasskeySessionFilter;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -28,7 +32,9 @@ public class SecurityConfig {
   public SecurityFilterChain filterChain(
       final HttpSecurity http,
       final RolesJwtAuthenticationConverter rolesConverter,
-      final CoparentFeatureFilter coparentFeatureFilter
+      final CoparentFeatureFilter coparentFeatureFilter,
+      final ObjectProvider<PasskeyService> passkeys,
+      final ObjectProvider<CoparentProperties> coparentProperties
   ) throws Exception {
     http
         .cors(Customizer.withDefaults())
@@ -70,6 +76,11 @@ public class SecurityConfig {
             // write under the CoParent prefix needs no session. It only writes a capped log line
             // (ClientErrorController). Order matters: it must precede the CoParent-wide rule.
             .requestMatchers(HttpMethod.POST, "/api/coparent/client-errors").permitAll()
+            // Signing in with a passkey is how someone with no Auth0 session gets one, so both
+            // halves are public. The options are capped per minute; the answer must sign a
+            // one-use challenge with Face ID or a PIN (PasskeyService.finishSignIn).
+            .requestMatchers(HttpMethod.POST, "/api/coparent/passkeys/sign-in/options",
+                "/api/coparent/passkeys/sign-in").permitAll()
             .requestMatchers("/api/coparent/**").authenticated()
             .anyRequest().permitAll()
         )
@@ -81,7 +92,11 @@ public class SecurityConfig {
         .sessionManagement(session ->
             session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
         )
-        .addFilterBefore(coparentFeatureFilter, BearerTokenAuthenticationFilter.class);
+        .addFilterBefore(coparentFeatureFilter, BearerTokenAuthenticationFilter.class)
+        // After the bearer filter, so an Auth0 token, when sent, always wins; this signs in only
+        // a CoParent request that carries a passkey session instead (PasskeySessionFilter).
+        .addFilterAfter(new PasskeySessionFilter(passkeys, coparentProperties),
+            BearerTokenAuthenticationFilter.class);
     return http.build();
   }
 }

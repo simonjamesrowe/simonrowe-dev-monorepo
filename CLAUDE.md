@@ -281,6 +281,21 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-passkey-sign-in: **A passkey now signs in to CoParent on its own, with no Auth0.**
+  The first sign-in on a device is Auth0 (sent with `max_age=0`, so its `auth_time` is fresh and
+  the passkey can be added at once); after that, opening the app is Face ID/Touch ID/PIN only.
+  Load-bearing bits:
+  - **Public usernameless sign-in** (`/passkeys/sign-in/options`, `/sign-in`, 30 starts a minute,
+    one global bucket) returns an unlock, and **`PasskeySessionFilter` treats a live unlock with no
+    `Authorization` header as the session** for `/api/coparent/` only, as a stand-in `Jwt`
+    (subject + email claim, no roles). Not a bean: a `Filter` bean would also run ahead of Spring
+    Security and be discarded. Mutation-checked: skipping the filter fails the sign-in tests.
+  - **The verified email lives on the passkey** (access-token claim, else the ID token's verified
+    `email` from `RecentSignIn`), or `/me` 401s a passkey session and the app loops.
+  - New passkeys are discoverable (`residentKey: required`); the device keeps only a hint
+    (`coparent.passkey-device`) so it opens on the lock screen, not the sign-in page.
+  - The lock and setup screens are one large fingerprint button plus small icon controls.
+  See `docs/runbooks/coparent-passkey-lock.md` ("Passkey sign-in").
 - coparent-passkey-lock: **CoParent stays signed in and asks for Face ID (or the phone's PIN)
   every time it is opened**, and a render crash now shows a Reload screen instead of a white page.
   Load-bearing bits:

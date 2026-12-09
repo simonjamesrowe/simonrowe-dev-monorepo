@@ -23,6 +23,14 @@ export function setTokenGetter(getter: () => Promise<string>) {
 // Request interceptor to add auth token
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
+    // A passkey sign-in (lib/passkey/unlock.ts) is the whole CoParent session: the server signs
+    // the request in from the unlock alone, so Auth0 is not asked for a token at all. That is
+    // what lets CoParent open with Face ID after its Auth0 session has long expired.
+    const unlock = config.headers['X-CoParent-Unlock'] ?? getUnlockToken();
+    if (unlock) {
+      config.headers['X-CoParent-Unlock'] = unlock;
+      return config;
+    }
     if (getAccessToken) {
       try {
         const token = await getAccessToken();
@@ -32,12 +40,6 @@ apiClient.interceptors.request.use(
       } catch (error) {
         console.error('Failed to get access token:', error);
       }
-    }
-    // The passkey lock's unlock (lib/passkey/unlock.ts). Without it every CoParent request but
-    // the lock's own answers 423 while the lock is on.
-    const unlock = getUnlockToken();
-    if (unlock && !config.headers['X-CoParent-Unlock']) {
-      config.headers['X-CoParent-Unlock'] = unlock;
     }
     return config;
   },
@@ -50,15 +52,13 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 423) {
-      // The unlock has expired or was ended: forget it, and the lock screen comes back. Only the
-      // unlock this request carried, so a late answer cannot undo a newer unlock.
+    if (error.response?.status === 423 || error.response?.status === 401) {
+      // The unlock has expired or was ended (423 alongside an Auth0 token, 401 on its own): forget
+      // it, and the lock screen comes back. Only the unlock this request carried, so a late answer
+      // cannot undo a newer unlock.
       if (error.config?.headers?.['X-CoParent-Unlock'] === getUnlockToken()) {
         setUnlockToken(null);
       }
-    } else if (error.response?.status === 401) {
-      // Token expired or invalid - could trigger re-authentication
-      console.error('Authentication error - token may be expired');
     }
     return Promise.reject(error);
   },

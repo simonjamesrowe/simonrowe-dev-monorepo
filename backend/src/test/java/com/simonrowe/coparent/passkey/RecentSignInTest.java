@@ -1,5 +1,6 @@
 package com.simonrowe.coparent.passkey;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -58,6 +59,28 @@ class RecentSignInTest {
         .isInstanceOf(PasskeyException.class);
     assertThatThrownBy(() -> signIn.require("auth0|alice", null))
         .isInstanceOf(PasskeyException.class);
+  }
+
+  @Test
+  void returnsTheEmailOnlyWhenAuth0SaysItIsVerified() {
+    final Jwt verified = Jwt.withTokenValue("t").header("alg", "RS256").subject("auth0|alice")
+        .audience(List.of("app"))
+        .claims(claims -> claims.putAll(Map.of("auth_time", NOW.minusSeconds(30).getEpochSecond(),
+            "email", " Alice@Example.com ", "email_verified", true)))
+        .build();
+    final Jwt unverified = Jwt.withTokenValue("t").header("alg", "RS256").subject("auth0|alice")
+        .audience(List.of("app"))
+        .claims(claims -> claims.putAll(Map.of("auth_time", NOW.minusSeconds(30).getEpochSecond(),
+            "email", "alice@example.com", "email_verified", false)))
+        .build();
+
+    assertThat(require(verified)).isEqualTo("alice@example.com");
+    assertThat(require(unverified)).isNull();
+  }
+
+  private static String require(final Jwt token) {
+    return new RecentSignIn(properties(""), CLOCK, () -> value -> token)
+        .require("auth0|alice", "raw");
   }
 
   private static void assertRefused(final String audience, final Jwt token) {
