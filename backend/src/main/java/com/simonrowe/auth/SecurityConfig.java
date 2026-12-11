@@ -76,6 +76,8 @@ public class SecurityConfig {
             // write under the CoParent prefix needs no session. It only writes a capped log line
             // (ClientErrorController). Order matters: it must precede the CoParent-wide rule.
             .requestMatchers(HttpMethod.POST, "/api/coparent/client-errors").permitAll()
+            // The invitation page before sign-in: who invited whom, and whether the link works.
+            .requestMatchers(HttpMethod.POST, "/api/coparent/invitations/preview").permitAll()
             // Signing in with a passkey is how someone with no Auth0 session gets one, so both
             // halves are public. The options are capped per minute; the answer must sign a
             // one-use challenge with Face ID or a PIN (PasskeyService.finishSignIn).

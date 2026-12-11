@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import type * as ReactRouterDom from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { clearPendingInvite, savePendingInvite } from '../lib/invitations/pendingInvite';
+
 import LoginPage from './LoginPage';
 
 const navigateMock = vi.fn();
@@ -80,5 +82,19 @@ describe('LoginPage', () => {
         screen_hint: 'signup',
       },
     });
+  });
+
+  it('hands someone part way through joining a family back to their invitation', () => {
+    savePendingInvite('3f1c2a9e-7b4d-4c1a-9e2f-0a1b2c3d4e5f');
+    try {
+      render(
+        <MemoryRouter>
+          <LoginPage />
+        </MemoryRouter>,
+      );
+      expect(navigateMock).toHaveBeenCalledWith('/invitations/accept', { replace: true });
+    } finally {
+      clearPendingInvite();
+    }
   });
 });

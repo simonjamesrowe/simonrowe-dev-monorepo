@@ -1,9 +1,10 @@
 import { useAuth0 } from '@auth0/auth0-react';
 import { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 
 import { useCurrentUser } from '../../hooks/api/useParents';
 import { clearAuth0Cache } from '../../lib/auth/clearAuth0Cache';
+import { pendingInviteToken } from '../../lib/invitations/pendingInvite';
 
 import { PasskeyGate } from './PasskeyGate';
 
@@ -13,6 +14,14 @@ import { PasskeyGate } from './PasskeyGate';
  * without it every sign-in ended on "We couldn't finish signing you in".
  */
 export function AuthCallback() {
+  const { error, isLoading } = useAuth0();
+  // Someone part way through joining a family goes back to their invitation, which joins them
+  // before the lock: the lock would otherwise ask a person who belongs to no family yet for Face
+  // ID first. Not until Auth0 has read the `code` in this address (leaving sooner drops it and
+  // the sign-in with it), and a sign-in that failed stays here, to say so.
+  if (pendingInviteToken() && !error) {
+    return isLoading ? <CallbackWaiting /> : <Navigate to="/invitations/accept" replace />;
+  }
   return (
     <PasskeyGate>
       <CallbackRoute />
@@ -68,12 +77,15 @@ function CallbackRoute() {
   }, [shouldFetchUser, isLoadingUser, currentUser, navigate, location.state]);
 
   if (error) {
+    const joining = pendingInviteToken() !== null;
     return (
       <CallbackError
         title="Sign-in failed"
         message={error.message || 'An error occurred during authentication'}
-        secondaryLabel="Return to login"
-        onSecondary={() => navigate('/login', { replace: true })}
+        secondaryLabel={joining ? 'Back to your invitation' : 'Return to login'}
+        onSecondary={() =>
+          navigate(joining ? '/invitations/accept' : '/login', { replace: true })
+        }
       />
     );
   }
@@ -95,6 +107,10 @@ function CallbackRoute() {
     );
   }
 
+  return <CallbackWaiting />;
+}
+
+function CallbackWaiting() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-teal-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-teal-950/20">
       <div className="text-center">

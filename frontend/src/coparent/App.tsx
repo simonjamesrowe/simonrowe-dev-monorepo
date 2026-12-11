@@ -175,14 +175,8 @@ const App = () => {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/auth/callback" element={<AuthCallback />} />
-        <Route
-          path="/invitations/accept"
-          element={
-            <PasskeyGate>
-              <AcceptInvitePage />
-            </PasskeyGate>
-          }
-        />
+        {/* Outside the lock: a person joins first and adds Face ID after (see AcceptInvitePage). */}
+        <Route path="/invitations/accept" element={<AcceptInvitePage />} />
         <Route
           path="/*"
           element={

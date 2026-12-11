@@ -100,6 +100,6 @@ class V053ReserveInvitedCoparentsTest extends AbstractIntegrationTest {
     final Instant now = Instant.now();
     mongoTemplate.save(new Invitation(null, FAMILY, email, "co-parent", status,
         new ObjectId().toHexString(), now, now.plusSeconds(3600), null, null, null, null,
-        now, now));
+        now, now, null));
   }
 }

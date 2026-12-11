@@ -61,6 +61,10 @@ export const EVENTS = {
   'Settlement Recorded': { expenseCount: 'count' },
   'Statement Uploaded': { rowCount: 'count', suggestedCount: 'count' },
   'Invite Sent': {},
+  // The invitee's journey: the page opened (in an app's built-in browser or not), and
+  // the invitation accepted (by its link, or found by email address).
+  'Invite Opened': { inAppBrowser: 'flag' },
+  'Invite Accepted': { via: ['link', 'email'] },
   'Message Sent': { kind: ['message', 'permission'] },
 
   // CoParent and Meals

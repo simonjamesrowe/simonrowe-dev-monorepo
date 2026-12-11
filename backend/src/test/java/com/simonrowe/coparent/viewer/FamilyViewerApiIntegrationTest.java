@@ -367,7 +367,7 @@ class FamilyViewerApiIntegrationTest extends AbstractIntegrationTest {
     invitations.save(new com.simonrowe.coparent.model.Invitation(invitation.id(),
         invitation.familyId(), "bob@example.com", "viewer", "pending", invitation.token(),
         invitation.sentAt(), invitation.expiresAt(), null, null, null, null,
-        invitation.createdAt(), invitation.updatedAt()));
+        invitation.createdAt(), invitation.updatedAt(), invitation.invitedBy()));
 
     final MvcResult refused = mockMvc.perform(post("/api/coparent/invitations/accept")
             .with(user("bob")).contentType(MediaType.APPLICATION_JSON)

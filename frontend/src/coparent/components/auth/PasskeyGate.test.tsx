@@ -229,4 +229,27 @@ describe('PasskeyGate', () => {
     expect(api.endUnlock).toHaveBeenCalledWith('token-4');
     expect(getUnlockToken()).toBeNull();
   });
+
+  it("sends someone in an app's built-in browser to Safari instead of offering Face ID", async () => {
+    const userAgent = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/449.0.0 Mobile/15E148 Safari/604.1',
+      );
+    api.fetchPasskeyStatus.mockResolvedValue({ required: true, enrolled: false });
+    auth.getIdTokenClaims.mockResolvedValue({ __raw: 'id-token', auth_time: Date.now() / 1000 });
+
+    try {
+      renderGate();
+      expect(
+        await screen.findByRole('heading', { name: 'Open CoParent in Safari' }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
+      // No passkey is attempted where the browser would refuse it.
+      expect(api.startRegistration).not.toHaveBeenCalled();
+      expect(credentials.create).not.toHaveBeenCalled();
+    } finally {
+      userAgent.mockRestore();
+    }
+  });
 });
