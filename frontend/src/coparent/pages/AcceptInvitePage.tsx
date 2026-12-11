@@ -164,6 +164,12 @@ const AcceptInvitePage = () => {
           setAttempt((n) => n + 1);
         }}
         onOpen={() => navigate('/dashboard', { replace: true })}
+        onAbandon={() => {
+          // Kept for a wrong-account sign-in until now, so a retry with the right one still
+          // works; forgotten here, or every later sign-in on this device would come back.
+          clearPendingInvite();
+          navigate('/dashboard', { replace: true });
+        }}
       />
     );
   }
@@ -436,6 +442,7 @@ function Failure({
   onSignIn,
   onRetry,
   onOpen,
+  onAbandon,
 }: {
   outcome: Exclude<Outcome, { kind: 'joined' }>;
   invitation: InvitationPreview | null;
@@ -443,6 +450,7 @@ function Failure({
   onSignIn: (email?: string) => void;
   onRetry: () => void;
   onOpen: () => void;
+  onAbandon: () => void;
 }) {
   switch (outcome.kind) {
     case 'sign-in-again':
@@ -485,6 +493,9 @@ function Failure({
               <LogIn aria-hidden="true" /> Sign in with {invitation?.email ?? 'another address'}
             </button>
           </div>
+          <button type="button" className="coparent-join__link" onClick={onAbandon}>
+            {signedInAs ? `Not joining? Continue as ${signedInAs}` : 'Not joining? Continue to CoParent'}
+          </button>
         </JoinCard>
       );
     case 'dead':

@@ -188,7 +188,22 @@ describe('AcceptInvitePage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('simon@example.com')).toBeInTheDocument();
     expect(screen.getByText('kate@example.com')).toBeInTheDocument();
+    // Kept, so signing in with the right account still joins.
     expect(pendingInviteToken()).toBe(TOKEN);
+  });
+
+  it('lets someone signed in as another person give up the invitation and use the app', async () => {
+    savePendingInvite(TOKEN);
+    signedIn(true);
+    failWith(403, { message: 'This invitation is for another email address' });
+    renderAt('/invitations/accept');
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Not joining? Continue as simon@example.com' }),
+    );
+    expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    // Forgotten, or every later sign-in on this device would be sent back here.
+    expect(pendingInviteToken()).toBeNull();
   });
 
   it('forgets an invitation the server says cannot be accepted', async () => {
