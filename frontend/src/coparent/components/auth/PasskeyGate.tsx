@@ -4,6 +4,7 @@ import { ArrowLeft, Fingerprint, LogIn, LogOut, Smartphone } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { clearIdleActivity } from '../../lib/auth/idleActivity';
+import { browserName, isInAppBrowser } from '../../lib/invitations/inAppBrowser';
 import {
   forgetPasskeyOnDevice,
   hasPasskeyOnDevice,
@@ -30,6 +31,7 @@ import {
   registrationToJson,
   toCreationOptions,
 } from '../../lib/passkey/webauthn';
+import { OpenInBrowserActions } from '../invitations/OpenInBrowserActions';
 
 /** Adding a passkey needs a sign-in this recent; the server allows ten minutes. */
 const FRESH_SIGN_IN_SECONDS = 9 * 60;
@@ -284,7 +286,10 @@ function SetupScreen({ onUnlocked, onSignOut, onBack }: SetupScreenProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
-  const supported = passkeysSupported();
+  // An app's built-in browser (Gmail, the Google app) usually reports passkey support and then
+  // refuses to make one, so it is sent to a real browser rather than offered a button that fails.
+  const inApp = isInAppBrowser();
+  const supported = passkeysSupported() && !inApp;
 
   /** Starts a registration if the last sign-in is recent enough; otherwise one is needed. */
   const prepare = useCallback(async () => {
@@ -355,6 +360,24 @@ function SetupScreen({ onUnlocked, onSignOut, onBack }: SetupScreenProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ceremony]);
+
+  if (inApp) {
+    return (
+      <LockCard
+        title={`Open CoParent in ${browserName()}`}
+        text={`To keep you signed in, CoParent uses Face ID, a fingerprint or your phone's PIN, and this app's built-in browser can't. Open CoParent in ${browserName()}, sign in, and turn it on there.`}
+      >
+        <OpenInBrowserActions link={window.location.origin} />
+        <button
+          type="button"
+          className="coparent-lock__button coparent-lock__button--quiet"
+          onClick={onSignOut}
+        >
+          Sign out
+        </button>
+      </LockCard>
+    );
+  }
 
   if (!supported) {
     return (

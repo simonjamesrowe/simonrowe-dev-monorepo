@@ -19826,3 +19826,161 @@ label.meals-button { position: relative; }
   .coparent-app .coparent-lock__tool { color: #94a3b8; }
   .coparent-app .coparent-lock__tool:hover { color: #5eead4; }
 }
+
+/* Joining a family from an invitation (AcceptInvitePage, PendingInvitations) and leaving an
+   app's built-in browser (OpenInBrowserActions, also inside the passkey setup's LockCard).
+   It renders inside .coparent-app, whose frozen preflight strips button padding and background,
+   hence the .coparent-app prefix on each button rule. */
+.coparent-join {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+.coparent-join__card {
+  width: 100%;
+  max-width: 30rem;
+  padding: 1.75rem 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgb(15 23 42 / 8%);
+  animation: coparent-lock-in 240ms ease-out;
+}
+.coparent-join__brand {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0f766e;
+}
+.coparent-join__icon {
+  display: inline-flex;
+  margin-bottom: 0.75rem;
+  padding: 0.6rem;
+  border-radius: 0.75rem;
+  background: #ccfbf1;
+  color: #0f766e;
+}
+.coparent-join__icon svg { width: 1.5rem; height: 1.5rem; }
+.coparent-join__title { margin: 0 0 0.75rem; font-size: 1.35rem; font-weight: 700; line-height: 1.3; }
+.coparent-join__text { margin: 0 0 1rem; font-size: 0.95rem; line-height: 1.55; color: #475569; }
+.coparent-join__email { overflow-wrap: anywhere; color: #0f172a; }
+.coparent-join__small { margin: 0.5rem 0 0; font-size: 0.85rem; line-height: 1.5; color: #64748b; }
+.coparent-join__error { margin: 1rem 0 0; font-size: 0.9rem; color: #b91c1c; }
+.coparent-join__busy { font-size: 0.95rem; color: #64748b; }
+.coparent-join__tip,
+.coparent-join__notice {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.75rem;
+  background: #f0fdfa;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #134e4a;
+}
+.coparent-join__notice .coparent-join__text { color: inherit; }
+.coparent-join__steps {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: coparent-join-step;
+}
+.coparent-join__steps li {
+  position: relative;
+  margin: 0 0 0.75rem;
+  padding-left: 2.25rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #334155;
+  counter-increment: coparent-join-step;
+}
+.coparent-join__steps li::before {
+  content: counter(coparent-join-step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: #0d9488;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.coparent-join__actions { display: flex; flex-direction: column; gap: 0.5rem; }
+.coparent-join__button,
+.coparent-app .coparent-join__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #0d9488;
+  border-radius: 0.75rem;
+  background: #0d9488;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.coparent-join__button svg { width: 1.15rem; height: 1.15rem; }
+.coparent-join__button:disabled { opacity: 0.6; cursor: progress; }
+.coparent-join__button--quiet,
+.coparent-app .coparent-join__button--quiet { background: transparent; color: #0f766e; }
+.coparent-join__link,
+.coparent-app .coparent-join__link {
+  display: block;
+  margin: 1rem auto 0;
+  padding: 0.25rem;
+  border: 0;
+  background: transparent;
+  color: #0f766e;
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.coparent-join__button:focus-visible,
+.coparent-join__link:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+.coparent-join__invitations { margin: 0 0 1rem; padding: 0; list-style: none; }
+.coparent-join__invitation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid #e2e8f0;
+}
+.coparent-join__invitation-name { margin: 0; font-weight: 600; }
+.coparent-lock__actions .coparent-join__small { margin: 0 0 0.5rem; }
+@media (prefers-color-scheme: dark) {
+  .coparent-join { background: #020617; color: #f1f5f9; }
+  .coparent-join__card { border-color: #1e293b; background: #0f172a; box-shadow: none; }
+  .coparent-join__brand { color: #5eead4; }
+  .coparent-join__icon { background: #134e4a; color: #5eead4; }
+  .coparent-join__text, .coparent-join__steps li { color: #94a3b8; }
+  .coparent-join__email { color: #f1f5f9; }
+  .coparent-join__small, .coparent-join__busy { color: #94a3b8; }
+  .coparent-join__error { color: #fca5a5; }
+  .coparent-join__tip, .coparent-join__notice { background: #042f2e; color: #99f6e4; }
+  .coparent-join__button--quiet,
+  .coparent-app .coparent-join__button--quiet,
+  .coparent-join__link,
+  .coparent-app .coparent-join__link { color: #5eead4; }
+  .coparent-join__invitation { border-color: #1e293b; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coparent-join__card { animation: none; }
+}

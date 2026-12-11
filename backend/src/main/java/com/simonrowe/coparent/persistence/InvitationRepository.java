@@ -14,5 +14,7 @@ public interface InvitationRepository extends MongoRepository<Invitation, Object
 
   Optional<Invitation> findByToken(String token);
 
+  List<Invitation> findByEmailAndStatus(String email, String status);
+
   boolean existsByFamilyIdAndEmailAndStatus(ObjectId familyId, String email, String status);
 }

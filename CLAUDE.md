@@ -281,6 +281,33 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-invite-join-journey: **An invitee can join a family before the passkey lock, and the
+  page and email now say exactly what to do.** On 2026-12-09 an invitee opened the invitation in
+  the Gmail app on an iPhone (the Google app's built-in browser, `GSA/`), was put through
+  Auth0, and never reached the accept request: the lock asked someone with no family for Face ID
+  in a browser that cannot make a passkey. Load-bearing bits:
+  - **Accepting is outside the lock, with its own proof** (`JoinProof`): an unlock, or an ID
+    token from a sign-in in the last ten minutes (`RecentSignIn`). `/invitations/accept` and the
+    public `/invitations/preview` are excluded from `PasskeyLockInterceptor`; every other request
+    stays locked. `PasskeyExceptionHandler` now covers `InvitationController` too, or
+    `sign_in_again` surfaced as a 500.
+  - **The token survives detours**: kept in local storage (`coparent.pending-invite`, 8 days)
+    and stripped from the address bar; `/auth/callback` (only once Auth0 has stopped loading, or
+    the `code` is lost with the sign-in) and `/login` send its holder back to the invitation.
+  - **`handleAuthRedirect` now fires `popstate`** (`lib/auth/authRedirect.ts`): React Router
+    never sees `replaceState`, so Auth0's `appState.returnTo` was silently ignored and every
+    sign-in rendered `/auth/callback`.
+  - **The page reads the invitation before sign-in** (inviter, address, family, role, status)
+    and signs up with `screen_hint=signup` and `login_hint`. An app's built-in browser is sent to
+    Safari or Chrome first (user agent; `x-safari-https://` is undocumented, so Copy link is
+    always offered). The passkey setup screen refuses to try in one too.
+  - **Lost link**: `GET /invitations/mine` lists pending invitations to the caller's own address,
+    shown on onboarding before "create your family"; joining by `invitationId` needs the ID
+    token's verified `email` to equal the invited address.
+  - Invitations record `invitedBy`; the email is HTML with steps, the inviter as Reply-To and the
+    expiry date; other parents are emailed when someone joins. The walkthrough video is not in
+    this change (its narration needs approving first).
+  See `docs/runbooks/coparent-passkey-lock.md` ("Joining a family").
 - coparent-passkey-sign-in: **A passkey now signs in to CoParent on its own, with no Auth0.**
   The first sign-in on a device is Auth0 (sent with `max_age=0`, so its `auth_time` is fresh and
   the passkey can be added at once); after that, opening the app is Face ID/Touch ID/PIN only.

@@ -23,6 +23,15 @@ vi.mock('../hooks/api', () => ({
   useResendInvitation: vi.fn(),
   useOnboarding: vi.fn(),
   useUpdateOnboarding: vi.fn(),
+  useMyInvitations: vi.fn(() => ({ data: [], isLoading: false })),
+}));
+
+vi.mock('../components/invitations/PendingInvitations', () => ({
+  PendingInvitations: ({ onSetUpOwnFamily }: { onSetUpOwnFamily: () => void }) => (
+    <button type="button" onClick={onSetUpOwnFamily}>
+      Invitation waiting
+    </button>
+  ),
 }));
 
 const mockedUseFamilies = vi.mocked(apiHooks.useFamilies);
@@ -38,6 +47,10 @@ const mockedUseUpdateOnboarding = vi.mocked(apiHooks.useUpdateOnboarding);
 describe('OnboardingPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(apiHooks.useMyInvitations).mockReturnValue({
+      data: [],
+      isLoading: false,
+    } as unknown as ReturnType<typeof apiHooks.useMyInvitations>);
 
     createFamilyMutate.mockResolvedValue({ id: 'fam-new' });
     createChildMutate.mockResolvedValue({ id: 'child-new' });
@@ -93,6 +106,23 @@ describe('OnboardingPage', () => {
     expect(screen.getByRole('heading', { name: 'Name your family' })).toBeInTheDocument();
     expect(screen.getByText('Family')).toBeInTheDocument();
     expect(screen.getByText('Children')).toBeInTheDocument();
+  });
+
+  it('offers a waiting invitation before setting up a new family', async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiHooks.useMyInvitations).mockReturnValue({
+      data: [{ id: 'i1', familyName: 'Rowe family', invitedBy: 'Simon', role: 'co-parent', expiresAt: '' }],
+      isLoading: false,
+    } as unknown as ReturnType<typeof apiHooks.useMyInvitations>);
+    render(
+      <MemoryRouter>
+        <OnboardingPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('heading', { name: 'Name your family' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Invitation waiting' }));
+    expect(screen.getByRole('heading', { name: 'Name your family' })).toBeInTheDocument();
   });
 
   it('submits family step and advances to child step', async () => {

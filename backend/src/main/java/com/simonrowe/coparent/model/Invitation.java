@@ -5,7 +5,11 @@ import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/** A time-limited, single-use invitation to a family. */
+/**
+ * A time-limited, single-use invitation to a family. {@code invitedBy} is the parent who last
+ * sent it (null on invitations sent before it was recorded), so the invitee is told who it is
+ * from before they sign in.
+ */
 @Document("invitations")
 public record Invitation(
     @Id ObjectId id,
@@ -21,6 +25,7 @@ public record Invitation(
     String acceptedByAuth0Id,
     ObjectId acceptedParentId,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    ObjectId invitedBy
 ) {
 }

@@ -53,6 +53,14 @@ The lock is enforced by the server, not the page: with `coparent.passkey.require
   profile to decide where to send them, which answers 423 until CoParent is unlocked. Left
   outside, every sign-in ended on "We couldn't finish signing you in" (2026-12-08, the day the
   lock shipped). Any new signed-in page that calls the API belongs inside `PasskeyGate`.
+- **Joining a family is outside the lock** (`/invitations/accept` in the app,
+  `POST /api/coparent/invitations/accept` and `/preview` excluded in `CoparentWebConfiguration`).
+  A person being invited belongs to no family yet, and the lock used to stand between them and
+  the invitation: on 2026-12-09 an invitee opened the email in the Gmail app (the Google app's
+  built-in browser, which cannot add a passkey), and never got as far as joining. Accepting now
+  needs an unlock **or** an ID token from a sign-in in the last ten minutes (`JoinProof`), so a
+  stolen refresh token still cannot join anyone to anything. Everything else stays locked: the
+  person joins, then adds Face ID. See "Joining a family" below.
 - **Unlocking** (`/unlock/options`, then `/unlock`) checks the phone's signature with Yubico's
   `webauthn-server-core`. User verification (Face ID or PIN) is required, never mere presence.
   The relying party is the host of `coparent.app-url` and only that origin may answer.
@@ -64,6 +72,36 @@ The lock is enforced by the server, not the page: with `coparent.passkey.require
 - **The app relocks** on every fresh load, after two minutes in the background (long enough for
   the camera to take a receipt photo), when restored from the back-forward cache, and after the
   idle timeout, which now locks instead of signing out. The unlock is held in memory only.
+
+## Joining a family
+
+The invitation email's button opens `/invitations/accept#token=…`. The page:
+
+1. **Reads the invitation before anyone signs in**: `POST /api/coparent/invitations/preview`
+   (public, 60 a minute in one global bucket, a POST so the token is never in a logged URL)
+   answers who sent it, to which address, for which family and role, and whether it is still
+   pending. An unknown or superseded token is a 404 ("no longer works"): a resend or a change of
+   address issues a new token, so only the newest email's button works.
+2. **Keeps the token on the device** (`coparent.pending-invite` in local storage, 8 days) and
+   takes it out of the address bar. `/auth/callback` and `/login` both send someone with a stored
+   token back to the invitation, so a failed or abandoned Auth0 round trip no longer loses it.
+3. **Sends an app's built-in browser to Safari or Chrome first** (`inAppBrowser.ts`, by user
+   agent: the Google app's `GSA/`, Instagram, Facebook, an Android WebView…), with "Open in
+   Safari" (`x-safari-https://`, undocumented and dead on iOS 16, so "Copy link" is always beside
+   it) and "Continue here anyway".
+4. **Creates the account at Auth0 with the invited address prefilled** (`screen_hint=signup`,
+   `login_hint`, `max_age=0`), comes back to the page, and joins with the fresh ID token. A
+   stale sign-in gets `sign_in_again`; the wrong account gets both addresses named.
+5. Then the person continues to the app and adds Face ID as usual.
+
+**If the link is lost entirely**, signing in with the invited address is enough: onboarding asks
+`GET /api/coparent/invitations/mine` before offering "create your family", and joining from
+there (`{ invitationId, idToken }`) needs an ID token whose verified `email` is the invited
+address, because without the link nothing else proves the person owns it.
+
+Invitations now record who sent them (`invitedBy`, null on older ones, which fall back to the
+family's primary parent), so the email and the page can say "Simon has invited you". When
+someone joins, every other active parent gets a short email saying so.
 
 ## Operator steps
 
@@ -81,6 +119,13 @@ The lock is enforced by the server, not the page: with `coparent.passkey.require
 
 - **New phone, passkey not synced**: "Set up this device instead" on the lock screen, which asks
   them to sign in again and then adds a passkey on the new phone.
+- **An invitee says the link does nothing, or it keeps asking them to sign in**: check which
+  browser they are in. The Gmail app on an iPhone opens links in the Google app, where Face ID
+  cannot be set up for a website; the page now says so. Until a fix reaches them: copy the link
+  from the email, paste it into Safari. If they have already made an account, signing in with
+  the invited address shows the invitation on onboarding.
+- **"This invitation link no longer works"**: a newer email replaced it. Resend from Family
+  setup and use the newest email.
 - **Lock screen loops**: their unlock is answering 423. Check `coparent.app-url` matches the
   address in the browser exactly (scheme, host and port), since the origin check rejects
   anything else and the passkey is bound to that host.

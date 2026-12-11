@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { clearAuth0Cache } from '../lib/auth/clearAuth0Cache';
 import { FRESH_SIGN_IN } from '../lib/auth/freshSignIn';
+import { pendingInviteToken } from '../lib/invitations/pendingInvite';
 import { getUnlockToken, subscribeUnlock } from '../lib/passkey/unlock';
 import { usePasskeySignIn } from '../lib/passkey/usePasskeySignIn';
 import { passkeysSupported } from '../lib/passkey/webauthn';
@@ -19,7 +20,10 @@ const LoginPage = () => {
     (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/dashboard';
 
   useEffect(() => {
-    if (unlocked || (!isLoading && isAuthenticated)) {
+    // Part way through joining a family: the invitation page signs in and joins in one go.
+    if (pendingInviteToken()) {
+      if (!isLoading) navigate('/invitations/accept', { replace: true });
+    } else if (unlocked || (!isLoading && isAuthenticated)) {
       navigate(unlocked ? returnTo : '/dashboard', { replace: true });
     }
   }, [unlocked, isAuthenticated, isLoading, navigate, returnTo]);

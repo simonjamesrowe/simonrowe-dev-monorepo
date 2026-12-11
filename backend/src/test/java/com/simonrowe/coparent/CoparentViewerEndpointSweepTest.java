@@ -76,6 +76,10 @@ class CoparentViewerEndpointSweepTest extends AbstractIntegrationTest {
       "GET /api/coparent/families",
       "POST /api/coparent/families",
       "POST /api/coparent/invitations/accept",
+      // What an invitation link is for, before sign-in: the token is the only key to it.
+      "POST /api/coparent/invitations/preview",
+      // Invitations to the caller's own address, none of their families yet.
+      "GET /api/coparent/invitations/mine",
       "GET /api/coparent/assistant/config",
       "GET /api/coparent/passkeys/status",
       "POST /api/coparent/passkeys/registration/options",

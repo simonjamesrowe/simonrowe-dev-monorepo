@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.simonrowe.AbstractIntegrationTest;
 import com.simonrowe.coparent.model.Invitation;
+import com.simonrowe.coparent.passkey.RecentSignIn;
 import com.simonrowe.coparent.persistence.InvitationRepository;
 import com.simonrowe.migration.changeunits.V043CreateCoparentCollections;
 import java.time.Instant;
@@ -30,6 +31,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -54,6 +56,9 @@ class InvitationApiIntegrationTest extends AbstractIntegrationTest {
 
   @MockitoSpyBean
   private InvitedParents invitedParents;
+
+  @MockitoBean
+  private RecentSignIn recentSignIn;
 
   @BeforeEach
   @AfterEach
@@ -123,7 +128,7 @@ class InvitationApiIntegrationTest extends AbstractIntegrationTest {
     invitation = invitations.save(new Invitation(invitation.id(), invitation.familyId(),
         invitation.email(), invitation.role(), invitation.status(), invitation.token(),
         invitation.sentAt(), Instant.now().minusSeconds(1), null, null, null, null,
-        invitation.createdAt(), Instant.now()));
+        invitation.createdAt(), Instant.now(), null));
     mockMvc.perform(post("/api/coparent/invitations/accept")
             .with(user("bob", "bob@example.com"))
             .contentType(MediaType.APPLICATION_JSON)
@@ -204,7 +209,7 @@ class InvitationApiIntegrationTest extends AbstractIntegrationTest {
     final Invitation bob = invitations.findAll().getFirst();
     invitations.save(new Invitation(bob.id(), bob.familyId(), bob.email(), bob.role(),
         bob.status(), bob.token(), bob.sentAt(), Instant.now().minusSeconds(1), null, null,
-        null, null, bob.createdAt(), Instant.now()));
+        null, null, bob.createdAt(), Instant.now(), null));
 
     mockMvc.perform(get("/api/coparent/invitations/{id}/link", bobsId)
             .with(user("alice", "alice@example.com")))
@@ -267,7 +272,7 @@ class InvitationApiIntegrationTest extends AbstractIntegrationTest {
     final Invitation bob = invitations.findAll().getFirst();
     invitations.save(new Invitation(bob.id(), bob.familyId(), bob.email(), bob.role(),
         bob.status(), bob.token(), bob.sentAt(), Instant.now().minusSeconds(1), null, null,
-        null, null, bob.createdAt(), Instant.now()));
+        null, null, bob.createdAt(), Instant.now(), null));
     mockMvc.perform(get("/api/coparent/families/{familyId}/invitations", familyId)
             .with(user("alice", "alice@example.com")))
         .andExpect(jsonPath("$[0].status", is("expired")));
@@ -338,6 +343,87 @@ class InvitationApiIntegrationTest extends AbstractIntegrationTest {
     assertThat(after.status()).isEqualTo(before.status());
     assertThat(after.expiresAt()).isEqualTo(before.expiresAt());
     mockMvc.perform(accept("bob", "bob@example.com", before.token())).andExpect(status().isOk());
+  }
+
+  @Test
+  void signedInInviteeFindsInvitationsToTheirOwnAddressOnly() throws Exception {
+    final String familyId = createFamily();
+    createInvitation(familyId, "bob@example.com");
+
+    mockMvc.perform(get("/api/coparent/invitations/mine").with(user("bob", "Bob@Example.com")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(1)))
+        .andExpect(jsonPath("$[0].familyName", is("Example Family")))
+        .andExpect(jsonPath("$[0].invitedBy", is("Alice")))
+        .andExpect(jsonPath("$[0].role", is("co-parent")))
+        .andExpect(jsonPath("$[0].token").doesNotExist());
+    mockMvc.perform(get("/api/coparent/invitations/mine").with(user("carol", "carol@example.com")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(0)));
+
+    mockMvc.perform(accept("bob", "bob@example.com", invitations.findAll().getFirst().token()))
+        .andExpect(status().isOk());
+    mockMvc.perform(get("/api/coparent/invitations/mine").with(user("bob", "bob@example.com")))
+        .andExpect(jsonPath("$", hasSize(0)));
+  }
+
+  @Test
+  void joiningWithoutTheLinkNeedsAuth0ToHaveVerifiedTheInvitedAddress() throws Exception {
+    final String familyId = createFamily();
+    final String invitationId = createInvitation(familyId, "bob@example.com");
+
+    doReturn(null).when(recentSignIn).require(anyString(), any());
+    mockMvc.perform(acceptById("bob", invitationId)).andExpect(status().isForbidden());
+    doReturn("someone@example.com").when(recentSignIn).require(anyString(), any());
+    mockMvc.perform(acceptById("bob", invitationId)).andExpect(status().isForbidden());
+    mockMvc.perform(get("/api/coparent/families/{familyId}", familyId)
+            .with(user("bob", "bob@example.com")))
+        .andExpect(status().isNotFound());
+
+    doReturn("bob@example.com").when(recentSignIn).require(anyString(), any());
+    mockMvc.perform(acceptById("bob", invitationId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.family.id", is(familyId)));
+    assertThatOneParentWasAdded(familyId);
+  }
+
+  @Test
+  void acceptNeedsExactlyOneOfLinkOrInvitation() throws Exception {
+    final String familyId = createFamily();
+    final String invitationId = createInvitation(familyId, "bob@example.com");
+    final String token = invitations.findAll().getFirst().token();
+
+    mockMvc.perform(post("/api/coparent/invitations/accept")
+            .with(user("bob", "bob@example.com")).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"token\":\"%s\",\"invitationId\":\"%s\"}"
+                .formatted(token, invitationId)))
+        .andExpect(status().isBadRequest());
+    mockMvc.perform(post("/api/coparent/invitations/accept")
+            .with(user("bob", "bob@example.com")).contentType(MediaType.APPLICATION_JSON)
+            .content("{}"))
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void invitationRecordsWhoSentItAndResendingRecordsTheResender() throws Exception {
+    final String familyId = createFamily();
+    createInvitation(familyId, "bob@example.com");
+
+    final Invitation sent = invitations.findAll().getFirst();
+    assertThat(sent.invitedBy()).isNotNull();
+    mockMvc.perform(post("/api/coparent/invitations/preview")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"token\":\"" + sent.token() + "\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.invitedBy", is("Alice")))
+        .andExpect(jsonPath("$.familyName", is("Example Family")));
+  }
+
+  private MockHttpServletRequestBuilder acceptById(final String subject, final String id) {
+    return post("/api/coparent/invitations/accept")
+        .with(user(subject, subject + "@example.com"))
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"invitationId\":\"%s\",\"idToken\":\"fresh\"}".formatted(id));
   }
 
   private MockHttpServletRequestBuilder changeEmail(

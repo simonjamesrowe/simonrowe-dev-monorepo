@@ -145,7 +145,7 @@ public class InvitationService {
     final Instant now = Instant.now();
     final Invitation saved = invitations.save(new Invitation(null, familyId, email, role, PENDING,
         UUID.randomUUID().toString(), now, now.plus(7, ChronoUnit.DAYS), null, null, null, null,
-        now, now));
+        now, now, inviter.id()));
     final List<ObjectId> invitationIds = new ArrayList<>(family.invitationIds());
     invitationIds.add(saved.id());
     families.save(new Family(family.id(), family.name(), family.timeZone(), family.parentIds(),
@@ -181,7 +181,8 @@ public class InvitationService {
     final Instant now = Instant.now();
     final Invitation saved = invitations.save(new Invitation(current.id(), current.familyId(),
         current.email(), current.role(), PENDING, UUID.randomUUID().toString(), now,
-        now.plus(7, ChronoUnit.DAYS), null, null, null, null, current.createdAt(), now));
+        now.plus(7, ChronoUnit.DAYS), null, null, null, null, current.createdAt(), now,
+        inviter.id()));
     if (VIEWER.equals(saved.role())) {
       viewerService.reopen(saved.familyId(), saved.email());
     } else {
@@ -250,7 +251,7 @@ public class InvitationService {
         new Update().set("email", email).set("status", PENDING)
             .set("token", UUID.randomUUID().toString()).set("sentAt", now)
             .set("expiresAt", now.plus(7, ChronoUnit.DAYS)).unset("canceledAt")
-            .set("updatedAt", now),
+            .set("invitedBy", inviter.id()).set("updatedAt", now),
         FindAndModifyOptions.options().returnNew(true), Invitation.class);
     if (saved == null) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -320,7 +321,8 @@ public class InvitationService {
     final Instant now = Instant.now();
     final Invitation saved = invitations.save(new Invitation(current.id(), current.familyId(),
         current.email(), current.role(), "canceled", current.token(), current.sentAt(),
-        current.expiresAt(), null, now, null, null, current.createdAt(), now));
+        current.expiresAt(), null, now, null, null, current.createdAt(), now,
+        current.invitedBy()));
     if (VIEWER.equals(saved.role())) {
       viewerService.retire(saved.familyId(), saved.email());
     } else {
@@ -352,6 +354,7 @@ public class InvitationService {
       invitations.save(withStatus(invitation, "expired", now));
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invitation has expired");
     }
+    boolean justAccepted = false;
     if (PENDING.equals(invitation.status())) {
       invitation = mongoTemplate.findAndModify(
           Query.query(Criteria.where("_id").is(invitation.id()).and("token").is(token)
@@ -365,6 +368,8 @@ public class InvitationService {
         invitation = invitations.findByToken(token)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "Invitation has already been used or canceled"));
+      } else {
+        justAccepted = true;
       }
     }
     if (!"accepted".equals(invitation.status())
@@ -375,7 +380,7 @@ public class InvitationService {
 
     final Family family = requireFamily(invitation.familyId());
     if (VIEWER.equals(invitation.role())) {
-      return acceptAsViewer(invitation, family);
+      return acceptAsViewer(invitation, family, justAccepted);
     }
     Parent parent = parents.findByFamilyIdAndAuth0IdAndStatus(
         family.id(), identity.subject(), CoparentAccessPolicy.ACTIVE).orElse(null);
@@ -408,10 +413,13 @@ public class InvitationService {
       invitation = invitations.save(new Invitation(invitation.id(), invitation.familyId(),
           invitation.email(), invitation.role(), invitation.status(), invitation.token(),
           invitation.sentAt(), invitation.expiresAt(), invitation.acceptedAt(), null,
-          identity.subject(), parent.id(), invitation.createdAt(), now));
+          identity.subject(), parent.id(), invitation.createdAt(), now, invitation.invitedBy()));
     }
     audits.record(family.id(), "invitation", invitation.id(), "accept",
         Map.of("parentId", parent.id().toHexString()));
+    if (justAccepted) {
+      announceJoin(family, invitation, parent.fullName());
+    }
     return new Acceptance(invitation, family);
   }
 
@@ -420,13 +428,17 @@ public class InvitationService {
    * family's parent list and their own profile, if any, is kept: it is their profile for their
    * own family, should they make one.
    */
-  private Acceptance acceptAsViewer(final Invitation invitation, final Family family) {
+  private Acceptance acceptAsViewer(final Invitation invitation, final Family family,
+      final boolean justAccepted) {
     final Parent profile = parents.findFirstByAuth0IdAndFamilyIdIsNull(identity.subject())
         .orElse(null);
     final FamilyViewer viewer = viewerService.adopt(invitation, identity.subject(),
         profile == null ? null : profile.fullName());
     audits.record(family.id(), "invitation", invitation.id(), "accept",
         Map.of("viewerId", viewer.id().toHexString()));
+    if (justAccepted) {
+      announceJoin(family, invitation, viewer.fullName());
+    }
     return new Acceptance(invitation, family);
   }
 
@@ -474,10 +486,103 @@ public class InvitationService {
       final Invitation invitation,
       final Parent inviter,
       final Family family) {
-    if (!mailer.send(invitation.email(), inviter.fullName(), family.name(), invitation.role(),
-        invitation.token())) {
+    if (!mailer.send(new InvitationMailer.Invite(invitation.email(), inviter.fullName(),
+        inviter.email(), family.name(), invitation.role(), mailer.acceptUrl(invitation.token()),
+        invitation.expiresAt()))) {
       log.warn("CoParent invitation {} stored but email delivery failed", invitation.id());
     }
+  }
+
+  /**
+   * Tells the family's other active parents that someone joined, once: only the request that
+   * moved the invitation from pending sends it, so accepting again (an idempotent retry) is
+   * silent.
+   */
+  private void announceJoin(final Family family, final Invitation invitation,
+      final String joinerName) {
+    final String name = joinerName == null || joinerName.isBlank()
+        ? invitation.email() : joinerName.strip();
+    parents.findByFamilyIdAndStatus(family.id(), CoparentAccessPolicy.ACTIVE).stream()
+        .filter(parent -> !identity.subject().equals(parent.auth0Id()))
+        .forEach(parent -> mailer.joined(new InvitationMailer.Joined(parent.email(),
+            parent.fullName(), name, family.name(), invitation.role())));
+  }
+
+  /**
+   * What the invitation page shows before anyone signs in: who invited whom to which family,
+   * and whether the link still works. Public, because the person holding the link has not
+   * signed in yet; the token is a random UUID, so it names exactly one invitation and cannot be
+   * guessed. The invited address is returned in full so the sign-up form can be prefilled with
+   * it: whoever holds the token was sent it at that address.
+   */
+  public InvitationPreview preview(final String token) {
+    if (token == null || token.isBlank() || token.length() > 100) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+          "This invitation link no longer works");
+    }
+    final Invitation invitation = invitations.findByToken(token.strip())
+        .map(this::expireIfRequired)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+            "This invitation link no longer works"));
+    final Family family = requireFamily(invitation.familyId());
+    return new InvitationPreview(invitation.status(), family.name(),
+        inviterName(invitation), invitation.role(), invitation.email(),
+        invitation.expiresAt());
+  }
+
+  /**
+   * Pending invitations sent to the caller's email address, for families they are not already
+   * in. This is the safety net for an invitation link that was lost on the way (a sign-in that
+   * failed, an older email whose link a resend replaced, or signing in from the home page): the
+   * person signs in with the address and the invitation is waiting for them.
+   */
+  public List<PendingInvitation> pendingForMe() {
+    final String email = identity.emailOrNull();
+    if (email == null) {
+      return List.of();
+    }
+    final Instant now = Instant.now();
+    return invitations.findByEmailAndStatus(email, PENDING).stream()
+        .filter(invitation -> invitation.expiresAt().isAfter(now))
+        .filter(invitation -> parents.findByFamilyIdAndAuth0IdAndStatus(invitation.familyId(),
+            identity.subject(), CoparentAccessPolicy.ACTIVE).isEmpty())
+        .flatMap(invitation -> families.findByIdAndDeletedAtIsNull(invitation.familyId())
+            .map(family -> new PendingInvitation(invitation.id().toHexString(), family.name(),
+                inviterName(invitation), invitation.role(), invitation.expiresAt()))
+            .stream())
+        .toList();
+  }
+
+  /**
+   * Accepts one of {@link #pendingForMe}, with no link. The link is what proved the person
+   * reads the invited mailbox; without it, Auth0 has to: {@code verifiedEmail} is the address
+   * an ID token from a sign-in moments ago says Auth0 verified, and it must be the invited one.
+   */
+  public Acceptance acceptPending(final ObjectId invitationId, final String verifiedEmail) {
+    final Invitation invitation = invitations.findById(invitationId)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+            "Invitation not found"));
+    if (verifiedEmail == null || !invitation.email().equalsIgnoreCase(verifiedEmail)) {
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+          "Use the link in your invitation email, or sign in with the address it was sent to");
+    }
+    return accept(invitation.token());
+  }
+
+  private String inviterName(final Invitation invitation) {
+    if (invitation.invitedBy() != null) {
+      final String name = parents.findById(invitation.invitedBy())
+          .map(Parent::fullName).filter(value -> value != null && !value.isBlank())
+          .orElse(null);
+      if (name != null) {
+        return name;
+      }
+    }
+    // Invitations sent before the inviter was recorded: the family's primary parent sent them.
+    return parents.findByFamilyIdAndStatus(invitation.familyId(), CoparentAccessPolicy.ACTIVE)
+        .stream().filter(parent -> "primary".equals(parent.role()))
+        .map(Parent::fullName).filter(value -> value != null && !value.isBlank())
+        .findFirst().orElse(null);
   }
 
   private Invitation requireInvitation(final ObjectId invitationId) {
@@ -507,7 +612,7 @@ public class InvitationService {
     return new Invitation(current.id(), current.familyId(), current.email(), current.role(), status,
         current.token(), current.sentAt(), current.expiresAt(), current.acceptedAt(),
         current.canceledAt(), current.acceptedByAuth0Id(), current.acceptedParentId(),
-        current.createdAt(), now);
+        current.createdAt(), now, current.invitedBy());
   }
 
   private static String defaultName(final Parent unassigned) {
@@ -538,6 +643,25 @@ public class InvitationService {
 
   /** A shareable accept link, the only email address it works for, and when it expires. */
   public record InvitationLink(String url, String email, Instant expiresAt) {
+  }
+
+  /** What an invitation link shows before sign-in. */
+  public record InvitationPreview(
+      String status,
+      String familyName,
+      String invitedBy,
+      String role,
+      String email,
+      Instant expiresAt) {
+  }
+
+  /** A pending invitation to the caller's own address. */
+  public record PendingInvitation(
+      String id,
+      String familyName,
+      String invitedBy,
+      String role,
+      Instant expiresAt) {
   }
 
   /** Accepted invitation and the family now linked to the caller. */

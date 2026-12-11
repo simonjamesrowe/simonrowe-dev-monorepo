@@ -1,7 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { track } from '../../../analytics/analytics';
-import type { Invitation, CreateInvitationRequest, InvitationLink } from '../../lib/api/client';
+import type {
+  Invitation,
+  CreateInvitationRequest,
+  InvitationLink,
+  InvitationRole,
+} from '../../lib/api/client';
 import { apiClient } from '../../lib/api/client';
 
 import { familyKeys } from './useFamilies';
@@ -113,24 +118,62 @@ export function useCancelInvitation() {
   });
 }
 
+/** One of a link's token or an invitation id; the ID token proves a sign-in moments ago. */
+export interface AcceptInvitationRequest {
+  token?: string;
+  invitationId?: string;
+  idToken?: string;
+}
+
+export interface AcceptedInvitation {
+  message: string;
+  invitation: { id: string; status: string; role?: string; acceptedAt?: string };
+  family: { id: string; name: string };
+}
+
+/**
+ * Joins a family. Works before the passkey lock is set up: the server asks for an unlock or the
+ * ID token of a sign-in moments ago instead, so a person joins first and adds Face ID after.
+ */
 export function useAcceptInvitation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (token: string) => {
-      const { data } = await apiClient.post<{
-        message: string;
-        invitation: { id: string; status: string; acceptedAt?: string };
-        family: { id: string; name: string };
-      }>('/invitations/accept', { token });
+    mutationFn: async (request: AcceptInvitationRequest) => {
+      const { data } = await apiClient.post<AcceptedInvitation>('/invitations/accept', request);
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, request) => {
+      track('Invite Accepted', { via: request.token ? 'link' : 'email' });
       queryClient.invalidateQueries({ queryKey: invitationKeys.all });
       queryClient.invalidateQueries({ queryKey: familyKeys.all });
       // Accepting adds a profile to /me; without this, pages keyed on it (Messages) treat the
       // new family as one the user does not belong to until the cache goes stale.
       queryClient.invalidateQueries({ queryKey: parentKeys.me() });
     },
+  });
+}
+
+/** A pending invitation to the signed-in person's own email address. */
+export interface MyInvitation {
+  id: string;
+  familyName: string;
+  invitedBy: string | null;
+  role: InvitationRole;
+  expiresAt: string;
+}
+
+/**
+ * Invitations waiting for the signed-in person's address: the safety net for a link that was
+ * lost on the way, so signing in with the invited address is enough to find it.
+ */
+export function useMyInvitations(enabled = true) {
+  return useQuery({
+    queryKey: [...invitationKeys.all, 'mine'] as const,
+    queryFn: async () => {
+      const { data } = await apiClient.get<MyInvitation[]>('/invitations/mine');
+      return data;
+    },
+    enabled,
   });
 }

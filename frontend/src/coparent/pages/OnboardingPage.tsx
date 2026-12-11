@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { PendingInvitations } from '../components/invitations/PendingInvitations';
 import { OnboardingWizard } from '../components/onboarding/OnboardingWizard';
 import {
   useFamilies,
@@ -12,6 +13,7 @@ import {
   useResendInvitation,
   useOnboarding,
   useUpdateOnboarding,
+  useMyInvitations,
 } from '../hooks/api';
 import { membershipOf, pickActiveFamily } from '../hooks/useMembership';
 
@@ -19,6 +21,11 @@ const OnboardingPage = () => {
   const navigate = useNavigate();
   const { data: families = [], isLoading: familiesLoading } = useFamilies();
   const [activeFamilyId, setActiveFamilyId] = useState<string | undefined>();
+  const [ownFamily, setOwnFamily] = useState(false);
+  // Someone with no family yet may have been invited and lost the link: offer that first.
+  const { data: waiting = [], isLoading: waitingLoading } = useMyInvitations(
+    !familiesLoading && families.length === 0,
+  );
 
   const { data: children = [] } = useChildren(activeFamilyId);
   const { data: invitations = [] } = useInvitations(activeFamilyId);
@@ -106,12 +113,16 @@ const OnboardingPage = () => {
     }
   };
 
-  if (familiesLoading) {
+  if (familiesLoading || (families.length === 0 && waitingLoading)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
         <p className="text-slate-500 dark:text-slate-400">Loading onboarding...</p>
       </div>
     );
+  }
+
+  if (families.length === 0 && waiting.length > 0 && !ownFamily) {
+    return <PendingInvitations invitations={waiting} onSetUpOwnFamily={() => setOwnFamily(true)} />;
   }
 
   return (

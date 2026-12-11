@@ -50,7 +50,10 @@ public class CoparentWebConfiguration implements WebMvcConfigurer {
       // Registered first, so it runs first: a locked request is told it is locked.
       registry.addInterceptor(new PasskeyLockInterceptor(passkeyService, lock))
           .addPathPatterns("/api/coparent/**")
-          .excludePathPatterns(PasskeyController.PATH + "/**", "/api/coparent/client-errors");
+          // Joining is outside the lock so a new person joins before adding a passkey; it asks
+          // for an unlock or a fresh sign-in itself (JoinProof). The preview is public.
+          .excludePathPatterns(PasskeyController.PATH + "/**", "/api/coparent/client-errors",
+              "/api/coparent/invitations/accept", "/api/coparent/invitations/preview");
     }
     if (policy != null && resolver != null) {
       registry.addInterceptor(new FamilyPermissionInterceptor(policy, resolver))
