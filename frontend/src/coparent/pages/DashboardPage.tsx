@@ -1,10 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useQuickAdd } from '../components/assistant';
 import { dateToYmd } from '../components/calendar/recurrence';
 import { useNow } from '../components/calendar/timeGrid';
-import { ProfileDrawer } from '../components/dashboard';
 import {
   DashboardBriefing,
   type BriefingMoney,
@@ -24,7 +23,6 @@ import {
   useChildren,
   useConversations,
   useCurrentParentId,
-  useCurrentUser,
   useDocuments,
   useEvents,
   useExpenseSummary,
@@ -35,15 +33,9 @@ import {
   useParentsWithInvited,
   useResendInvitation,
   useScheduleChangeRequests,
-  useUpdateCurrentUser,
 } from '../hooks/api';
 import { useActiveFamily } from '../hooks/useMembership';
 import type { FamilyPermission } from '../lib/api/client';
-import type {
-  Family as DashboardFamily,
-  Parent as DashboardParent,
-  ParentProfileUpdate,
-} from '../types/dashboard';
 
 const SENT_ON = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -66,7 +58,6 @@ const DashboardPage = () => {
   // calendar, children and parents and nothing about money, messages or invitations.
   const allowed = (permission: FamilyPermission) => (can(permission) ? activeFamilyId : undefined);
 
-  const { data: currentUser } = useCurrentUser();
   const currentParentId = useCurrentParentId(activeFamilyId);
   const { data: parents = [], isLoading: parentsLoading } = useParents(allowed('MEMBERS_READ'));
   // Expenses, messages and invitations can name a co-parent who has not joined yet.
@@ -82,9 +73,6 @@ const DashboardPage = () => {
   const { data: documents = [] } = useDocuments(allowed('DOCUMENTS_READ_ALL'));
   const expenseTransition = useExpenseTransition();
   const resendInvitation = useResendInvitation();
-  const updateCurrentUser = useUpdateCurrentUser();
-
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const kids = useMemo(() => briefingChildren(children), [children]);
 
@@ -272,33 +260,9 @@ const DashboardPage = () => {
       })()
     : null;
 
-  // The profile drawer edits the signed-in person, never "the primary parent": PATCH /me
-  // renames the caller, so showing somebody else's name there renamed you to them on Save.
-  const me = parents.find((parent) => parent.id === currentParentId);
-  const profileParent: DashboardParent | null = me
-    ? {
-        id: me.id,
-        fullName: me.fullName,
-        email: me.email ?? currentUser?.email ?? '',
-        role: me.role === 'primary' ? 'primary' : 'secondary',
-        phone: '',
-        avatarUrl: me.avatarUrl ?? null,
-        lastActiveAt: me.lastSignedInAt ?? new Date().toISOString(),
-        notificationPreferences: { email: true, sms: false, push: true },
-      }
-    : null;
-  const profileFamily: DashboardFamily | null = family
-    ? {
-        id: family.id,
-        name: family.name,
-        timezone: family.timeZone,
-        primaryParentId: parents.find((parent) => parent.role === 'primary')?.id ?? '',
-        secondaryParentId: parents.find((parent) => parent.role !== 'primary')?.id ?? '',
-        childIds: children.map((child) => child.id),
-        createdAt: family.createdAt,
-        setupProgress: 1,
-      }
-    : null;
+  // "Your profile" edits the signed-in person, so it is offered only to someone with a profile
+  // in this family (a parent; a viewer's name lives on their viewer record).
+  const hasProfile = parents.some((parent) => parent.id === currentParentId);
 
   // A member who can act on nothing here (a family viewer) gets no "Needs you" section; the
   // children's birthdays take its place.
@@ -308,7 +272,7 @@ const DashboardPage = () => {
     [canAct, children, today],
   );
 
-  // Family setup is where parents see the children's school and medical notes; a member who
+  // Settings → Children is where parents see the children's school and medical notes; a member who
   // cannot open it (a viewer) sees them here, the notes only with that grant.
   const aboutChildren = useMemo(() => {
     if (can('CHILDREN_EDIT') || !can('CHILDREN_READ')) return undefined;
@@ -318,11 +282,6 @@ const DashboardPage = () => {
       medicalNotes: can('CHILD_MEDICAL_READ') ? child.medicalNotes?.trim() || null : null,
     }));
   }, [can, children, kids]);
-
-  const handleSaveProfile = async (_parentId: string, update: ParentProfileUpdate) => {
-    await updateCurrentUser.mutateAsync({ fullName: update.fullName });
-    setIsProfileOpen(false);
-  };
 
   if (familiesLoading || parentsLoading || childrenLoading || eventsLoading) {
     return (
@@ -351,43 +310,33 @@ const DashboardPage = () => {
   }
 
   return (
-    <>
-      <DashboardBriefing
-        now={now}
-        children={kids}
-        events={events}
-        custodyParentName={custodyParentId ? nameOf(custodyParentId) : null}
-        handover={handover ? { date: handover.date, parentName: nameOf(handover.parentId) } : null}
-        needs={canAct ? needs : null}
-        money={money}
-        birthdays={birthdays}
-        aboutChildren={aboutChildren}
-        onQuickAdd={quickAdd.available ? quickAdd.open : undefined}
-        onAddEvent={can('CALENDAR_EDIT') ? () => navigate('/calendar?create=true') : undefined}
-        onOpenCalendar={() => navigate('/calendar')}
-        onOpenEvent={(eventId, occurrence) =>
-          navigate(
-            occurrence
-              ? `/calendar?edit=${encodeURIComponent(eventId)}&occurrence=${occurrence}`
-              : `/calendar?event=${encodeURIComponent(eventId)}`,
-          )
-        }
-        onEditProfile={profileParent ? () => setIsProfileOpen(true) : undefined}
-        onFamilySetup={can('CHILDREN_EDIT') ? () => navigate('/family-setup') : undefined}
-      />
-
-      {/* Mounted only while open: parked off-screen, its shadow showed down the page's right
-          edge and its fields could still be reached with Tab. */}
-      {isProfileOpen && profileParent && profileFamily && (
-        <ProfileDrawer
-          parent={profileParent}
-          family={profileFamily}
-          isOpen={isProfileOpen}
-          onClose={() => setIsProfileOpen(false)}
-          onSaveProfile={handleSaveProfile}
-        />
-      )}
-    </>
+    <DashboardBriefing
+      now={now}
+      children={kids}
+      events={events}
+      custodyParentName={custodyParentId ? nameOf(custodyParentId) : null}
+      handover={handover ? { date: handover.date, parentName: nameOf(handover.parentId) } : null}
+      needs={canAct ? needs : null}
+      money={money}
+      birthdays={birthdays}
+      aboutChildren={aboutChildren}
+      onQuickAdd={quickAdd.available ? quickAdd.open : undefined}
+      onAddEvent={can('CALENDAR_EDIT') ? () => navigate('/calendar?create=true') : undefined}
+      onOpenCalendar={() => navigate('/calendar')}
+      onOpenEvent={(eventId, occurrence) =>
+        navigate(
+          occurrence
+            ? `/calendar?edit=${encodeURIComponent(eventId)}&occurrence=${occurrence}`
+            : `/calendar?event=${encodeURIComponent(eventId)}`,
+        )
+      }
+      onEditProfile={hasProfile ? () => navigate('/settings/profile') : undefined}
+      onFamilySetup={
+        can('CHILDREN_EDIT')
+          ? () => navigate(children.length === 0 ? '/settings/children' : '/settings')
+          : undefined
+      }
+    />
   );
 };
 

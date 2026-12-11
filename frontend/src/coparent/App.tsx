@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
 import {
   AuthCallback,
@@ -37,7 +37,6 @@ import ContactsPage from './pages/ContactsPage';
 import DashboardPage from './pages/DashboardPage';
 import DocumentsPage from './pages/DocumentsPage';
 import ExpensesPage from './pages/ExpensesPage';
-import FamilySetupPage from './pages/FamilySetupPage';
 import LoginPage from './pages/LoginPage';
 import MessagesPage from './pages/MessagesPage';
 import OnboardingPage from './pages/OnboardingPage';
@@ -166,7 +165,7 @@ const App = () => {
       label: 'Settings',
       href: '/settings',
       icon: <Settings className="h-5 w-5" />,
-      isActive: location.pathname === '/settings',
+      isActive: location.pathname === '/settings' || location.pathname.startsWith('/settings/'),
     },
   ];
 
@@ -223,7 +222,7 @@ const App = () => {
                         path="/contacts"
                         element={<RequirePermission permission="CONTACTS_READ"><ContactsPage /></RequirePermission>}
                       />
-                      <Route path="/settings" element={<SettingsPage />} />
+                      <Route path="/settings/*" element={<SettingsPage />} />
                       <Route
                         path="/onboarding"
                         element={
@@ -232,9 +231,11 @@ const App = () => {
                           </RequirePermission>
                         }
                       />
+                      {/* Family setup moved into Settings. Old links (`?childId=` opens a child's
+                          editor) still land on the same thing. */}
                       <Route
                         path="/family-setup"
-                        element={<RequirePermission permission="CHILDREN_EDIT"><FamilySetupPage /></RequirePermission>}
+                        element={<Navigate to={{ pathname: '/settings/children', search: location.search }} replace />}
                       />
                     </Routes>
                   </ShellWithBadges>

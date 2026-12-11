@@ -81,7 +81,7 @@ export function SchoolSuggestionsDrawer({
                   ) : (
                     <>
                       No child is linked to the school calendar yet.{' '}
-                      <Link to="/family-setup">Link one in Family setup</Link>.
+                      <Link to="/settings/children">Link one in Settings</Link>.
                     </>
                   )}
                 </p>

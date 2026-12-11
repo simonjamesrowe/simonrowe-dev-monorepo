@@ -211,7 +211,7 @@ const ExpensesPage = () => {
         <div className="expense-empty">
           <UserPlus size={28} aria-hidden="true" />
           <p>Invite your co-parent to start sharing costs.</p>
-          <button type="button" className="cp-button cp-button--primary" onClick={() => navigate('/family-setup')}>
+          <button type="button" className="cp-button cp-button--primary" onClick={() => navigate('/settings/people')}>
             Invite your co-parent
           </button>
         </div>

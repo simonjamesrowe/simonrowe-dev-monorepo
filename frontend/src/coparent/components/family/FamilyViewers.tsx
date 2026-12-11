@@ -317,7 +317,7 @@ function InviteViewerForm({ familyId }: { familyId: string }) {
 
 /**
  * Who outside the couple can view the family, and what else they can see. Any parent manages
- * viewers (spec §2); the co-parent invitation itself stays on Family setup.
+ * viewers (spec §2); co-parent invitations sit beside this on Settings → People.
  */
 export function FamilyViewers({ familyId, canReadInvitations }: { familyId: string; canReadInvitations: boolean }) {
   const viewers = useViewers(familyId);

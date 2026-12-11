@@ -100,11 +100,11 @@ describe('SchoolSuggestionsDrawer', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('That did not work');
   });
 
-  it('points to Family setup when no child is linked', () => {
+  it('points to Settings → Children when no child is linked', () => {
     renderDrawer([], false);
-    expect(screen.getByRole('link', { name: 'Link one in Family setup' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Link one in Settings' })).toHaveAttribute(
       'href',
-      '/family-setup',
+      '/settings/children',
     );
   });
 });
