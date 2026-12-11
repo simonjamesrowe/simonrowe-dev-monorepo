@@ -76,6 +76,30 @@ describe('ChildrenSection child editor', () => {
     expect(onCloseChildEditor).not.toHaveBeenCalled();
   });
 
+  it('says the details were kept when only the school calendar link fails', async () => {
+    const user = userEvent.setup();
+    const onCloseChildEditor = vi.fn();
+    render(
+      <ChildrenSection
+        children={[child]}
+        childIdToEdit="chi-1"
+        onCloseChildEditor={onCloseChildEditor}
+        onUpdateChild={vi.fn().mockResolvedValue({})}
+        onSaveSchoolCalendar={vi.fn().mockRejectedValue({ response: { data: { message: 'Class is too long' } } })}
+      />,
+    );
+
+    const editor = within(screen.getByRole('dialog', { name: 'Theo Rowe' }));
+    await user.click(editor.getByLabelText("Suggest events from Term Time's school calendar"));
+    await user.type(editor.getByLabelText("Class (teacher's first name)"), 'Harriet');
+    await user.click(editor.getByRole('button', { name: 'Save changes' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("Theo Rowe's details were saved, but not the school calendar link.");
+    expect(alert).toHaveTextContent('Class is too long');
+    expect(onCloseChildEditor).not.toHaveBeenCalled();
+  });
+
   it('clears a school and medical note that were emptied, rather than keeping them', async () => {
     const user = userEvent.setup();
     const onUpdateChild = vi.fn().mockResolvedValue({});

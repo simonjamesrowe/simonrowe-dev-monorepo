@@ -122,6 +122,9 @@ export function ChildrenSection({
     if (!trimmedName || !editChildDob) return;
     setSavingEdit(true);
     setEditError(null);
+    // Two requests: the details, then the school calendar link. When only the second fails the
+    // error must say the details were kept, or it reads as though nothing was saved.
+    let detailsSaved = false;
     try {
       await onUpdateChild?.(editingChild.id, {
         fullName: trimmedName,
@@ -131,6 +134,7 @@ export function ChildrenSection({
         school: editChildSchool.trim(),
         medicalNotes: editChildMedicalNotes.trim(),
       });
+      detailsSaved = true;
 
       const link = editingChild.schoolCalendar;
       if (!editSchoolLinked) {
@@ -152,7 +156,14 @@ export function ChildrenSection({
       }
       closeEditor();
     } catch (failure) {
-      setEditError(apiErrorMessage(failure, 'The changes could not be saved. Try again.'));
+      setEditError(
+        detailsSaved
+          ? `${editingChild.fullName}'s details were saved, but not the school calendar link. ${apiErrorMessage(
+              failure,
+              'Try saving again.',
+            )}`
+          : apiErrorMessage(failure, 'The changes could not be saved. Try again.'),
+      );
     } finally {
       setSavingEdit(false);
     }
