@@ -19674,6 +19674,129 @@ label.meals-button { position: relative; }
   .coparent-app .event-details__facts { grid-template-columns: 110px 1fr; }
 }
 
+/* CoParent Settings: a list of sections, each opening as its own page (SettingsPage). On a phone
+   /settings is the list and a section replaces it; from 1024px, where the app shell gains its
+   sidebar, the list sits beside the open section. Hand-written BEM: the utility blob is frozen. */
+.coparent-app .cp-settings { display: flex; flex-direction: column; gap: 20px; max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; color: var(--expense-text); }
+.coparent-app .cp-settings__heading { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+.coparent-app .cp-settings__body { display: block; }
+.coparent-app .cp-settings__nav { display: none; flex-direction: column; gap: 20px; }
+.coparent-app .cp-settings--index .cp-settings__nav { display: flex; }
+.coparent-app .cp-settings--index .cp-settings__pane { display: none; }
+.coparent-app .cp-settings__about { margin: 0; padding: 14px 16px; border: 1px solid var(--expense-border); border-radius: 14px; background: var(--expense-surface-2); color: var(--expense-text-2); font-size: 14px; line-height: 1.5; }
+.coparent-app .cp-settings__group { display: flex; flex-direction: column; gap: 8px; }
+.coparent-app .cp-settings__group-title { margin: 0 4px; color: var(--expense-muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.coparent-app .cp-settings__links { margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--expense-border); border-radius: 14px; background: var(--expense-surface); list-style: none; }
+.coparent-app .cp-settings__links li + li { border-top: 1px solid var(--expense-border); }
+.coparent-app .cp-settings__link { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; color: inherit; text-decoration: none; }
+.coparent-app .cp-settings__link:hover { background: var(--expense-surface-2); }
+.coparent-app .cp-settings__link:focus-visible { outline: 2px solid var(--expense-teal); outline-offset: -2px; }
+.coparent-app .cp-settings__link-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; background: var(--expense-teal-soft); color: var(--expense-teal-strong); }
+.coparent-app .cp-settings__link-icon--children { background: var(--expense-amber-soft); color: var(--expense-amber-strong); }
+.coparent-app .cp-settings__link-icon--people { background: var(--expense-violet-soft); color: var(--expense-violet-text); }
+.coparent-app .cp-settings__link-icon--profile { background: var(--expense-sky-soft); color: var(--expense-sky-text); }
+.coparent-app .cp-settings__link-icon--leave { background: var(--expense-rose-soft); color: var(--expense-rose-text); }
+.coparent-app .cp-settings__link-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.coparent-app .cp-settings__link-label { font-size: 15px; font-weight: 600; }
+.coparent-app .cp-settings__link--danger .cp-settings__link-label { color: var(--expense-rose-text); }
+.coparent-app .cp-settings__link-summary { overflow: hidden; color: var(--expense-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.coparent-app .cp-settings__dot { flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--expense-amber); }
+.coparent-app .cp-settings__chevron { flex: none; color: var(--expense-muted); }
+
+.coparent-app .cp-settings__pane { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.coparent-app .cp-settings__back { display: inline-flex; align-self: flex-start; align-items: center; gap: 2px; margin-left: -4px; padding: 4px; color: var(--expense-teal-strong); font-size: 14px; font-weight: 600; text-decoration: none; }
+.coparent-app .cp-settings__back:hover { text-decoration: underline; }
+.coparent-app .cp-settings__pane-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.coparent-app .cp-settings__title { margin: 0; font-size: 22px; font-weight: 700; }
+.coparent-app .cp-settings__intro { margin: 4px 0 0; color: var(--expense-text-2); font-size: 14px; line-height: 1.5; }
+
+.coparent-app .cp-settings__card { display: flex; flex-direction: column; border: 1px solid var(--expense-border); border-radius: 16px; background: var(--expense-surface); box-shadow: var(--expense-shadow); }
+.coparent-app .cp-settings__card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--expense-border); }
+.coparent-app .cp-settings__card-title { margin: 0; font-size: 16px; font-weight: 700; }
+.coparent-app .cp-settings__card-sub { margin: 2px 0 0; color: var(--expense-muted); font-size: 13px; }
+.coparent-app .cp-settings__facts { display: grid; margin: 0; padding: 4px 18px; }
+.coparent-app .cp-settings__fact { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; padding: 12px 0; }
+.coparent-app .cp-settings__fact + .cp-settings__fact { border-top: 1px solid var(--expense-border); }
+.coparent-app .cp-settings__fact dt { color: var(--expense-muted); font-size: 13.5px; }
+.coparent-app .cp-settings__fact dd { margin: 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.coparent-app .cp-settings__form { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 18px; }
+.coparent-app .cp-settings__inset { margin: 14px 18px 0; padding: 14px; border: 1px solid var(--expense-border); border-radius: 12px; background: var(--expense-surface-2); }
+.coparent-app .cp-settings__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.coparent-app .cp-settings__grid-wide { grid-column: 1 / -1; }
+.coparent-app .cp-settings__hint { margin: 6px 0 0; color: var(--expense-muted); font-size: 12.5px; line-height: 1.45; }
+.coparent-app .cp-settings__error { margin: 0; color: var(--expense-rose-text); font-size: 13.5px; }
+.coparent-app .cp-settings__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.coparent-app .cp-settings__muted { margin: 0; color: var(--expense-muted); font-size: 14px; }
+.coparent-app .cp-settings__pad { padding: 16px 18px; }
+
+.coparent-app .cp-settings__rows { margin: 0; padding: 0; list-style: none; }
+.coparent-app .cp-settings__row { display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
+.coparent-app .cp-settings__row + .cp-settings__row { border-top: 1px solid var(--expense-border); }
+.coparent-app .cp-settings__row--stack { flex-direction: column; align-items: stretch; }
+.coparent-app .cp-settings__row-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.coparent-app .cp-settings__who { flex: 1; min-width: 0; }
+.coparent-app .cp-settings__name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.coparent-app .cp-settings__meta { margin: 2px 0 0; color: var(--expense-muted); font-size: 13px; overflow-wrap: anywhere; }
+.coparent-app .cp-settings__avatar,
+.coparent-app .cp-settings__kid { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 999px; background: var(--expense-teal-soft); color: var(--expense-teal-strong); font-size: 14px; font-weight: 700; }
+.coparent-app .cp-settings__kid--1 { background: var(--expense-amber-soft); color: var(--expense-amber-strong); }
+.coparent-app .cp-settings__kid--2 { background: var(--expense-violet-soft); color: var(--expense-violet-text); }
+.coparent-app .cp-settings__kid--3 { background: var(--expense-sky-soft); color: var(--expense-sky-text); }
+.coparent-app .cp-settings__chip { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--expense-surface-3); color: var(--expense-text-2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.coparent-app .cp-settings__chip--teal { background: var(--expense-teal-soft); color: var(--expense-teal-strong); }
+.coparent-app .cp-settings__chip--violet { background: var(--expense-violet-soft); color: var(--expense-violet-text); }
+.coparent-app .cp-settings__chip--amber { background: var(--expense-amber-soft); color: var(--expense-amber-text); }
+.coparent-app .cp-settings__chip--grey { background: var(--expense-surface-3); color: var(--expense-muted); }
+.coparent-app .cp-settings__chip--rose { background: var(--expense-rose-soft); color: var(--expense-rose-text); }
+.coparent-app .cp-settings__invite-actions { display: flex; flex-direction: column; gap: 8px; }
+/* Family viewers is its own card inside the People pane. */
+.coparent-app .cp-settings__pane .viewer-settings { box-shadow: var(--expense-shadow); }
+
+/* The time zone combobox. */
+.coparent-app .cp-zone { position: relative; }
+.coparent-app .cp-zone__field { display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--expense-border-strong); border-radius: 9px; background: var(--expense-surface); }
+.coparent-app .cp-zone__field:focus-within,
+.coparent-app .cp-zone__field.is-open { border-color: var(--expense-teal); box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15); }
+.coparent-app .document-field .cp-zone__field input { flex: 1; min-width: 0; padding: 8px 0; border: 0; background: transparent; box-shadow: none; }
+.coparent-app .cp-zone__icon { flex: none; color: var(--expense-muted); }
+.coparent-app .cp-zone__list { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; left: 0; max-height: 280px; margin: 0; padding: 4px; overflow-y: auto; border: 1px solid var(--expense-border); border-radius: 12px; background: var(--expense-surface); box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16); list-style: none; }
+.coparent-app .cp-zone__option { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.coparent-app .cp-zone__option.is-active { background: var(--expense-teal-tint); }
+.coparent-app .cp-zone__option.is-current .cp-zone__city { color: var(--expense-teal-strong); }
+.coparent-app .cp-zone__city { font-size: 14px; font-weight: 600; }
+.coparent-app .cp-zone__detail { color: var(--expense-muted); font-size: 12.5px; text-align: right; }
+.coparent-app .cp-zone__empty { padding: 10px; color: var(--expense-muted); font-size: 13.5px; }
+
+@media (max-width: 640px) {
+  .coparent-app .cp-settings__grid { grid-template-columns: 1fr; }
+  .coparent-app .cp-settings__fact { grid-template-columns: 1fr; gap: 2px; }
+  .coparent-app .cp-settings__row { flex-wrap: wrap; }
+  /* The name keeps a readable width; the role chip and button move below it when they don't fit. */
+  .coparent-app .cp-settings__row > .cp-settings__who { flex: 1 1 160px; }
+  /* A long chip ("Check the class for this school year") wraps rather than running under Edit. */
+  .coparent-app .cp-settings__chip { flex: 0 1 auto; max-width: 100%; white-space: normal; }
+}
+
+@media (min-width: 1024px) {
+  .coparent-app .cp-settings { padding: 32px 24px 64px; }
+  .coparent-app .cp-settings__body { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; gap: 28px; }
+  .coparent-app .cp-settings__nav,
+  .coparent-app .cp-settings--index .cp-settings__nav { display: flex; position: sticky; top: 24px; gap: 16px; }
+  .coparent-app .cp-settings__pane,
+  .coparent-app .cp-settings--index .cp-settings__pane { display: flex; }
+  .coparent-app .cp-settings__back,
+  .coparent-app .cp-settings__about,
+  .coparent-app .cp-settings__link-summary,
+  .coparent-app .cp-settings__chevron { display: none; }
+  .coparent-app .cp-settings__links { border: 0; background: transparent; }
+  .coparent-app .cp-settings__links li + li { border-top: 0; }
+  .coparent-app .cp-settings__link { min-height: 0; padding: 7px 10px; border-radius: 10px; }
+  .coparent-app .cp-settings__link.is-active { background: var(--expense-teal-tint); }
+  .coparent-app .cp-settings__link.is-active .cp-settings__link-label { color: var(--expense-teal-strong); }
+  .coparent-app .cp-settings__link-icon { width: 28px; height: 28px; border-radius: 8px; }
+  .coparent-app .cp-settings__link-label { font-size: 14px; }
+}
+
 /* CoParent crash screen (CrashBoundary, and the pre-React fallback in coparent/index.html).
    It sits outside .coparent-app, so it cannot lean on the app's utility classes or preflight. */
 .coparent-crash, .coparent-lock {

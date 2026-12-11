@@ -291,7 +291,7 @@ export function DashboardBriefing({
               <h1 className="cp-brief__headline">Add your children to get started.</h1>
               <p className="cp-brief__sub">
                 <button type="button" className="cp-brief__link" onClick={onFamilySetup}>
-                  Open family setup
+                  Add a child
                 </button>
               </p>
             </>
@@ -489,7 +489,7 @@ export function DashboardBriefing({
         <footer className="cp-brief__footer">
           {onFamilySetup && (
             <button type="button" className="cp-brief__link" onClick={onFamilySetup}>
-              Family setup
+              Family settings
             </button>
           )}
           {onEditProfile && (
