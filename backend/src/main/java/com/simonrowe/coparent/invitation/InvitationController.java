@@ -37,6 +37,7 @@ public class InvitationController {
   static final int PREVIEWS_PER_MINUTE = 60;
 
   private final InvitationService service;
+  private final InvitationHistoryService history;
   private final JoinProof proof;
   private final Bucket previews = Bucket.builder()
       .addLimit(Bandwidth.builder()
@@ -45,8 +46,12 @@ public class InvitationController {
           .build())
       .build();
 
-  public InvitationController(final InvitationService service, final JoinProof proof) {
+  public InvitationController(
+      final InvitationService service,
+      final InvitationHistoryService history,
+      final JoinProof proof) {
     this.service = service;
+    this.history = history;
     this.proof = proof;
   }
 
@@ -91,6 +96,16 @@ public class InvitationController {
   @GetMapping("/invitations/{invitationId}/link")
   InvitationService.InvitationLink link(@PathVariable final String invitationId) {
     return service.link(CoparentIds.parse(invitationId));
+  }
+
+  /**
+   * Every send, copied link, opening and outcome of one invitation, with counts. Only for whoever
+   * may resend it: never the invitee, never a viewer.
+   */
+  @RequiresFamilyPermission(FamilyPermission.INVITE)
+  @GetMapping("/invitations/{invitationId}/history")
+  InvitationHistoryService.History history(@PathVariable final String invitationId) {
+    return history.history(CoparentIds.parse(invitationId));
   }
 
   @RequiresFamilyPermission(FamilyPermission.INVITE)

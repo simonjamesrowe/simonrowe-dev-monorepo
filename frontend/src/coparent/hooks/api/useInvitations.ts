@@ -1,8 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { track } from '../../../analytics/analytics';
 import type {
   Invitation,
+  InvitationHistory,
   CreateInvitationRequest,
   InvitationLink,
   InvitationRole,
@@ -19,7 +21,33 @@ export const invitationKeys = {
   all: ['invitations'] as const,
   lists: () => [...invitationKeys.all, 'list'] as const,
   list: (familyId: string) => [...invitationKeys.lists(), familyId] as const,
+  histories: () => [...invitationKeys.all, 'history'] as const,
+  history: (invitationId: string) => [...invitationKeys.histories(), invitationId] as const,
 };
+
+/** Refreshes one invitation's history, after something that adds to it outside a mutation. */
+export function useRefreshInvitationHistory() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (invitationId: string) => queryClient.invalidateQueries({ queryKey: invitationKeys.history(invitationId) }),
+    [queryClient],
+  );
+}
+
+/**
+ * Every send, copied link and opening of one invitation, with counts. Only the parent who may
+ * resend it can read it, so pass no id for anyone else.
+ */
+export function useInvitationHistory(invitationId: string | undefined) {
+  return useQuery({
+    queryKey: invitationKeys.history(invitationId!),
+    queryFn: async () => {
+      const { data } = await apiClient.get<InvitationHistory>(`/invitations/${invitationId}/history`);
+      return data;
+    },
+    enabled: !!invitationId,
+  });
+}
 
 export function useInvitations(familyId: string | undefined) {
   return useQuery({
@@ -49,6 +77,7 @@ export function useCreateInvitation() {
     onSuccess: (data) => {
       track('Invite Sent');
       queryClient.invalidateQueries({ queryKey: invitationKeys.list(data.familyId) });
+      queryClient.invalidateQueries({ queryKey: invitationKeys.histories() });
       queryClient.invalidateQueries({ queryKey: familyKeys.detail(data.familyId) });
       // An invitation reserves the invited parent, whom expenses can then name.
       queryClient.invalidateQueries({ queryKey: parentKeys.list(data.familyId) });
@@ -68,6 +97,7 @@ export function useResendInvitation() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: invitationKeys.list(data.familyId) });
+      queryClient.invalidateQueries({ queryKey: invitationKeys.histories() });
     },
   });
 }
@@ -86,6 +116,7 @@ export function useChangeInvitationEmail() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: invitationKeys.list(data.familyId) });
+      queryClient.invalidateQueries({ queryKey: invitationKeys.histories() });
       // The reserved parent's email changed, and a cancelled one is invited again.
       queryClient.invalidateQueries({ queryKey: parentKeys.list(data.familyId) });
     },
@@ -111,6 +142,7 @@ export function useCancelInvitation() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: invitationKeys.list(data.familyId) });
+      queryClient.invalidateQueries({ queryKey: invitationKeys.histories() });
       // Cancelling retires the invited parent, so expenses stop offering them.
       queryClient.invalidateQueries({ queryKey: parentKeys.list(data.familyId) });
       queryClient.invalidateQueries({ queryKey: VIEWERS_KEY });

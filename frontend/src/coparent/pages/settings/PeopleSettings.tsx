@@ -1,5 +1,6 @@
 import { CoParentInvitations } from '../../components/settings/CoParentInvitations';
 import { FamilyViewers } from '../../components/family/FamilyViewers';
+import { InvitationHistory } from '../../components/settings/InvitationHistory';
 import { ParentsCard } from '../../components/settings/ParentsCard';
 import { useToast } from '../../components/ui/ToastProvider';
 import {
@@ -10,6 +11,7 @@ import {
   useCurrentParentId,
   useInvitations,
   useParents,
+  useRefreshInvitationHistory,
   useResendInvitation,
   useUpdateParentRole,
 } from '../../hooks/api';
@@ -33,6 +35,7 @@ export function PeopleSettings() {
   const changeInvitationEmail = useChangeInvitationEmail();
   const updateParentRole = useUpdateParentRole();
   const { showToast } = useToast();
+  const refreshInvitationHistory = useRefreshInvitationHistory();
 
   if (!familyId) return null;
 
@@ -80,10 +83,19 @@ export function PeopleSettings() {
               : undefined
           }
           // Only the primary parent may read a link; a co-parent would just be refused.
-          onGetLink={canInviteCoParent ? fetchInvitationLink : undefined}
+          onGetLink={
+            canInviteCoParent
+              ? async (id) => {
+                  const link = await fetchInvitationLink(id);
+                  void refreshInvitationHistory(id);
+                  return link;
+                }
+              : undefined
+          }
           onChangeEmail={
             canInviteCoParent ? (id, email) => changeInvitationEmail.mutateAsync({ id, familyId, email }) : undefined
           }
+          historyFor={canInviteCoParent ? (id) => <InvitationHistory invitationId={id} /> : undefined}
         />
       )}
       {can('VIEWERS_MANAGE') && <FamilyViewers familyId={familyId} canReadInvitations={canReadInvitations} />}

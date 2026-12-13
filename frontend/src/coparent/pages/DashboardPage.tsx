@@ -28,6 +28,7 @@ import {
   useExpenseSummary,
   useExpenseTransition,
   useExpenses,
+  useInvitationHistory,
   useInvitations,
   useParents,
   useParentsWithInvited,
@@ -64,6 +65,13 @@ const DashboardPage = () => {
   const { data: allParents = [] } = useParentsWithInvited(allowed('MEMBERS_READ'));
   const { data: children = [], isLoading: childrenLoading } = useChildren(allowed('CHILDREN_READ'));
   const { data: invitations = [] } = useInvitations(allowed('INVITATIONS_READ'));
+  // How many times the co-parent has been asked to join, for the parent who may resend it.
+  const pendingCoParentInvite = invitations.find(
+    (invitation) => invitation.status === 'pending' && invitation.role !== 'viewer',
+  );
+  const { data: inviteHistory } = useInvitationHistory(
+    can('COPARENT_INVITE') ? pendingCoParentInvite?.id : undefined,
+  );
   const { data: conversations = [] } = useConversations(allowed('MESSAGES'));
   const { data: events = [], isLoading: eventsLoading } = useEvents(allowed('CALENDAR_READ'));
   const { data: scheduleChangeRequests = [] } = useScheduleChangeRequests(allowed('SCHEDULE_CHANGES'));
@@ -219,11 +227,15 @@ const DashboardPage = () => {
       );
       const name = invited ? firstName(invited) : invitation.email;
       const sent = sentOn(invitation.sentAt);
+      const history = inviteHistory?.invitationId === invitation.id ? inviteHistory : undefined;
+      const asked = history && history.counts.invitations > 1
+        ? `Invited ${history.counts.invitations} times${history.firstSentAt ? ` since ${sentOn(history.firstSentAt)}` : ''}, ${history.counts.emailed} by email. `
+        : '';
       needs.push({
         id: `invite-${invitation.id}`,
         kind: 'invite',
         title: `${name} hasn't joined yet`,
-        detail: `${sent ? `Invitation sent ${sent}. ` : ''}They can't see the calendar or agree to expenses until they join.`,
+        detail: `${asked}${sent ? `${asked ? 'Last sent' : 'Invitation sent'} ${sent}. ` : ''}They can't see the calendar or agree to expenses until they join.`,
         actions: [
           {
             label: 'Resend invitation',
@@ -231,6 +243,9 @@ const DashboardPage = () => {
             disabled: resendInvitation.isPending,
             onClick: () => void resend(invitation.id),
           },
+          ...(history
+            ? [{ label: 'See history', onClick: () => navigate('/settings/people') }]
+            : []),
         ],
       });
     });
