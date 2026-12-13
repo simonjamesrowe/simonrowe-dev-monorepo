@@ -47,10 +47,39 @@ public class InvitationMailer {
     return properties.appUrl() + "/invitations/accept#token=" + token;
   }
 
-  /** Attempts delivery when explicitly enabled; the caller retains the stored invitation. */
-  public boolean send(final Invite invite) {
+  /**
+   * What happened to one invitation email. Recorded on the invitation's audit row, so its
+   * history can say which sends really went out: until 2026-11-20 email was switched off in
+   * production and every send reported success while nothing left the server.
+   */
+  public enum Delivery {
+    /** The mail provider accepted it. Not proof it reached the inbox. */
+    SENT("sent"),
+    /** Email is switched off here, so nothing was sent. */
+    DISABLED("not-sent"),
+    /** The mail provider refused it or could not be reached. */
+    FAILED("failed");
+
+    private final String value;
+
+    Delivery(final String value) {
+      this.value = value;
+    }
+
+    /** The value stored on the audit row and returned by the history. */
+    public String value() {
+      return value;
+    }
+  }
+
+  /**
+   * Attempts delivery when explicitly enabled; the caller retains the stored invitation. Reports
+   * {@link Delivery#DISABLED} rather than success when email is off, so nothing claims a send
+   * that never happened.
+   */
+  public Delivery send(final Invite invite) {
     if (!properties.emailEnabled()) {
-      return true;
+      return Delivery.DISABLED;
     }
     try {
       final MimeMessage message = mailSender.createMimeMessage();
@@ -63,9 +92,9 @@ public class InvitationMailer {
       helper.setSubject(subject(invite));
       helper.setText(text(invite), html(invite));
       mailSender.send(message);
-      return true;
+      return Delivery.SENT;
     } catch (MailException | MessagingException exception) {
-      return false;
+      return Delivery.FAILED;
     }
   }
 

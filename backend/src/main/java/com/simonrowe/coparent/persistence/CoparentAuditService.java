@@ -46,6 +46,22 @@ public class CoparentAuditService {
         identity.subject(), safeChanges, now, now, now, null));
   }
 
+  /**
+   * Records something done by nobody signed in, such as an invitation link being opened.
+   * {@code performedBy} names the kind of actor; it is never a person's subject.
+   */
+  public void recordUnattributed(
+      final ObjectId familyId,
+      final String entityType,
+      final ObjectId entityId,
+      final String action,
+      final String performedBy,
+      final Map<String, Object> safeChanges) {
+    final Instant now = clock.instant();
+    audits.save(new AuditRecord(null, familyId, entityType, entityId.toHexString(), action,
+        performedBy, safeChanges, now, now, now, null));
+  }
+
   /** Writes the single redacted receipt for an assistant action, safely across retries. */
   public void recordAssistantReceipt(
       final ObjectId familyId,

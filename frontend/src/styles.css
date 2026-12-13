@@ -19797,6 +19797,38 @@ label.meals-button { position: relative; }
   .coparent-app .cp-settings__link-label { font-size: 14px; }
 }
 
+/* CoParent invitation history (Settings > People). */
+.coparent-app .cp-invite-history { margin-top: 10px; padding: 12px; border: 1px solid var(--expense-border); border-radius: 12px; background: var(--expense-surface-2); }
+.coparent-app .cp-invite-history__print-title { display: none; }
+.coparent-app .cp-invite-history__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 0 10px; }
+.coparent-app .cp-invite-history__stat { padding: 8px 10px; border: 1px solid var(--expense-border); border-radius: 10px; background: var(--expense-surface); }
+.coparent-app .cp-invite-history__stat dt { margin: 0; color: var(--expense-muted); font-size: 12px; }
+.coparent-app .cp-invite-history__stat dd { margin: 0; color: var(--expense-text); font-size: 22px; font-weight: 700; line-height: 1.2; }
+.coparent-app .cp-invite-history__stat--warn dd { color: var(--expense-amber-text); }
+.coparent-app .cp-invite-history__summary { margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--expense-teal-tint); color: var(--expense-text-2); font-size: 13px; }
+.coparent-app .cp-invite-history__details summary { cursor: pointer; color: var(--expense-teal-strong); font-size: 13px; font-weight: 600; }
+.coparent-app .cp-invite-history__timeline { margin: 8px 0 0; padding: 0; list-style: none; }
+.coparent-app .cp-invite-history__entry { display: grid; grid-template-columns: minmax(150px, 220px) 1fr auto; gap: 8px; align-items: start; padding: 6px 0; border-bottom: 1px dashed var(--expense-border); font-size: 13px; }
+.coparent-app .cp-invite-history__entry:last-child { border-bottom: 0; }
+.coparent-app .cp-invite-history__entry time { color: var(--expense-muted); font-variant-numeric: tabular-nums; }
+.coparent-app .cp-invite-history__what { color: var(--expense-text); }
+.coparent-app .cp-invite-history__what small { display: block; color: var(--expense-muted); font-size: 12px; overflow-wrap: anywhere; }
+.coparent-app .cp-invite-history__note { margin: 8px 0 0; color: var(--expense-muted); font-size: 12px; }
+.coparent-app .cp-invite-history__print { margin-top: 10px; }
+@media (max-width: 600px) {
+  .coparent-app .cp-invite-history__entry { grid-template-columns: 1fr auto; }
+  .coparent-app .cp-invite-history__entry time { grid-column: 1 / -1; }
+}
+
+/* Printing one section (lib/print/printSection.ts): everything else on the page is hidden. */
+@media print {
+  body.cp-printing * { visibility: hidden !important; }
+  body.cp-printing .cp-print-target, body.cp-printing .cp-print-target * { visibility: visible !important; }
+  body.cp-printing .cp-print-target { position: absolute; inset: 0 auto auto 0; width: 100%; margin: 0; border: 0; background: #fff; color: #000; }
+  body.cp-printing .cp-print-target button { display: none !important; }
+  body.cp-printing .cp-print-target .cp-invite-history__print-title { display: block; margin: 0 0 10px; font-size: 16px; font-weight: 700; }
+}
+
 /* CoParent crash screen (CrashBoundary, and the pre-React fallback in coparent/index.html).
    It sits outside .coparent-app, so it cannot lean on the app's utility classes or preflight. */
 .coparent-crash, .coparent-lock {

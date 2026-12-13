@@ -43,7 +43,8 @@ class InvitationMailerTest {
 
   @Test
   void invitationSaysWhoWhatAndTheThreeStepsInBothParts() throws Exception {
-    assertThat(mailer(true).send(invite("Simon Rowe", "co-parent"))).isTrue();
+    assertThat(mailer(true).send(invite("Simon Rowe", "co-parent")))
+        .isEqualTo(InvitationMailer.Delivery.SENT);
 
     final MimeMessage message = sent();
     assertThat(message.getSubject())
@@ -96,8 +97,9 @@ class InvitationMailerTest {
   }
 
   @Test
-  void nothingIsSentWhenEmailIsOff() {
-    assertThat(mailer(false).send(invite("Simon Rowe", "co-parent"))).isTrue();
+  void nothingIsSentWhenEmailIsOffAndItSaysSo() {
+    assertThat(mailer(false).send(invite("Simon Rowe", "co-parent")))
+        .isEqualTo(InvitationMailer.Delivery.DISABLED);
     mailer(false).joined(new InvitationMailer.Joined("simon@example.com", "Simon Rowe", "Kate",
         "Rowe family", "co-parent"));
 
@@ -108,7 +110,8 @@ class InvitationMailerTest {
   void failedSendIsReportedNotThrown() {
     doThrow(new MailSendException("down")).when(sender).send(any(MimeMessage.class));
 
-    assertThat(mailer(true).send(invite("Simon Rowe", "co-parent"))).isFalse();
+    assertThat(mailer(true).send(invite("Simon Rowe", "co-parent")))
+        .isEqualTo(InvitationMailer.Delivery.FAILED);
     mailer(true).joined(new InvitationMailer.Joined("simon@example.com", "Simon Rowe", "Kate",
         "Rowe family", "viewer"));
   }

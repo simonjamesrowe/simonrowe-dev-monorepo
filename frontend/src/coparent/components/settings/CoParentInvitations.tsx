@@ -126,6 +126,11 @@ interface CoParentInvitationsProps {
    * Without it (a co-parent, who may not invite one) the action is not offered.
    */
   onChangeEmail?: (invitationId: string, email: string) => Promise<unknown>;
+  /**
+   * The invitation's history, shown under it. Without it (a co-parent, who may not read the
+   * history of an invitation they cannot resend) nothing is shown.
+   */
+  historyFor?: (invitationId: string) => React.ReactNode;
 }
 
 /** Co-parent invitations: the form to send one, and every one sent with what it still offers. */
@@ -137,6 +142,7 @@ export function CoParentInvitations({
   onCancel,
   onGetLink,
   onChangeEmail,
+  historyFor,
 }: CoParentInvitationsProps) {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteName, setInviteName] = useState('');
@@ -250,6 +256,7 @@ export function CoParentInvitations({
                 {invite.status === 'accepted' && invite.acceptedAt && (
                   <p className="cp-settings__meta">Accepted {formatLongDate(invite.acceptedAt)}</p>
                 )}
+                {historyFor?.(invite.id)}
               </li>
             );
           })}

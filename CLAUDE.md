@@ -281,6 +281,22 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-invitation-history: **An invitation shows how many times it was sent and how many of
+  those were really emailed**, on its row in Settings › People (primary parent only) and in the
+  dashboard's "hasn't joined yet" card. Load-bearing bits:
+  - **It reads the audit rows the invitation lifecycle already wrote** (`create`, `resend`,
+    `change-email`, `copy-link`, `cancel`, `accept`); `GET /api/coparent/invitations/{id}/history`
+    needs the same permission as resending, so neither the invitee nor a viewer can read it.
+  - **`InvitationMailer.send` returns a `Delivery` (`SENT`, `DISABLED`, `FAILED`), never `true`
+    when email is off**, and every send's audit row stores it as `changes.delivery`. The old
+    `true` is how five invitations "sent" between 8 October and 6 November 2026 never left the
+    server. Rows from before this carry no outcome: `InvitationHistoryService.EMAIL_SWITCHED_ON`
+    (2026-11-20T08:42Z) reads them as not emailed before it and emailed after, flagged
+    `inferred`, rather than rewriting append-only audit rows.
+  - **The public invitation preview records `opened`**, at most once an hour per invitation, as
+    `performedBy: invitation-link` with no address or browser stored.
+  - "Print or save as PDF" is the browser's print dialog on that one section
+    (`lib/print/printSection.ts` plus `@media print` rules on `body.cp-printing`).
 - coparent-invite-join-journey: **An invitee can join a family before the passkey lock, and the
   page and email now say exactly what to do.** On 2026-12-09 an invitee opened the invitation in
   the Gmail app on an iPhone (the Google app's built-in browser, `GSA/`), was put through

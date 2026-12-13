@@ -54,6 +54,7 @@ public class InvitationService {
   private final FamilyViewerService viewerService;
   private final FamilyViewerRepository viewers;
   private final MongoTemplate mongoTemplate;
+  private final InvitationHistoryService history;
 
   /** Creates the invitation service with persistence, security and delivery dependencies. */
   public InvitationService(
@@ -67,7 +68,8 @@ public class InvitationService {
       final InvitedParents invitedParents,
       final FamilyViewerService viewerService,
       final FamilyViewerRepository viewers,
-      @Qualifier("coparentMongoTemplate") final MongoTemplate mongoTemplate) {
+      @Qualifier("coparentMongoTemplate") final MongoTemplate mongoTemplate,
+      final InvitationHistoryService history) {
     this.invitations = invitations;
     this.families = families;
     this.parents = parents;
@@ -79,6 +81,7 @@ public class InvitationService {
     this.viewerService = viewerService;
     this.viewers = viewers;
     this.mongoTemplate = mongoTemplate;
+    this.history = history;
   }
 
   /** Creates a seven-day invitation for a non-member email, with no name given. */
@@ -155,9 +158,10 @@ public class InvitationService {
     } else {
       invitedParents.reserve(familyId, email, role, name, now);
     }
-    deliver(saved, inviter, family);
+    final InvitationMailer.Delivery delivery = deliver(saved, inviter, family);
     audits.record(familyId, "invitation", saved.id(), "create",
-        Map.of("email", email, "role", role, "expiresAt", saved.expiresAt()));
+        Map.of("email", email, "role", role, "expiresAt", saved.expiresAt(),
+            InvitationHistoryService.DELIVERY, delivery.value()));
     return saved;
   }
 
@@ -188,9 +192,10 @@ public class InvitationService {
     } else {
       invitedParents.reserve(saved.familyId(), saved.email(), saved.role(), null, now);
     }
-    deliver(saved, inviter, family);
+    final InvitationMailer.Delivery delivery = deliver(saved, inviter, family);
     audits.record(saved.familyId(), "invitation", saved.id(), "resend",
-        Map.of("expiresAt", saved.expiresAt()));
+        Map.of("expiresAt", saved.expiresAt(), InvitationHistoryService.DELIVERY,
+            delivery.value()));
     return saved;
   }
 
@@ -265,9 +270,10 @@ public class InvitationService {
       throw new ResponseStatusException(HttpStatus.CONFLICT,
           "Another invitation was sent to this address. Resend that one instead");
     }
-    deliver(saved, inviter, family);
+    final InvitationMailer.Delivery delivery = deliver(saved, inviter, family);
     audits.record(familyId, "invitation", saved.id(), "change-email",
-        Map.of("email", email, "previousEmail", current.email(), "expiresAt", saved.expiresAt()));
+        Map.of("email", email, "previousEmail", current.email(), "expiresAt", saved.expiresAt(),
+            InvitationHistoryService.DELIVERY, delivery.value()));
     return saved;
   }
 
@@ -447,7 +453,7 @@ public class InvitationService {
     return access.requireParent(invitation.familyId(), permissionToInvite(invitation.role()));
   }
 
-  private static FamilyPermission permissionToInvite(final String role) {
+  static FamilyPermission permissionToInvite(final String role) {
     return VIEWER.equals(role) ? FamilyPermission.VIEWERS_MANAGE
         : FamilyPermission.COPARENT_INVITE;
   }
@@ -482,15 +488,17 @@ public class InvitationService {
     return adopted;
   }
 
-  private void deliver(
+  private InvitationMailer.Delivery deliver(
       final Invitation invitation,
       final Parent inviter,
       final Family family) {
-    if (!mailer.send(new InvitationMailer.Invite(invitation.email(), inviter.fullName(),
-        inviter.email(), family.name(), invitation.role(), mailer.acceptUrl(invitation.token()),
-        invitation.expiresAt()))) {
+    final InvitationMailer.Delivery delivery = mailer.send(new InvitationMailer.Invite(
+        invitation.email(), inviter.fullName(), inviter.email(), family.name(),
+        invitation.role(), mailer.acceptUrl(invitation.token()), invitation.expiresAt()));
+    if (delivery == InvitationMailer.Delivery.FAILED) {
       log.warn("CoParent invitation {} stored but email delivery failed", invitation.id());
     }
+    return delivery;
   }
 
   /**
@@ -525,6 +533,7 @@ public class InvitationService {
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
             "This invitation link no longer works"));
     final Family family = requireFamily(invitation.familyId());
+    history.recordOpened(invitation);
     return new InvitationPreview(invitation.status(), family.name(),
         inviterName(invitation), invitation.role(), invitation.email(),
         invitation.expiresAt());
