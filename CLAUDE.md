@@ -297,8 +297,13 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
     `uploads/`, served `nosniff` + `sandbox` + `no-store`, and are in the backup as
     `coparent-concerns/`.
   - "Who had them?" defaults to the custody calendar's parent that day, invited co-parent included.
-  - Reached from the nav and the dashboard's "Record a concern". Quick add's `CREATE_CONCERN` is
-    not built yet: it must not put concern text in the shared Quick add receipts.
+  - Reached from the nav, the dashboard's "Record a concern", and Quick add's `CREATE_CONCERN`.
+    **Quick add writes no receipt for it** (`AssistantActionExecutor.recordReceipt`): every
+    other applied action leaves an `assistant_action` audit row with its type and id, and the
+    other parent can read the history. The batch itself is already private to its submitter.
+    The concern's id is the action's operation id, so a retried approval finds it. Its "Who had
+    them?" is filled from the custody calendar when the note does not say. The analysed picture
+    is kept as evidence, unre-encoded, only if the box stays ticked.
 - coparent-invitation-history: **An invitation shows how many times it was sent and how many of
   those were really emailed**, on its row in Settings › People (primary parent only) and in the
   dashboard's "hasn't joined yet" card. Load-bearing bits:

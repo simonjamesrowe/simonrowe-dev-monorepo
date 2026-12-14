@@ -2,12 +2,14 @@ package com.simonrowe.coparent.assistant;
 
 import com.simonrowe.coparent.calendar.CalendarService;
 import com.simonrowe.coparent.calendar.Recurrence;
+import com.simonrowe.coparent.concern.ConcernService;
 import com.simonrowe.coparent.contact.FamilyContactService;
 import com.simonrowe.coparent.document.DocumentService;
 import com.simonrowe.coparent.document.DocumentUploads;
 import com.simonrowe.coparent.expense.ExpenseService;
 import com.simonrowe.coparent.messaging.MessagingService;
 import com.simonrowe.coparent.model.CalendarEvent;
+import com.simonrowe.coparent.model.Concern;
 import com.simonrowe.coparent.model.ContactKind;
 import com.simonrowe.coparent.model.ContactMethod;
 import com.simonrowe.coparent.model.FamilyContact;
@@ -57,6 +59,7 @@ public class AssistantActionExecutor {
   private final FamilyDocumentRepository documents;
   private final FamilyContactService contactService;
   private final FamilyContactRepository contacts;
+  private final ConcernService concernService;
 
   @SuppressWarnings("checkstyle:ParameterNumber")
   public AssistantActionExecutor(
@@ -73,7 +76,8 @@ public class AssistantActionExecutor {
       final DocumentService documentService,
       final FamilyDocumentRepository documents,
       final FamilyContactService contactService,
-      final FamilyContactRepository contacts) {
+      final FamilyContactRepository contacts,
+      final ConcernService concernService) {
     this.proposals = proposals;
     this.calendar = calendar;
     this.messaging = messaging;
@@ -88,6 +92,7 @@ public class AssistantActionExecutor {
     this.documents = documents;
     this.contactService = contactService;
     this.contacts = contacts;
+    this.concernService = concernService;
   }
 
   /** Atomically claims, executes, and records one action decision. */
@@ -211,7 +216,10 @@ public class AssistantActionExecutor {
       final ObjectId familyId,
       final ObjectId batchId,
       final AssistantProposalBatch.Action action) {
-    if (action.result() == null) {
+    // A concern is private to the parent who wrote it, and the family history is not: even the
+    // receipt's action type and id would tell the other parent that one exists.
+    if (action.result() == null
+        || action.actionType() == AssistantProposalBatch.ActionType.CREATE_CONCERN) {
       return;
     }
     audits.recordAssistantReceipt(familyId, action.id(), Map.of(
@@ -401,6 +409,9 @@ public class AssistantActionExecutor {
           .findByIdAndFamilyId(action.operationId(), familyId)
           .orElseGet(() -> contactService.createFromQuickAdd(familyId,
               contactValues(payload, null), action.operationId())));
+      // The entry's id is the action's operation id, so a retried approval finds it.
+      case CREATE_CONCERN -> concernResult(concernService.createFromQuickAdd(familyId,
+          concernValues(payload), action.operationId()));
       case UPDATE_CONTACT -> {
         final ObjectId contactId = id(payload, "contactId");
         final FamilyContact current = contacts.findByIdAndFamilyId(contactId, familyId)
@@ -472,6 +483,21 @@ public class AssistantActionExecutor {
         section == null ? null : DocumentSection.valueOf(section),
         string(payload, "title", null), date(payload, "datedOn"), date(payload, "dueOn"),
         dueKind(payload), string(payload, "note", null));
+  }
+
+  private static ConcernService.ConcernValues concernValues(final Map<String, Object> payload) {
+    return new ConcernService.ConcernValues(date(payload, "occurredOn"),
+        string(payload, "occurredTime", null),
+        Boolean.TRUE.equals(payload.get("timeApproximate")),
+        ids(payload, "childIds", List.of()), string(payload, "category", null),
+        optionalId(payload, "custodyParentId"), string(payload, "source", null),
+        string(payload, "title", null), string(payload, "whatHappened", null),
+        string(payload, "childWords", null), string(payload, "actionTaken", null));
+  }
+
+  private static AssistantProposalBatch.ResultReference concernResult(final Concern concern) {
+    return new AssistantProposalBatch.ResultReference(
+        "concern", concern.id(), "/concerns?concern=" + concern.id().toHexString());
   }
 
   private static LocalDate date(final Map<String, Object> payload, final String field) {

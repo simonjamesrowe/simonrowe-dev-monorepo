@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertTriangle, Check, ChevronDown, ExternalLink, FileText, RotateCcw, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, ExternalLink, FileText, Lock, RotateCcw, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -11,6 +11,7 @@ import {
   useEditAssistantAction,
   useRejectAssistantAction,
 } from '../../hooks/api/useAssistant';
+import { useAddConcernEvidence } from '../../hooks/api/useConcerns';
 import { useUploadReceipt } from '../../hooks/api/useExpenses';
 import type { AssistantAction } from '../../types/assistant';
 
@@ -48,6 +49,7 @@ const requiredFields: Record<string, string[]> = {
   CREATE_CONTACT: ['name', 'kind'],
   UPDATE_CONTACT: ['contactId'],
   CREATE_CUSTODY_ROTA: ['startDate', 'blocks'],
+  CREATE_CONCERN: ['occurredOn', 'childIds', 'title', 'whatHappened'],
 };
 
 /** Actions that only apply with files, approved as multipart. */
@@ -92,6 +94,14 @@ const FIELD_LABELS: Record<string, string> = {
   address: 'Address',
   website: 'Website',
   blocks: 'Turns, in order',
+  occurredOn: 'When it happened',
+  occurredTime: 'Time',
+  timeApproximate: 'About this time',
+  custodyParentId: 'Who had them?',
+  source: 'How you found out',
+  whatHappened: 'What happened',
+  childWords: 'In their words',
+  actionTaken: 'What you did',
 };
 
 /**
@@ -106,14 +116,18 @@ const FIELD_ORDER = [
   'type', 'childId',
   'amount', 'currency', 'category', 'timing', 'date', 'payerId', 'sharePercent', 'paidOn',
   'datedOn', 'dueOn', 'dueKind',
+  'occurredOn', 'occurredTime', 'timeApproximate', 'custodyParentId', 'source',
   'originalStartDate', 'originalEndDate', 'newStartDate', 'newEndDate',
   'startDate', 'endDate', 'blocks', 'startTime', 'endTime',
   'location', 'allDay', 'recurringFrequency', 'recurringDays', 'parentId',
   'icon', 'color', 'childIds', 'parentIds',
-  'message', 'description', 'reason', 'notes', 'note',
+  'message', 'description', 'reason', 'notes', 'note', 'whatHappened', 'childWords', 'actionTaken',
 ];
 
-const LONG_TEXT = new Set(['message', 'notes', 'note', 'description', 'reason', 'address']);
+const LONG_TEXT = new Set([
+  'message', 'notes', 'note', 'description', 'reason', 'address', 'whatHappened', 'childWords',
+  'actionTaken',
+]);
 /** Fields that read better across the whole card than squeezed into one column. */
 const FULL_WIDTH = new Set(['title', 'name', 'subject', 'type']);
 /**
@@ -236,6 +250,9 @@ export function AssistantActionCard({
   const [attachReceipt, setAttachReceipt] = useState(true);
   const [receiptFailed, setReceiptFailed] = useState(false);
   const offersReceipt = action.actionType === 'CREATE_EXPENSE' && !!receiptImage;
+  const isConcern = action.actionType === 'CREATE_CONCERN';
+  const addEvidence = useAddConcernEvidence();
+  const offersEvidence = isConcern && !!receiptImage;
   const terminal = action.status === 'APPLIED' || action.status === 'REJECTED';
   const isDelete = action.actionType.startsWith('DELETE_')
     || action.actionType === 'WITHDRAW_SCHEDULE_CHANGE';
@@ -272,6 +289,19 @@ export function AssistantActionCard({
     }
   };
 
+  /**
+   * Keeps the analysed photo as evidence on the new concern. It goes as it was taken, not
+   * re-encoded: a screenshot is the record, and its fingerprint should be the file's own.
+   */
+  const keepAsEvidence = async (concernId: string) => {
+    if (!receiptImage) return;
+    try {
+      await addEvidence.mutateAsync({ familyId, id: concernId, version: 1, files: [receiptImage] });
+    } catch {
+      setReceiptFailed(true);
+    }
+  };
+
   /** The analysed photo is re-encoded, which drops its EXIF (location included); chosen files go as they are. */
   const filesToSend = async (): Promise<File[]> => {
     if (chosenFiles || !receiptImage) return documentFiles;
@@ -293,15 +323,15 @@ export function AssistantActionCard({
       return;
     }
     const mutation = kind === 'approve' ? approve : reject;
-    if (kind !== 'approve' || !offersReceipt || !attachReceipt) {
+    if (kind !== 'approve' || !(offersReceipt || offersEvidence) || !attachReceipt) {
       mutation.mutate({ familyId, batchId, action });
       return;
     }
     mutation.mutate({ familyId, batchId, action }, {
       onSuccess: ({ action: decided }) => {
-        if (decided.status === 'APPLIED' && decided.result?.entityType === 'expense') {
-          void attach(decided.result.entityId);
-        }
+        if (decided.status !== 'APPLIED') return;
+        if (decided.result?.entityType === 'expense') void attach(decided.result.entityId);
+        if (decided.result?.entityType === 'concern') void keepAsEvidence(decided.result.entityId);
       },
     });
   };
@@ -381,10 +411,25 @@ export function AssistantActionCard({
               <span>Attach this photo as the receipt</span>
             </label>
           )}
+          {isConcern && !terminal && (
+            <p className="assistant-card__notice">
+              <Lock size={16} /> Only you will see this. It is not shared with anyone, and nothing
+              about it appears in the family history.
+            </p>
+          )}
+          {offersEvidence && !terminal && (
+            <label className="assistant-field assistant-field--inline">
+              <input type="checkbox" checked={attachReceipt}
+                onChange={(event) => setAttachReceipt(event.target.checked)} />
+              <span>Keep this picture as evidence</span>
+            </label>
+          )}
           {receiptFailed && (
             <p className="assistant-card__notice">
-              <AlertTriangle size={16} /> The expense was added, but the receipt did not upload.
-              Add it from the expense.
+              <AlertTriangle size={16} />
+              {isConcern
+                ? ' The concern was recorded, but the picture did not upload. Add it from the concern.'
+                : ' The expense was added, but the receipt did not upload. Add it from the expense.'}
             </p>
           )}
 

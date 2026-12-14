@@ -219,6 +219,8 @@ describe('summarizeAction', () => {
     expect(line('CREATE_CONTACT', { kind: 'HEALTH', name: 'Dr Rao', phone: '', email: 'rao@example.com' }))
       .toBe('Add contact · Dr Rao · Health · rao@example.com');
     expect(line('CREATE_CONTACT', { kind: null, name: null })).toBe('Add contact');
+    expect(line('CREATE_CONCERN', { title: 'Left at home alone', childIds: [], occurredOn: null }))
+      .toBe('Record a concern · Left at home alone');
   });
 
   it('names the contact an update changes, and only what it changes', () => {

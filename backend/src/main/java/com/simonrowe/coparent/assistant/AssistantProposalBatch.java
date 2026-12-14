@@ -67,7 +67,12 @@ public record AssistantProposalBatch(
     /** Changes only the fields the proposal sets; a blank field keeps what the contact has. */
     UPDATE_CONTACT,
     /** One custody event that repeats its parents' turns, such as 2-2-5-5 days a fortnight. */
-    CREATE_CUSTODY_ROTA;
+    CREATE_CUSTODY_ROTA,
+    /**
+     * An entry on the approving parent's private concerns log. Applying it writes no family
+     * history receipt, because the other parent can read the history.
+     */
+    CREATE_CONCERN;
 
     /** Whether approving this type needs files, which only the multipart approval carries. */
     public boolean needsFiles() {

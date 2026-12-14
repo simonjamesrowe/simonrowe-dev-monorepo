@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -64,6 +65,12 @@ public class ConcernService {
   /** Entries before this are refused as typos ("0026"), not history. */
   public static final LocalDate EARLIEST = LocalDate.of(2000, 1, 1);
   public static final Set<String> SOURCES = Set.of("SAW", "CHILD_TOLD", "SOMEONE_ELSE");
+  /**
+   * The categories the page offers, by key. A parent may also type their own, so the stored
+   * value is free text; Quick add proposes only these.
+   */
+  public static final List<String> CATEGORIES = List.of("SUPERVISION_SAFETY", "HEALTH",
+      "SCHOOL", "HANDOVER_CONTACT", "COMMUNICATION", "WELLBEING");
   /** Who may be named as having had the children: anyone the calendar can name, or did. */
   static final List<String> CUSTODY_PARENT_STATUSES = List.of("active", "invited", "uninvited");
   /** Newest happening first; two on one day by when they were written down. */
@@ -180,7 +187,32 @@ public class ConcernService {
    */
   public Concern create(final ObjectId familyId, final ConcernValues values,
       final List<ConcernUploads.Upload> uploads) {
+    return insert(familyId, author(familyId), new ObjectId(), values, uploads);
+  }
+
+  /**
+   * Writes an entry a parent approved in Quick add, under the id the proposal reserved for it.
+   * A retried approval whose first attempt saved finds that entry instead of writing a second.
+   * Any evidence is added afterwards, from the page, so this takes no files.
+   */
+  public Concern createFromQuickAdd(final ObjectId familyId, final ConcernValues values,
+      final ObjectId concernId) {
     final Parent author = author(familyId);
+    final Concern existing = mongoTemplate.findOne(
+        Query.query(mine(familyId, author).and("_id").is(concernId)), Concern.class);
+    if (existing != null) {
+      return existing;
+    }
+    try {
+      return insert(familyId, author, concernId, values, List.of());
+    } catch (DuplicateKeyException concurrent) {
+      // Two approvals raced; the first one's entry is the one.
+      return find(familyId, author, concernId);
+    }
+  }
+
+  private Concern insert(final ObjectId familyId, final Parent author, final ObjectId concernId,
+      final ConcernValues values, final List<ConcernUploads.Upload> uploads) {
     final Concern.Content content = validate(familyId, values);
     final List<ConcernUploads.Upload> checked = uploads == null || uploads.isEmpty()
         ? List.of() : ConcernUploads.check(uploads);
@@ -188,7 +220,7 @@ public class ConcernService {
     final Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
     final List<Concern.Evidence> evidence = storeAll(familyId, checked, now);
     try {
-      return mongoTemplate.insert(new Concern(new ObjectId(), familyId, author.id(), content,
+      return mongoTemplate.insert(new Concern(concernId, familyId, author.id(), content,
           evidence, List.of(), now, now, null, 1));
     } catch (RuntimeException exception) {
       evidence.forEach(file -> store.discard(familyId, file.id()));

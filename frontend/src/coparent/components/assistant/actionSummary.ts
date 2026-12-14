@@ -29,6 +29,7 @@ export const ACTION_LABELS: Record<string, string> = {
   CREATE_CONTACT: 'Add contact',
   UPDATE_CONTACT: 'Update contact',
   CREATE_CUSTODY_ROTA: 'Add custody rota',
+  CREATE_CONCERN: 'Record a concern',
 };
 
 /** An event the card may point at, so a target can be named with its child and date. */
@@ -374,6 +375,14 @@ export function summarizeAction(action: AssistantAction, context: ActionSummaryC
       return { label, detail: join(targetName(context, payload, 'documentId'), ...documentDates(payload)) };
     case 'CREATE_CONTACT':
       return { label, detail: join(...contactDetail(payload)) };
+    case 'CREATE_CONCERN': {
+      const names = childNames(context, ids(payload.childIds));
+      const day = text(payload.occurredOn);
+      return {
+        label,
+        detail: join(text(payload.title), names.length ? joinNames(names) : null, day && formatDay(day)),
+      };
+    }
     case 'UPDATE_CONTACT': {
       // An update names only what it changes; a blank field keeps what is there.
       const [name, kind, reach] = contactDetail(payload);
