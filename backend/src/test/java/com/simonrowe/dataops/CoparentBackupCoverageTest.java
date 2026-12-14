@@ -13,6 +13,7 @@ import com.simonrowe.migration.changeunits.V069CreateCoparentDocuments;
 import com.simonrowe.migration.changeunits.V072CreateCoparentContacts;
 import com.simonrowe.migration.changeunits.V073CreateCoparentViewers;
 import com.simonrowe.migration.changeunits.V074CreateCoparentPasskeys;
+import com.simonrowe.migration.changeunits.V075CreateCoparentConcerns;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,7 +54,8 @@ class CoparentBackupCoverageTest extends AbstractIntegrationTest {
       V069CreateCoparentDocuments.NOTICES,
       V072CreateCoparentContacts.CONTACTS,
       V073CreateCoparentViewers.VIEWERS,
-      V074CreateCoparentPasskeys.PASSKEYS);
+      V074CreateCoparentPasskeys.PASSKEYS,
+      V075CreateCoparentConcerns.CONCERNS);
 
   @Autowired
   @Qualifier("coparentMongoTemplate")
@@ -172,6 +174,8 @@ class CoparentBackupCoverageTest extends AbstractIntegrationTest {
         .contains("idx_coparent_passkey_challenge_expiry");
     assertThat(indexNames(V074CreateCoparentPasskeys.UNLOCKS))
         .contains("idx_coparent_passkey_unlock_expiry");
+    assertThat(indexNames(V075CreateCoparentConcerns.CONCERNS))
+        .contains("idx_coparent_concern_family_author");
   }
 
   private List<String> indexNames(final String collection) {

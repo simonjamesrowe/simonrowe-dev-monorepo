@@ -281,6 +281,45 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-concerns-log: **A parent can keep a private log of concerns about the children's care,
+  with evidence** (`/concerns`, `com.simonrowe.coparent.concern`, collection `concerns`,
+  `V075CreateCoparentConcerns`). Load-bearing bits:
+  - **Private to the parent who wrote it, with no sharing at all.** `FamilyPermission.CONCERNS` is
+    a parent-only grant (viewers never get it), and every query is scoped to `familyId` *and*
+    `authorParentId`, so the other parent's entries answer 404 and never appear in a list. No
+    audit row is written and no email is sent, because both are visible to the other parent.
+  - **Editable at any time, never silently.** An edit pushes the previous content to `revisions`
+    in the same `findAndModify`, guarded on `version` (409 when stale). Delete is soft.
+  - **Evidence is never deleted from disk.** Files (images, PDFs, audio incl. voice notes, video)
+    are sniffed from their bytes (`ConcernFileType`), 20 MB each, 60 MB a request, 40 per
+    concern. Each keeps its SHA-256, shown on the page and in the printout. Removing one only sets
+    `removedAt`. They live on the `coparent-concerns` volume (`COPARENT_CONCERN_PATH`), never
+    `uploads/`, served `nosniff` + `sandbox` + `no-store`, and are in the backup as
+    `coparent-concerns/`.
+  - "Who had them?" defaults to the custody calendar's parent that day, invited co-parent included.
+  - Reached from the nav, the dashboard's "Record a concern", and Quick add's `CREATE_CONCERN`.
+    **Quick add writes no receipt for it** (`AssistantActionExecutor.recordReceipt`): every
+    other applied action leaves an `assistant_action` audit row with its type and id, and the
+    other parent can read the history. The batch itself is already private to its submitter.
+    The concern's id is the action's operation id, so a retried approval finds it. Its "Who had
+    them?" is filled from the custody calendar when the note does not say. The analysed picture
+    is kept as evidence, unre-encoded, only if the box stays ticked.
+- coparent-invitation-history: **An invitation shows how many times it was sent and how many of
+  those were really emailed**, on its row in Settings › People (primary parent only) and in the
+  dashboard's "hasn't joined yet" card. Load-bearing bits:
+  - **It reads the audit rows the invitation lifecycle already wrote** (`create`, `resend`,
+    `change-email`, `copy-link`, `cancel`, `accept`); `GET /api/coparent/invitations/{id}/history`
+    needs the same permission as resending, so neither the invitee nor a viewer can read it.
+  - **`InvitationMailer.send` returns a `Delivery` (`SENT`, `DISABLED`, `FAILED`), never `true`
+    when email is off**, and every send's audit row stores it as `changes.delivery`. The old
+    `true` is how five invitations "sent" between 8 October and 6 November 2026 never left the
+    server. Rows from before this carry no outcome: `InvitationHistoryService.EMAIL_SWITCHED_ON`
+    (2026-11-20T08:42Z) reads them as not emailed before it and emailed after, flagged
+    `inferred`, rather than rewriting append-only audit rows.
+  - **The public invitation preview records `opened`**, at most once an hour per invitation, as
+    `performedBy: invitation-link` with no address or browser stored.
+  - "Print or save as PDF" is the browser's print dialog on that one section
+    (`lib/print/printSection.ts` plus `@media print` rules on `body.cp-printing`).
 - coparent-invite-join-journey: **An invitee can join a family before the passkey lock, and the
   page and email now say exactly what to do.** On 2026-12-09 an invitee opened the invitation in
   the Gmail app on an iPhone (the Google app's built-in browser, `GSA/`), was put through

@@ -22,6 +22,7 @@ vi.mock('../hooks/api', () => ({
   useExpenseTransition: vi.fn(),
   useExpenses: vi.fn(),
   useFamilies: vi.fn(),
+  useInvitationHistory: vi.fn(),
   useInvitations: vi.fn(),
   useParents: vi.fn(),
   useParentsWithInvited: vi.fn(),
@@ -104,6 +105,7 @@ describe('DashboardPage', () => {
     vi.mocked(apiHooks.useExpenseSummary).mockReturnValue(query(summary()));
     vi.mocked(apiHooks.useExpenseTransition).mockReturnValue(mutation(transition));
     vi.mocked(apiHooks.useResendInvitation).mockReturnValue(mutation(resend));
+    vi.mocked(apiHooks.useInvitationHistory).mockReturnValue(query(undefined));
     vi.mocked(apiHooks.useUpdateCurrentUser).mockReturnValue(mutation());
   });
 
@@ -121,6 +123,27 @@ describe('DashboardPage', () => {
     expect(needs).toHaveTextContent('Invitation sent Thursday 8 October.');
     await user.click(within(needs).getByRole('button', { name: 'Resend invitation' }));
     expect(resend).toHaveBeenCalledWith({ id: 'inv', familyId: 'fam' });
+  });
+
+  it('says how many times the invitee has been asked, and links to the history', () => {
+    vi.mocked(apiHooks.useInvitationHistory).mockReturnValue(
+      query({
+        invitationId: 'inv',
+        status: 'pending',
+        email: 'rhian@example.com',
+        role: 'co-parent',
+        expiresAt: '2026-10-22T19:12:00Z',
+        counts: { invitations: 11, emailed: 6, notEmailed: 5, failed: 0, linksCopied: 3, opened: 0 },
+        firstSentAt: '2026-09-01T12:00:00Z',
+        entries: [],
+      }),
+    );
+    renderPage();
+
+    expect(apiHooks.useInvitationHistory).toHaveBeenCalledWith('inv');
+    const needs = screen.getByRole('region', { name: 'Needs you' });
+    expect(needs).toHaveTextContent('Invited 11 times since Tuesday 1 September, 6 by email. Last sent Thursday 8 October.');
+    expect(within(needs).getByRole('button', { name: 'See history' })).toBeInTheDocument();
   });
 
   it('puts an expense the other parent sent first, agreeable in one press, without counting it twice', async () => {
@@ -201,6 +224,12 @@ describe('DashboardPage', () => {
     const money = screen.getByRole('region', { name: 'Shared expenses' });
     expect(money).toHaveTextContent('Rhian owes you £42.45');
     expect(within(money).getByRole('button', { name: 'Settle up' })).toBeInTheDocument();
+  });
+
+  it('offers a parent a way to record a concern from the dashboard', () => {
+    renderPage();
+
+    expect(screen.getByRole('button', { name: 'Record a concern' })).toBeInTheDocument();
   });
 
   it('says the children are with this parent when a custody day says so', () => {
@@ -334,6 +363,7 @@ describe('DashboardPage', () => {
         apiHooks.useExpenses,
         apiHooks.useExpenseSummary,
         apiHooks.useInvitations,
+        apiHooks.useInvitationHistory,
         apiHooks.useConversations,
         apiHooks.useScheduleChangeRequests,
         apiHooks.useDocuments,
@@ -362,6 +392,7 @@ describe('DashboardPage', () => {
       expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'Shared expenses' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Add event' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Record a concern' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Quick add' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Family settings' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Your profile' })).not.toBeInTheDocument();

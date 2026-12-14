@@ -51,6 +51,7 @@ export function coParentMembership(): FamilyMembership {
       'MESSAGES',
       'ASSISTANT',
       'HISTORY_READ',
+      'CONCERNS',
     ],
   };
 }

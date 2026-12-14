@@ -6,6 +6,7 @@ import {
   MessageSquare,
   PoundSterling,
   FileText,
+  NotebookPen,
   Settings,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -33,6 +34,7 @@ import { fetchPasskeyStatus } from './lib/passkey/passkeyApi';
 import { getUnlockToken, subscribeUnlock } from './lib/passkey/unlock';
 import AcceptInvitePage from './pages/AcceptInvitePage';
 import CalendarPage from './pages/CalendarPage';
+import ConcernsPage from './pages/ConcernsPage';
 import ContactsPage from './pages/ContactsPage';
 import DashboardPage from './pages/DashboardPage';
 import DocumentsPage from './pages/DocumentsPage';
@@ -162,6 +164,14 @@ const App = () => {
       permission: 'CONTACTS_READ',
     },
     {
+      // Private to the parent who writes it; the other parent never sees this page's contents.
+      label: 'Concerns',
+      href: '/concerns',
+      icon: <NotebookPen className="h-5 w-5" />,
+      isActive: location.pathname === '/concerns',
+      permission: 'CONCERNS',
+    },
+    {
       label: 'Settings',
       href: '/settings',
       icon: <Settings className="h-5 w-5" />,
@@ -221,6 +231,10 @@ const App = () => {
                       <Route
                         path="/contacts"
                         element={<RequirePermission permission="CONTACTS_READ"><ContactsPage /></RequirePermission>}
+                      />
+                      <Route
+                        path="/concerns"
+                        element={<RequirePermission permission="CONCERNS"><ConcernsPage /></RequirePermission>}
                       />
                       <Route path="/settings/*" element={<SettingsPage />} />
                       <Route

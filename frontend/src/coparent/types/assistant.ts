@@ -17,7 +17,8 @@ export type AssistantActionType =
   | 'ADD_DOCUMENT_VERSION'
   | 'CREATE_CONTACT'
   | 'UPDATE_CONTACT'
-  | 'CREATE_CUSTODY_ROTA';
+  | 'CREATE_CUSTODY_ROTA'
+  | 'CREATE_CONCERN';
 
 export type AssistantActionStatus =
   | 'BLOCKED'

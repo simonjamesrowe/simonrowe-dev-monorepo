@@ -119,6 +119,7 @@ class NarrationBackupCoverageTest extends AbstractIntegrationTest {
         UPLOADS.toString(), UPLOADS.resolve("school-attachments").toString(),
         UPLOADS.resolve("coparent-receipts").toString(),
         UPLOADS.resolve("coparent-documents").toString(),
+        UPLOADS.resolve("coparent-concerns").toString(),
         UPLOADS.resolve("meal-images").toString());
 
     restore.restoreCollections(archive);

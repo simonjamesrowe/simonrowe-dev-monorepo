@@ -62,6 +62,7 @@ class CoparentReceiptBackupTest {
         mock(ElasticsearchBackupService.class), mock(NarrationRestoreValidator.class),
         temp.resolve("uploads").toString(), temp.resolve("school").toString(),
         receipts.toString(), temp.resolve("documents").toString(),
+        temp.resolve("concerns").toString(),
         temp.resolve("meal-images").toString());
   }
 }

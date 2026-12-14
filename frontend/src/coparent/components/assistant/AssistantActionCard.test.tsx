@@ -28,6 +28,11 @@ vi.mock('../../hooks/api/useExpenses', () => ({
   useUploadReceipt: () => uploadMutation,
 }));
 
+const evidenceMutation = { mutateAsync: vi.fn().mockResolvedValue({}), isPending: false };
+vi.mock('../../hooks/api/useConcerns', () => ({
+  useAddConcernEvidence: () => evidenceMutation,
+}));
+
 vi.mock('../../../pages/admin/schoolNoteImage', () => ({
   prepareSchoolNoteImage: vi.fn().mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' })),
 }));
@@ -344,6 +349,58 @@ describe('AssistantActionCard', () => {
       expect.objectContaining({ familyId: 'family-1', expenseId: 'expense-9' }),
     ));
     vi.unstubAllGlobals();
+    approveMutation.mutate.mockReset();
+  });
+
+  it('records a concern privately and keeps the screenshot, unaltered, as its evidence', async () => {
+    const user = userEvent.setup();
+    evidenceMutation.mutateAsync.mockClear();
+    const concernAction: AssistantAction = {
+      ...expenseAction,
+      id: 'action-concern',
+      actionType: 'CREATE_CONCERN',
+      payload: {
+        occurredOn: '2026-12-13',
+        occurredTime: '16:00',
+        timeApproximate: true,
+        childIds: ['child-1'],
+        category: 'SUPERVISION_SAFETY',
+        custodyParentId: 'parent-2',
+        source: 'CHILD_TOLD',
+        title: 'Left at home alone',
+        whatHappened: 'She phoned me from home.',
+        childWords: "I'm scared",
+        actionTaken: null,
+      },
+    };
+    approveMutation.mutate.mockImplementation((_variables, options) => options?.onSuccess?.({
+      action: { ...concernAction, status: 'APPLIED', result: { entityType: 'concern', entityId: 'concern-7', route: '/concerns?concern=concern-7' } },
+    }));
+    const screenshot = new File(['png'], 'call-log.png', { type: 'image/png' });
+    render(
+      <AssistantActionCard
+        familyId="family-1"
+        batchId="batch-1"
+        action={concernAction}
+        online
+        options={{ childIds: [{ value: 'child-1', label: 'Ava Rowe' }] }}
+        receiptImage={screenshot}
+      />,
+    );
+
+    const summary = screen.getByRole('button', { name: /^Record a concern To review/ });
+    expect(summary).toHaveTextContent('Left at home alone · Ava');
+    await user.click(summary);
+    expect(screen.getByText(/Only you will see this/)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Category' })).toHaveValue('SUPERVISION_SAFETY');
+    expect(screen.getByRole('radio', { name: 'Child told me' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Keep this picture as evidence' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+
+    await waitFor(() => expect(evidenceMutation.mutateAsync).toHaveBeenCalledWith(
+      { familyId: 'family-1', id: 'concern-7', version: 1, files: [screenshot] },
+    ));
+    expect(uploadMutation.mutateAsync).not.toHaveBeenCalledWith(expect.objectContaining({ expenseId: 'concern-7' }));
     approveMutation.mutate.mockReset();
   });
 

@@ -4,6 +4,7 @@
 // so nothing is reformatted behind the parent's back.
 
 import type { AssistantAction } from '../../types/assistant';
+import { CONCERN_CATEGORIES, SOURCE_LABELS } from '../../types/concerns';
 import { DEFAULT_EVENT_TYPES } from '../calendar/eventTypeColors';
 
 export interface AssistantEditorOption {
@@ -36,10 +37,19 @@ const CHIP_LIMIT = 4;
 
 const DATE_FIELDS = new Set([
   'startDate', 'endDate', 'date', 'paidOn', 'datedOn', 'dueOn',
-  'originalStartDate', 'originalEndDate', 'newStartDate', 'newEndDate',
+  'originalStartDate', 'originalEndDate', 'newStartDate', 'newEndDate', 'occurredOn',
 ]);
-const TIME_FIELDS = new Set(['startTime', 'endTime']);
-const LONG_TEXT = new Set(['message', 'notes', 'note', 'description', 'reason', 'address']);
+const TIME_FIELDS = new Set(['startTime', 'endTime', 'occurredTime']);
+const LONG_TEXT = new Set([
+  'message', 'notes', 'note', 'description', 'reason', 'address', 'whatHappened', 'childWords',
+  'actionTaken',
+]);
+
+/** A concern's own choices: its categories are not an expense's, which share the key. */
+const CONCERN_CHOICES: Record<string, AssistantEditorOption[]> = {
+  category: CONCERN_CATEGORIES.map(({ key, label }) => ({ value: key, label })),
+  source: Object.entries(SOURCE_LABELS).map(([value, label]) => ({ value, label })),
+};
 /** Updates, where a blank field keeps what is there rather than clearing it. */
 const UPDATE_ACTIONS = new Set(['UPDATE_EVENT', 'UPDATE_CONTACT']);
 const EVENT_ACTIONS = new Set(['CREATE_EVENT', 'UPDATE_EVENT']);
@@ -146,7 +156,8 @@ export function fieldControl(
   if (key === 'blocks' && action.actionType === 'CREATE_CUSTODY_ROTA') {
     return { kind: 'rota', choices: options.parentId ?? [] };
   }
-  const choices = options[key];
+  const choices = (action.actionType === 'CREATE_CONCERN' ? CONCERN_CHOICES[key] : undefined)
+    ?? options[key];
   if (choices) return idChoices(action, key, value, choices, required);
   if (DATE_FIELDS.has(key) && (isEmpty(value) || (typeof value === 'string' && YMD.test(value)))) {
     return { kind: 'date' };

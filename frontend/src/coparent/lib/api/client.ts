@@ -111,7 +111,8 @@ export type FamilyPermission =
   | 'STATEMENTS'
   | 'MESSAGES'
   | 'ASSISTANT'
-  | 'HISTORY_READ';
+  | 'HISTORY_READ'
+  | 'CONCERNS';
 
 export interface FamilyMembership {
   kind: 'parent' | 'viewer';
@@ -205,6 +206,44 @@ export interface Invitation {
   expiresAt: string;
   acceptedAt?: string;
   canceledAt?: string;
+}
+
+/** What happened to one invitation email: `not-sent` means email was switched off. */
+export type InvitationDelivery = 'sent' | 'not-sent' | 'failed';
+
+/** One thing that happened to an invitation, oldest first. */
+export interface InvitationHistoryEntry {
+  at: string;
+  /** `create`, `resend`, `change-email`, `copy-link`, `opened`, `cancel` or `accept`. */
+  action: string;
+  /** The address the invitation went to at that point. */
+  email?: string | null;
+  previousEmail?: string | null;
+  /** Sends only. */
+  delivery?: InvitationDelivery | null;
+  /** True when the delivery comes from the date email was switched on, not a record. */
+  inferred: boolean;
+}
+
+/** An invitation's history and counts, for whoever may resend it. */
+export interface InvitationHistory {
+  invitationId: string;
+  status: InvitationStatus;
+  email: string;
+  role: InvitationRole;
+  expiresAt: string;
+  counts: {
+    invitations: number;
+    emailed: number;
+    notEmailed: number;
+    failed: number;
+    linksCopied: number;
+    opened: number;
+  };
+  firstSentAt?: string | null;
+  lastEmailedAt?: string | null;
+  lastOpenedAt?: string | null;
+  entries: InvitationHistoryEntry[];
 }
 
 /**

@@ -121,7 +121,9 @@ public class BackupService {
       // Passkeys hold public keys only. Without them a restore would lock every parent out
       // until they signed in afresh and added one again. Their challenges and unlock sessions
       // last minutes or hours and are deliberately not kept.
-      "passkeys"
+      "passkeys",
+      // A parent's private concerns log, written by them and kept nowhere else.
+      "concerns"
   );
 
   /** Writes every file under {@code dir} into the archive below {@code prefix}. */
@@ -160,6 +162,7 @@ public class BackupService {
   private final String schoolAttachmentPath;
   private final String coparentReceiptPath;
   private final String coparentDocumentPath;
+  private final String coparentConcernPath;
   private final String mealImagePath;
 
   public BackupService(
@@ -173,6 +176,7 @@ public class BackupService {
       @Value("${school.attachment-path:school-attachments/}") final String schoolAttachmentPath,
       @Value("${coparent.receipt-path:coparent-receipts/}") final String coparentReceiptPath,
       @Value("${coparent.document-path:coparent-documents/}") final String coparentDocumentPath,
+      @Value("${coparent.concern-path:coparent-concerns/}") final String coparentConcernPath,
       @Value("${meals.image-path:meal-images/}") final String mealImagePath
   ) {
     this.mongoClient = mongoClient;
@@ -185,6 +189,7 @@ public class BackupService {
     this.schoolAttachmentPath = schoolAttachmentPath;
     this.coparentReceiptPath = coparentReceiptPath;
     this.coparentDocumentPath = coparentDocumentPath;
+    this.coparentConcernPath = coparentConcernPath;
     this.mealImagePath = mealImagePath;
   }
 
@@ -285,6 +290,8 @@ public class BackupService {
         exportDirectory(zos, Path.of(coparentReceiptPath), "coparent-receipts/");
         // CoParent family documents: passports, certificates, care plans. Not re-derivable.
         exportDirectory(zos, Path.of(coparentDocumentPath), "coparent-documents/");
+        // Evidence on the concerns log: screenshots, photos, voice notes. Not re-derivable.
+        exportDirectory(zos, Path.of(coparentConcernPath), "coparent-concerns/");
         // Recipe photos. The bundles they came from are not kept anywhere.
         exportDirectory(zos, Path.of(mealImagePath), "meal-images/");
 

@@ -17,6 +17,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.simonrowe.AbstractIntegrationTest;
 import com.simonrowe.coparent.model.CalendarEvent;
 import com.simonrowe.coparent.model.Child;
+import com.simonrowe.coparent.model.Concern;
 import com.simonrowe.coparent.model.ContactKind;
 import com.simonrowe.coparent.model.ContactMethod;
 import com.simonrowe.coparent.model.Conversation;
@@ -134,8 +135,8 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
     List.of("families", "parents", "children", "events", "eventcategories",
         "schedulechangerequests", "conversations", "audits", Expense.COLLECTION,
         AssistantProposalBatch.COLLECTION, FamilyDocument.COLLECTION,
-        DocumentNotice.COLLECTION, FamilyContact.COLLECTION).forEach(collection ->
-        mongoTemplate.getCollection(collection).deleteMany(new Document()));
+        DocumentNotice.COLLECTION, FamilyContact.COLLECTION, Concern.COLLECTION)
+        .forEach(collection -> mongoTemplate.getCollection(collection).deleteMany(new Document()));
     org.springframework.util.FileSystemUtils.deleteRecursively(DOCUMENT_STORE.toFile());
   }
 
@@ -438,7 +439,7 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
             .param("text", "A note with every supported action")
             .with(user("alice")))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.actions.length()", is(17)))
+        .andExpect(jsonPath("$.actions.length()", is(18)))
         .andReturn();
     final String body = created.getResponse().getContentAsString();
     final String batchId = JsonPath.read(body, "$.id");
@@ -460,8 +461,9 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
     }
 
     final AssistantProposalBatch stored = proposals.findById(new ObjectId(batchId)).orElseThrow();
-    assertThat(stored.actions()).hasSize(17).allSatisfy(action ->
+    assertThat(stored.actions()).hasSize(18).allSatisfy(action ->
         assertThat(action.status()).isEqualTo(AssistantProposalBatch.ActionStatus.APPLIED));
+    // Every action leaves a receipt except the concern, which is private.
     assertThat(mongoTemplate.getCollection("audits")
         .countDocuments(new Document("entityType", "assistant_action"))).isEqualTo(17);
     // A rota for nobody in particular is for every child, and its turns keep their order.
@@ -574,6 +576,71 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
       assertThat(updated.emails()).isEqualTo(tutor.emails());
       assertThat(updated.version()).isEqualTo(2);
     });
+  }
+
+  @Test
+  void concernCardIsPrivateNamesTheCustodyParentAndLeavesNoReceipt() throws Exception {
+    final Fixture fixture = fixture();
+    final Instant now = Instant.parse("2026-11-01T10:00:00Z");
+    final ObjectId bobId = new ObjectId(fixture.bobId());
+    events.save(new CalendarEvent(null, new ObjectId(fixture.familyId()), "custody", "With Bob",
+        Instant.parse("2026-12-01T00:00:00Z"), Instant.parse("2026-12-03T00:00:00Z"), null, null,
+        true, bobId, List.of(bobId), List.of(new ObjectId(fixture.childId())), null, null, null,
+        null, null, null, now, now, null));
+    when(chatModel.call(any(org.springframework.ai.chat.prompt.Prompt.class)))
+        .thenReturn(toolResponse(
+            toolCall(1, "propose_create_concern", """
+                {"occurredOn":"2026-12-02","occurredTime":"16:00","timeApproximate":true,
+                "childIds":["%s"],"category":"SUPERVISION_SAFETY","custodyParentId":null,
+                "source":"CHILD_TOLD","title":"Left at home alone",
+                "whatHappened":"Robin phoned me from home, on their own.",
+                "childWords":"I'm scared","actionTaken":"I phoned Bob."}
+                """.formatted(fixture.childId())),
+            toolCall(2, "propose_create_concern", """
+                {"occurredOn":"2999-01-01","occurredTime":"4pm","timeApproximate":true,
+                "childIds":[],"category":"made up","custodyParentId":null,"source":"guess",
+                "title":"","whatHappened":"Something","childWords":null,"actionTaken":null}
+                """)));
+    final String body = analyse(fixture, "Write down that Robin was left home alone today");
+    final String batchId = JsonPath.read(body, "$.id");
+    assertThat((String) JsonPath.read(body, "$.actions[0].status")).isEqualTo("PENDING");
+    assertThat((String) JsonPath.read(body, "$.actions[0].payload.custodyParentId"))
+        .as("filled from the custody calendar").isEqualTo(fixture.bobId());
+    assertThat((String) JsonPath.read(body, "$.actions[1].status")).isEqualTo("BLOCKED");
+    assertThat((List<String>) JsonPath.read(body, "$.actions[1].fieldErrors[*].field"))
+        .contains("occurredOn", "occurredTime", "childIds", "title");
+    assertThat((Object) JsonPath.read(body, "$.actions[1].payload.category")).isNull();
+    assertThat((Object) JsonPath.read(body, "$.actions[1].payload.source")).isNull();
+
+    final AssistantProposalBatch.Action action = proposals.findById(new ObjectId(batchId))
+        .orElseThrow().actions().getFirst();
+    for (int attempt = 0; attempt < 2; attempt++) {
+      mockMvc.perform(post(APPROVE_PATH, fixture.familyId(), batchId, action.id())
+              .with(user("alice")).contentType(MediaType.APPLICATION_JSON)
+              .content("{\"version\":0}"))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.status", is("APPLIED")))
+          .andExpect(jsonPath("$.result.route",
+              is("/concerns?concern=" + action.operationId().toHexString())));
+    }
+
+    assertThat(mongoTemplate.findAll(Concern.class)).singleElement().satisfies(concern -> {
+      assertThat(concern.id()).isEqualTo(action.operationId());
+      assertThat(concern.authorParentId()).isEqualTo(new ObjectId(fixture.aliceId()));
+      assertThat(concern.content().custodyParentId()).isEqualTo(bobId);
+      assertThat(concern.content().occurredTime()).isEqualTo("16:00");
+      assertThat(concern.content().timeApproximate()).isTrue();
+      assertThat(concern.content().childWords()).isEqualTo("I'm scared");
+    });
+    assertThat(mongoTemplate.getCollection("audits").countDocuments(new Document()))
+        .as("the family history must not show that a concern exists").isZero();
+    mockMvc.perform(get("/api/coparent/families/{familyId}/concerns", fixture.familyId())
+            .with(user("bob")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()", is(0)));
+    mockMvc.perform(get("/api/coparent/families/{familyId}/concerns", fixture.familyId())
+            .with(user("alice")))
+        .andExpect(jsonPath("$[0].content.title", is("Left at home alone")));
   }
 
   @Test
@@ -1109,7 +1176,13 @@ class AssistantApiIntegrationTest extends AbstractIntegrationTest {
             {"parentId":"%s","days":2},{"parentId":"%s","days":2},
             {"parentId":"%s","days":5},{"parentId":"%s","days":5}],"childIds":[],"notes":null}
             """.formatted(fixture.aliceId(), fixture.bobId(), fixture.aliceId(),
-            fixture.bobId())));
+            fixture.bobId())),
+        toolCall(18, "propose_create_concern", """
+            {"occurredOn":"2026-12-02","occurredTime":null,"timeApproximate":null,
+            "childIds":["%s"],"category":null,"custodyParentId":null,"source":"SAW",
+            "title":"Late handover","whatHappened":"Nobody was there at six.",
+            "childWords":null,"actionTaken":null}
+            """.formatted(childId)));
     final AssistantMessage output = AssistantMessage.builder().content("")
         .toolCalls(calls).build();
     return new ChatResponse(List.of(new Generation(output)));

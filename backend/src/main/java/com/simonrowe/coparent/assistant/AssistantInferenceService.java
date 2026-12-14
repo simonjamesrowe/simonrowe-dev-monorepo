@@ -1,6 +1,7 @@
 package com.simonrowe.coparent.assistant;
 
 import com.simonrowe.coparent.calendar.Recurrence;
+import com.simonrowe.coparent.concern.ConcernService;
 import com.simonrowe.coparent.config.CoparentProperties;
 import com.simonrowe.coparent.expense.ExpenseService;
 import com.simonrowe.coparent.model.ContactKind;
@@ -145,6 +146,27 @@ public class AssistantInferenceService {
       contact's id instead of creating a second one, setting only the fields that change and
       leaving every other field null. If more than one kept contact could be the one, set
       contactId to null and describe it in targetHint.
+
+      Concerns: the signed-in parent's private log of things that worried them about the
+      children's care or safety. Use propose_create_concern only when the source asks to record,
+      log, note or keep a record of such a worry, or describes an incident and says to write it
+      down. It is never a message: do not also propose a message to the other parent about it
+      unless the source asks for one. Write whatHappened as the parent's own account, in the
+      first person, using only what the source says: never add an opinion, a diagnosis, a
+      motive or a conclusion it does not state, and never soften or exaggerate it. title is a
+      short neutral summary, such as "Left at home alone". childWords is what a child said, copied
+      exactly, only when the source quotes them; otherwise null. occurredOn is the day it
+      happened, worked out from currentDateTime when the source says "today" or "yesterday".
+      Set occurredTime only when the source gives a time, and timeApproximate true when it says
+      "about" or "around". childIds are the children it is about. custodyParentId is the parent
+      the children were with when the source says; otherwise null, and the app fills it in from
+      the custody calendar. source is SAW when the signed-in parent saw it, CHILD_TOLD when a
+      child told them, SOMEONE_ELSE when someone else did, or null. category is
+      SUPERVISION_SAFETY for being left alone or unsafe supervision, HEALTH, SCHOOL,
+      HANDOVER_CONTACT for late or missed handovers and refused contact, COMMUNICATION,
+      WELLBEING, or null. actionTaken is what the parent did about it, when the source says. A
+      screenshot of messages or a call log is evidence for the concern: describe in whatHappened
+      only what it shows that bears on the concern, and never copy a phone number or address.
 
       FAMILY_CONTEXT:
       """;
@@ -393,6 +415,17 @@ public class AssistantInferenceService {
         tool("propose_update_contact",
             "Change a contact the family already keeps; null fields stay as they are",
             objectSchema(contactFields(true), contactRequired(true))),
+        tool("propose_create_concern",
+            "Record a worry about the children's care on the signed-in parent's private log",
+            objectSchema(("""
+                    "occurredOn":%s,"occurredTime":%s,"timeApproximate":%s,"childIds":%s,\
+                    "category":%s,"custodyParentId":%s,"source":%s,"title":%s,\
+                    "whatHappened":%s,"childWords":%s,"actionTaken":%s""").formatted(
+                    nullableDate(), nullableTime(), "{\"type\":[\"boolean\",\"null\"]}",
+                    stringArray(), nullableEnum(ConcernService.CATEGORIES), nullableString(),
+                    nullableEnum(ConcernService.SOURCES.stream().sorted().toList()),
+                    stringType(), stringType(), nullableString(), nullableString()),
+                CONCERN_FIELDS.toArray(String[]::new))),
         tool(FIND_CONTACTS,
             "Look up contacts the family already keeps. Read-only; returns their names",
             objectSchema("\"query\":%s,\"childId\":%s,\"kind\":%s".formatted(
@@ -439,6 +472,11 @@ public class AssistantInferenceService {
         "recurringFrequency", "recurringDays"));
     return objectSchema(properties, required.toArray(String[]::new));
   }
+
+  /** The concern fields Quick add proposes, all of them required in the schema. */
+  static final List<String> CONCERN_FIELDS = List.of("occurredOn", "occurredTime",
+      "timeApproximate", "childIds", "category", "custodyParentId", "source", "title",
+      "whatHappened", "childWords", "actionTaken");
 
   /** The contact fields Quick add proposes; an update adds its target and leaves each optional. */
   static final List<String> CONTACT_FIELDS = List.of("kind", "name", "organisation", "role",

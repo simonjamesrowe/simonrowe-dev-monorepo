@@ -41,6 +41,8 @@ coparent:
   # Family document files (spec 057): passports, certificates, care plans. Same rule as
   # receipts: relative locally, absolute on its own volume in production, never under uploads/.
   document-path: ${COPARENT_DOCUMENT_PATH:coparent-documents/}
+  # Evidence on a parent's private concerns log. Same rule again.
+  concern-path: ${COPARENT_CONCERN_PATH:coparent-concerns/}
   passkey:
     # Every CoParent request needs an unlock from a passkey (Face ID or the device PIN), so the
     # app can keep people signed in for weeks. Off here, on in prod compose.

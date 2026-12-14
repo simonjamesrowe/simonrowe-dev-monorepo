@@ -223,7 +223,7 @@ class CoparentViewerEndpointSweepTest extends AbstractIntegrationTest {
     // well-formed id that names nothing is enough.
     for (final String name : List.of("batchId", "actionId", "requestId", "offerId",
         "expenseId", "receiptId", "settlementId", "suggestionId", "uploadId",
-        "transactionId", "viewerId")) {
+        "transactionId", "viewerId", "concernId", "evidenceId")) {
       ids.put(name, new ObjectId().toHexString());
     }
     return ids;

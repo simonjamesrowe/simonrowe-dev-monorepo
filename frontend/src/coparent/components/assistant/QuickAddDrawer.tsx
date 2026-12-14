@@ -106,6 +106,8 @@ export function QuickAddDrawer({ open, onClose }: { open: boolean; onClose: () =
     parentIds: expenseParents.data?.map((parent) => ({ value: parent.id, label: parent.fullName })) ?? [],
     recipientId: parents.data?.filter((parent) => parent.id !== currentParentId)
       .map((parent) => ({ value: parent.id, label: parent.fullName })) ?? [],
+    // Who had the children when something worrying happened, on a concern card.
+    custodyParentId: expenseParents.data?.map((parent) => ({ value: parent.id, label: parent.fullName })) ?? [],
     payerId: expenseParents.data?.map((parent) => ({ value: parent.id, label: parent.fullName })) ?? [],
     expenseId: expenses.data?.filter((expense) => expense.reimbursement.status !== 'reimbursed')
       .map((expense) => ({

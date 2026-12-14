@@ -29,7 +29,9 @@ vi.mock('../hooks/api', () => ({
   useUpdateViewer: vi.fn(),
   useRemoveViewer: vi.fn(),
   useLeaveFamily: vi.fn(),
+  useInvitationHistory: vi.fn(),
   useInvitations: vi.fn(),
+  useRefreshInvitationHistory: vi.fn(),
   useCreateInvitation: vi.fn(),
   useResendInvitation: vi.fn(),
   useCancelInvitation: vi.fn(),
@@ -69,6 +71,16 @@ const sitterInvite: Invitation = {
   status: 'pending',
   sentAt: '2026-12-01T10:00:00Z',
   expiresAt: '2026-12-15T10:00:00Z',
+};
+
+const coParentInvite: Invitation = {
+  id: 'inv-cp',
+  familyId: 'fam',
+  email: 'new@example.com',
+  role: 'co-parent',
+  status: 'pending',
+  sentAt: '2026-12-01T10:00:00Z',
+  expiresAt: '2026-12-08T10:00:00Z',
 };
 
 const alex: Parent = {
@@ -136,6 +148,8 @@ describe('SettingsPage', () => {
     vi.mocked(apiHooks.useRemoveViewer).mockReturnValue(mutation(remove));
     vi.mocked(apiHooks.useLeaveFamily).mockReturnValue(mutation(leave));
     vi.mocked(apiHooks.useResendInvitation).mockReturnValue(mutation(resend));
+    vi.mocked(apiHooks.useInvitationHistory).mockReturnValue({ data: undefined, isLoading: true } as never);
+    vi.mocked(apiHooks.useRefreshInvitationHistory).mockReturnValue(vi.fn());
     vi.mocked(apiHooks.useCancelInvitation).mockReturnValue(mutation(cancel));
     vi.mocked(apiHooks.useCurrentUser).mockReturnValue(signedInAs('par-1'));
     vi.mocked(apiHooks.useCurrentParentId).mockReturnValue('par-1');
@@ -225,6 +239,7 @@ describe('SettingsPage', () => {
 
   describe('people', () => {
     it('shows a co-parent the invitations but nothing to act on them', () => {
+      vi.mocked(apiHooks.useInvitations).mockReturnValue(query([sitterInvite, coParentInvite]));
       vi.mocked(apiHooks.useCurrentUser).mockReturnValue(signedInAs('par-2'));
       vi.mocked(apiHooks.useCurrentParentId).mockReturnValue('par-2');
       renderPage('/settings/people');
@@ -232,13 +247,19 @@ describe('SettingsPage', () => {
       expect(screen.getByRole('heading', { name: 'Co-parent invitations' })).toBeInTheDocument();
       expect(screen.queryByRole('form', { name: 'Invite a co-parent' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Make / })).not.toBeInTheDocument();
+      // The history is the primary parent's: a co-parent never asks for it.
+      expect(screen.getByText('new@example.com')).toBeInTheDocument();
+      expect(apiHooks.useInvitationHistory).not.toHaveBeenCalled();
     });
 
     it('lets the primary parent invite a co-parent and change a role', async () => {
       const user = userEvent.setup();
       vi.mocked(apiHooks.useFamilies).mockReturnValue(query([familyWith(primaryMembership())]));
+      vi.mocked(apiHooks.useInvitations).mockReturnValue(query([sitterInvite, coParentInvite]));
       renderPage('/settings/people');
 
+      expect(screen.getByText('Loading invitation history…')).toBeInTheDocument();
+      expect(apiHooks.useInvitationHistory).toHaveBeenCalledWith('inv-cp');
       const form = within(screen.getByRole('form', { name: 'Invite a co-parent' }));
       await user.type(form.getByLabelText('Email'), 'rhian@example.com');
       await user.click(form.getByRole('button', { name: 'Send invitation' }));

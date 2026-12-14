@@ -1,7 +1,9 @@
 package com.simonrowe.coparent.assistant;
 
 import com.simonrowe.coparent.assistant.AssistantInferenceService.ProposedCall;
+import com.simonrowe.coparent.calendar.CustodyCalendar;
 import com.simonrowe.coparent.calendar.Recurrence;
+import com.simonrowe.coparent.concern.ConcernService;
 import com.simonrowe.coparent.config.CoparentProperties;
 import com.simonrowe.coparent.contact.FamilyContactService;
 import com.simonrowe.coparent.document.DocumentService;
@@ -443,6 +445,7 @@ public class AssistantProposalService {
       }
       case CREATE_CUSTODY_ROTA -> validateRota(familyId, payload, errors);
       case CREATE_CONTACT -> validateContact(familyId, payload, false, errors);
+      case CREATE_CONCERN -> validateConcern(familyId, payload, errors);
       case UPDATE_CONTACT -> {
         target = contactTarget(familyId, payload, errors);
         validateContact(familyId, payload, true, errors);
@@ -567,6 +570,63 @@ public class AssistantProposalService {
       errors.add(new AssistantProposalBatch.FieldError("dueOn",
           "Give the expiry or review date, or clear what kind it is"));
     }
+  }
+
+  /**
+   * Checks a proposed concern the way the concerns log would, so a card the parent approves is
+   * not then refused. "Who had them?" is filled from the custody calendar when the source did not
+   * say, as the page does, and left for the parent to choose when the calendar does not say
+   * either.
+   */
+  private void validateConcern(
+      final ObjectId familyId,
+      final Map<String, Object> payload,
+      final List<AssistantProposalBatch.FieldError> errors) {
+    requireText(payload, "occurredOn", errors);
+    final java.time.LocalDate occurredOn = parsedDate(payload, "occurredOn", errors);
+    final java.time.LocalDate today = java.time.LocalDate.now(
+        clock.withZone(java.time.ZoneId.of("Europe/London")));
+    if (occurredOn != null && (occurredOn.isBefore(ConcernService.EARLIEST)
+        || occurredOn.isAfter(today.plusDays(1)))) {
+      errors.add(new AssistantProposalBatch.FieldError("occurredOn",
+          "That date is in the future, or too long ago"));
+    }
+    final String time = text(payload.get("occurredTime"));
+    if (time != null && !time.matches("([01]\\d|2[0-3]):[0-5]\\d")) {
+      errors.add(new AssistantProposalBatch.FieldError("occurredTime",
+          "Give the time as hours and minutes, like 16:00"));
+    }
+    // "About this time" means nothing without a time, and a missing flag means exact.
+    if (time == null || !(payload.get("timeApproximate") instanceof Boolean)) {
+      payload.put("timeApproximate", false);
+    }
+    requiredFamilyIds(payload, "childIds", children.findByFamilyIdAndDeletedAtIsNull(familyId)
+        .stream().map(child -> child.id()).collect(java.util.stream.Collectors.toSet()), errors);
+    final String category = text(payload.get("category"));
+    if (category != null && !ConcernService.CATEGORIES.contains(category)) {
+      payload.put("category", null);
+    }
+    final String source = text(payload.get("source"));
+    if (source != null && !ConcernService.SOURCES.contains(source)) {
+      payload.put("source", null);
+    }
+    final Set<ObjectId> custodyParents = parents.findByFamilyIdAndStatusIn(familyId,
+            List.of(CoparentAccessPolicy.ACTIVE, CoparentAccessPolicy.INVITED,
+                CoparentAccessPolicy.UNINVITED)).stream()
+        .map(Parent::id).collect(java.util.stream.Collectors.toSet());
+    if (text(payload.get("custodyParentId")) == null && occurredOn != null) {
+      CustodyCalendar.parentOn(occurredOn,
+              events.findByFamilyIdAndDeletedAtIsNullOrderByStartDateAsc(familyId))
+          .filter(custodyParents::contains)
+          .ifPresent(parentId -> payload.put("custodyParentId", parentId.toHexString()));
+    }
+    optionalFamilyId(payload, "custodyParentId", custodyParents, errors);
+    requireText(payload, "title", errors);
+    maxLength(payload, "title", ConcernService.MAX_TITLE, errors);
+    requireText(payload, "whatHappened", errors);
+    maxLength(payload, "whatHappened", ConcernService.MAX_WHAT_HAPPENED, errors);
+    maxLength(payload, "childWords", ConcernService.MAX_CHILD_WORDS, errors);
+    maxLength(payload, "actionTaken", ConcernService.MAX_ACTION_TAKEN, errors);
   }
 
   /**
@@ -1222,6 +1282,8 @@ public class AssistantProposalService {
         Set.of("childIds", "section", "title", "datedOn", "dueOn", "dueKind", "note"));
     result.put(AssistantProposalBatch.ActionType.ADD_DOCUMENT_VERSION,
         Set.of("documentId", "targetHint", "datedOn", "dueOn", "dueKind"));
+    result.put(AssistantProposalBatch.ActionType.CREATE_CONCERN,
+        Set.copyOf(AssistantInferenceService.CONCERN_FIELDS));
     result.put(AssistantProposalBatch.ActionType.CREATE_CUSTODY_ROTA,
         Set.of("title", "startDate", "endDate", "blocks", "childIds", "notes"));
     final Set<String> contact = Set.copyOf(AssistantInferenceService.CONTACT_FIELDS);

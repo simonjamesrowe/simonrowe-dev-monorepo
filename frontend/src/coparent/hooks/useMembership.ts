@@ -44,6 +44,7 @@ const LEGACY_PARENT: FamilyMembership = {
     'MESSAGES',
     'ASSISTANT',
     'HISTORY_READ',
+    'CONCERNS',
   ],
 };
 
