@@ -281,6 +281,24 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-concerns-log: **A parent can keep a private log of concerns about the children's care,
+  with evidence** (`/concerns`, `com.simonrowe.coparent.concern`, collection `concerns`,
+  `V075CreateCoparentConcerns`). Load-bearing bits:
+  - **Private to the parent who wrote it, with no sharing at all.** `FamilyPermission.CONCERNS` is
+    a parent-only grant (viewers never get it), and every query is scoped to `familyId` *and*
+    `authorParentId`, so the other parent's entries answer 404 and never appear in a list. No
+    audit row is written and no email is sent, because both are visible to the other parent.
+  - **Editable at any time, never silently.** An edit pushes the previous content to `revisions`
+    in the same `findAndModify`, guarded on `version` (409 when stale). Delete is soft.
+  - **Evidence is never deleted from disk.** Files (images, PDFs, audio incl. voice notes, video)
+    are sniffed from their bytes (`ConcernFileType`), 20 MB each, 60 MB a request, 40 per
+    concern. Each keeps its SHA-256, shown on the page and in the printout. Removing one only sets
+    `removedAt`. They live on the `coparent-concerns` volume (`COPARENT_CONCERN_PATH`), never
+    `uploads/`, served `nosniff` + `sandbox` + `no-store`, and are in the backup as
+    `coparent-concerns/`.
+  - "Who had them?" defaults to the custody calendar's parent that day, invited co-parent included.
+  - Reached from the nav and the dashboard's "Record a concern". Quick add's `CREATE_CONCERN` is
+    not built yet: it must not put concern text in the shared Quick add receipts.
 - coparent-invitation-history: **An invitation shows how many times it was sent and how many of
   those were really emailed**, on its row in Settings › People (primary parent only) and in the
   dashboard's "hasn't joined yet" card. Load-bearing bits:

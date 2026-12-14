@@ -72,5 +72,10 @@ public enum FamilyPermission {
   /** Quick add. */
   ASSISTANT,
   /** Who changed what: the edit history on contacts, documents and the like. */
-  HISTORY_READ
+  HISTORY_READ,
+  /**
+   * The caller's own private concerns log. Parents only, and even then a parent reaches only
+   * the entries they wrote: the service filters every read on the author.
+   */
+  CONCERNS
 }

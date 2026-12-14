@@ -947,6 +947,9 @@ services:
       # Family documents (spec 057), on their own volume for the same reason: passports and
       # birth certificates must survive every deploy and never sit under uploads/.
       COPARENT_DOCUMENT_PATH: /workspace/coparent-documents/
+      # Evidence on a parent's private concerns log (screenshots, photos, voice notes). Its own
+      # volume for the same reason: it is the record, and nothing else holds a copy.
+      COPARENT_CONCERN_PATH: /workspace/coparent-concerns/
       # Meals recipe photos (spec 053): from copyrighted books, so never under uploads/.
       MEALS_IMAGE_PATH: /workspace/meal-images/
     volumes:
@@ -958,6 +961,8 @@ services:
       # membership check. Kept out of backend-uploads for the reason given below. No chown init
       # service is needed - this container runs as 0:0.
       - coparent-documents:/workspace/coparent-documents
+      # Concerns-log evidence, served only by ConcernController to the parent who wrote it.
+      - coparent-concerns:/workspace/coparent-concerns
       - meal-images:/workspace/meal-images
       # The original bytes of PDFs that arrived as school email attachments, served by
       # SchoolAttachmentController. Deliberately NOT inside backend-uploads: /workspace/uploads
@@ -1773,6 +1778,9 @@ volumes:
   # CoParent family documents (passports, certificates, care plans). Separate from
   # backend-uploads because that path is served unauthenticated; see the mount on `backend`.
   coparent-documents:
+  # Evidence attached to a parent's private concerns log. Separate from backend-uploads for
+  # the same reason as the documents.
+  coparent-concerns:
   # Meals recipe photos, served only to the signed-in owner. Backed up as meal-images/.
   meal-images:
   portainer-data:

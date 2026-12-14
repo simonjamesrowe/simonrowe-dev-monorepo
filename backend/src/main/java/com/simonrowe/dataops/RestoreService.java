@@ -52,6 +52,7 @@ import com.simonrowe.migration.changeunits.V070CreateListeningHistory;
 import com.simonrowe.migration.changeunits.V072CreateCoparentContacts;
 import com.simonrowe.migration.changeunits.V073CreateCoparentViewers;
 import com.simonrowe.migration.changeunits.V074CreateCoparentPasskeys;
+import com.simonrowe.migration.changeunits.V075CreateCoparentConcerns;
 import com.simonrowe.narration.NarrationRestoreValidator;
 import com.simonrowe.school.judge.SchoolJudgement;
 import com.simonrowe.school.news.NewsletterSummary;
@@ -169,7 +170,8 @@ public class RestoreService {
       V069CreateCoparentDocuments.NOTICES,
       V072CreateCoparentContacts.CONTACTS,
       V073CreateCoparentViewers.VIEWERS,
-      V074CreateCoparentPasskeys.PASSKEYS);
+      V074CreateCoparentPasskeys.PASSKEYS,
+      V075CreateCoparentConcerns.CONCERNS);
 
   private static final List<String> IMPORT_ORDER_DEPENDENT = List.of(
       "skill_groups", "jobs", "blogs", "code_examples", "narrations"
@@ -187,6 +189,7 @@ public class RestoreService {
   private final String schoolAttachmentPath;
   private final String coparentReceiptPath;
   private final String coparentDocumentPath;
+  private final String coparentConcernPath;
   private final String mealImagePath;
 
   public RestoreService(
@@ -202,6 +205,7 @@ public class RestoreService {
       @Value("${school.attachment-path:school-attachments/}") final String schoolAttachmentPath,
       @Value("${coparent.receipt-path:coparent-receipts/}") final String coparentReceiptPath,
       @Value("${coparent.document-path:coparent-documents/}") final String coparentDocumentPath,
+      @Value("${coparent.concern-path:coparent-concerns/}") final String coparentConcernPath,
       @Value("${meals.image-path:meal-images/}") final String mealImagePath
   ) {
     this.mongoTemplate = mongoTemplate;
@@ -216,6 +220,7 @@ public class RestoreService {
     this.schoolAttachmentPath = schoolAttachmentPath;
     this.coparentReceiptPath = coparentReceiptPath;
     this.coparentDocumentPath = coparentDocumentPath;
+    this.coparentConcernPath = coparentConcernPath;
     this.mealImagePath = mealImagePath;
   }
 
@@ -245,6 +250,7 @@ public class RestoreService {
         restoreSchoolAttachments(tempZip);
         restoreCoparentReceipts(tempZip);
         restoreCoparentDocuments(tempZip);
+        restoreCoparentConcerns(tempZip);
         restoreMealImages(tempZip);
       } finally {
         if (mediaZip != null && !mediaZip.equals(tempZip)) {
@@ -587,6 +593,7 @@ public class RestoreService {
     V072CreateCoparentContacts.createIndexes(coparentMongoTemplate);
     V073CreateCoparentViewers.createIndexes(coparentMongoTemplate);
     V074CreateCoparentPasskeys.createIndexes(coparentMongoTemplate);
+    V075CreateCoparentConcerns.createIndexes(coparentMongoTemplate);
     LOG.info("Recreated CoParent indexes after restore");
   }
 
@@ -695,6 +702,18 @@ public class RestoreService {
   void restoreCoparentDocuments(final Path zipFile) throws IOException {
     restoreDirectoryEntries(zipFile, "coparent-documents/", Path.of(coparentDocumentPath),
         "CoParent document file");
+  }
+
+  /**
+   * Restores evidence files on the concerns log. Additive, like documents: a file is reachable
+   * only through a concern row, and those rows come from the same archive.
+   *
+   * @param zipFile the backup archive
+   * @throws IOException if the archive cannot be read
+   */
+  void restoreCoparentConcerns(final Path zipFile) throws IOException {
+    restoreDirectoryEntries(zipFile, "coparent-concerns/", Path.of(coparentConcernPath),
+        "CoParent concern evidence file");
   }
 
   /**

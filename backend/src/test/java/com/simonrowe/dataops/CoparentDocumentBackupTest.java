@@ -63,6 +63,7 @@ class CoparentDocumentBackupTest {
         mock(ElasticsearchBackupService.class), mock(NarrationRestoreValidator.class),
         temp.resolve("uploads").toString(), temp.resolve("school").toString(),
         temp.resolve("receipts").toString(), documents.toString(),
+        temp.resolve("concerns").toString(),
         temp.resolve("meal-images").toString());
   }
 }

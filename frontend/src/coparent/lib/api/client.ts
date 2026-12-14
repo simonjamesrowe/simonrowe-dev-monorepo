@@ -111,7 +111,8 @@ export type FamilyPermission =
   | 'STATEMENTS'
   | 'MESSAGES'
   | 'ASSISTANT'
-  | 'HISTORY_READ';
+  | 'HISTORY_READ'
+  | 'CONCERNS';
 
 export interface FamilyMembership {
   kind: 'parent' | 'viewer';

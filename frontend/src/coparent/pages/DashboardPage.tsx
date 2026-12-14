@@ -337,6 +337,7 @@ const DashboardPage = () => {
       aboutChildren={aboutChildren}
       onQuickAdd={quickAdd.available ? quickAdd.open : undefined}
       onAddEvent={can('CALENDAR_EDIT') ? () => navigate('/calendar?create=true') : undefined}
+      onRecordConcern={can('CONCERNS') ? () => navigate('/concerns?new=1') : undefined}
       onOpenCalendar={() => navigate('/calendar')}
       onOpenEvent={(eventId, occurrence) =>
         navigate(

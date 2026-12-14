@@ -226,6 +226,12 @@ describe('DashboardPage', () => {
     expect(within(money).getByRole('button', { name: 'Settle up' })).toBeInTheDocument();
   });
 
+  it('offers a parent a way to record a concern from the dashboard', () => {
+    renderPage();
+
+    expect(screen.getByRole('button', { name: 'Record a concern' })).toBeInTheDocument();
+  });
+
   it('says the children are with this parent when a custody day says so', () => {
     vi.mocked(apiHooks.useEvents).mockReturnValue(
       query([
@@ -386,6 +392,7 @@ describe('DashboardPage', () => {
       expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'Shared expenses' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Add event' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Record a concern' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Quick add' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Family settings' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Your profile' })).not.toBeInTheDocument();

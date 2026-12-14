@@ -67,6 +67,8 @@ export interface DashboardBriefingProps {
   onQuickAdd?: () => void;
   /** Each of these is left out for a member who may not do it. */
   onAddEvent?: () => void;
+  /** Opens a new entry on the member's private concerns log. */
+  onRecordConcern?: () => void;
   onOpenCalendar: () => void;
   onOpenEvent: (eventId: string, occurrence?: string) => void;
   onEditProfile?: () => void;
@@ -239,6 +241,7 @@ export function DashboardBriefing({
   aboutChildren,
   onQuickAdd,
   onAddEvent,
+  onRecordConcern,
   onOpenCalendar,
   onOpenEvent,
   onEditProfile,
@@ -271,6 +274,11 @@ export function DashboardBriefing({
       <div className="cp-brief__top">
         <span className="cp-brief__eyebrow">{longDate(now)}</span>
         <div className="cp-brief__actions">
+          {onRecordConcern && (
+            <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={onRecordConcern}>
+              Record a concern
+            </button>
+          )}
           {onAddEvent && (
             <button type="button" className="cp-button cp-button--secondary cp-button--sm" onClick={onAddEvent}>
               Add event

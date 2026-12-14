@@ -105,6 +105,7 @@ class MealsBackupCoverageTest {
         mock(ElasticsearchBackupService.class), mock(NarrationRestoreValidator.class),
         temp.resolve("uploads").toString(), temp.resolve("school").toString(),
         temp.resolve("receipts").toString(), temp.resolve("documents").toString(),
+        temp.resolve("concerns").toString(),
         images.toString());
   }
 }
