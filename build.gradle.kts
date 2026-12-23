@@ -226,7 +226,9 @@ subprojects {
     // DIGEST nor FORM authentication, and authenticates with OAuth2 resource-server
     // JWTs — but the vulnerable class ships in the deployed jar, which is what
     // Dependency-Track reports and what a future Tomcat-level default could expose.
-    ext["tomcat.version"] = "11.0.25"
+    //
+    // SIM-203: GHSA-hjgg-fgrg-v37h, fixed in 11.0.29.
+    ext["tomcat.version"] = "11.0.29"
 
     // SIM-10: seven Jackson advisories against jackson-core and jackson-databind, on
     // BOTH lines — Boot 4.1.1 manages 3.1.5 and 2.21.5, and every advisory is fixed by
