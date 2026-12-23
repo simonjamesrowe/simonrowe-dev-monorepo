@@ -372,6 +372,19 @@ spring:
     # chat text — including recruiter-pasted job specs and contact-form details — is stored in
     # Langfuse. See docs/superpowers/specs/2026-07-26-langfuse-sessions-content-evals-design.md.
 
+embabel:
+  agent:
+    platform:
+      models:
+        openai:
+          # Embabel registers both lunas itself, on the Responses endpoint because Chat
+          # Completions refuses function tools to a reasoning model. None of our Embabel calls
+          # has tools, so they stay on the endpoint their prompts and structured output were
+          # tuned on. A model named here must also be one Embabel knows.
+          api-format-overrides:
+            "[gpt-6-luna]": CHAT_COMPLETIONS
+            "[gpt-5.6-luna]": CHAT_COMPLETIONS
+
 google:
   drive:
     client-id: ${GOOGLE_DRIVE_CLIENT_ID:}
@@ -448,6 +461,8 @@ chat:
   session:
     cleanup-interval-minutes: 5
     max-inactive-minutes: 30
+    # The least recently used conversation is dropped past this; see BoundedSessionService.
+    max-sessions: 500
   system-prompt: >
     You ARE Simon Rowe — a senior software engineer responding to visitors on your own
     portfolio website. Speak in the first person ("I", "my", "me") as if the visitor is
@@ -916,7 +931,7 @@ school:
   # there is merged into EVERY per-call OpenAiChatOptions in this application, which is why
   # reasoning-effort is banned from that block.
   chat-model: ${SCHOOL_CHAT_MODEL:gpt-6-luna}
-  guardrail-model: ${SCHOOL_GUARDRAIL_MODEL:gpt-5-nano}
+  guardrail-model: ${SCHOOL_GUARDRAIL_MODEL:gpt-6-luna}
   vision-model: ${SCHOOL_VISION_MODEL:gpt-6-luna}
   # Zero means "answer nothing anonymously", deliberately not "unlimited".
   daily-token-budget: ${SCHOOL_DAILY_TOKEN_BUDGET:0}

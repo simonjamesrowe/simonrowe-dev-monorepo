@@ -201,7 +201,7 @@ Everything is on the `backend` service only, in `${VAR:-}` empty-default form.
 | `SCHOOL_INGEST_FROM_DATE` | `2026-07-01` | Earliest source date. Blank = full history — see below, blank is **not** the same as unset |
 | `SCHOOL_DAILY_TOKEN_BUDGET` | `0` | Anonymous turns per day. `0` disables anonymous answering |
 | `SCHOOL_CHAT_MODEL` | `gpt-5.6-luna` | |
-| `SCHOOL_GUARDRAIL_MODEL` | `gpt-5-nano` | Fires every turn |
+| `SCHOOL_GUARDRAIL_MODEL` | `gpt-6-luna` | Fires every turn |
 | `SCHOOL_EXTRA_PAGE_URLS` | *(blank)* | Pages the sitemap omits. Blank = the seven year-group pages; setting it **replaces** that list — see below |
 | `SCHOOL_GMAIL_CLIENT_ID` / `_SECRET` / `_REFRESH_TOKEN` | *(blank)* | Phase 2 |
 
@@ -540,7 +540,7 @@ What changed, and what is load-bearing:
   tagged *only* for other years removed. The selected years' results come first. Untagged
   whole-school content stays in, which is why the year is still not a hard filter on everything.
   The scoped results are re-checked in Java because the filter is a Lucene query string.
-  `SchoolVectorStoreYearFilterIntegrationTest` runs it against a real Elasticsearch 9.4.5. Its
+  `SchoolVectorStoreYearFilterIntegrationTest` runs it against a real Elasticsearch 9.5.7. Its
   whole-school chunk is deliberately the closest match, because with similarity doing the work
   every assertion passed with the filter key misspelt.
 - **Results are included whole, up to 12,000 characters**, and anything left out is counted,
@@ -1027,8 +1027,8 @@ turn went to the model as a bare system + user prompt.
 The cause is one line of wiring. `SchoolChatService` injects `ChatClient.Builder` and calls
 `.build()` per turn, because it has to set its own model, `reasoningEffort("none")` and prompt
 cache key, which the shared `chatClient` bean cannot carry. Those options came at the price of
-**every default advisor on that bean**, memory among them. The portfolio chat has a 20-message
-window via `MessageChatMemoryAdvisor` (`ChatConfig`); Term Time inherited none of it, and
+**every default advisor on that bean**, memory among them. The portfolio chat had memory
+(`ChatConfig`); Term Time inherited none of it, and
 `sessionId` was used only to name the STOMP reply topic.
 
 What that looked like to a parent:
@@ -1039,29 +1039,26 @@ What that looked like to a parent:
 | 2 | *year 6* | the word "PE" is nowhere in the model's context — answers with generic Year 6 news |
 | 3 | *PE day for year 6* | both facts in one message, so it finally searches properly |
 
-Memory is now attached in `SchoolChatService.remembering()`. Three things are load-bearing:
+Memory is now attached in `SchoolChatService.remembering()`, using Spring AI sessions. What is
+remembered (`ConversationMemory`) and how it is held (`BoundedSessionService`) are shared with the
+portfolio chat; the sessions themselves are not. Three things are load-bearing:
 
-- **No session id means no memory, deliberately.** `MessageChatMemoryAdvisor` falls back to a
-  single default conversation id when none is supplied, so attaching it unconditionally would
-  pool every anonymous caller of `POST /api/school/chat` (which carries no session id) into one
-  shared history they could all read. The advisor is attached on the STOMP path only.
-- **`ToolFilteringChatMemory` is required here, not tidiness.** Term Time is entirely
-  tool-driven, and a message window truncates on count — so an unfiltered store will eventually
-  cut an assistant message carrying `tool_calls` away from its `ToolResponseMessage`. OpenAI
-  rejects a conversation containing one without the other, and the failure would be a `400` that
-  appears only after enough turns to push the pair apart.
-- **The store is bounded by `BoundedChatMemoryRepository`, not Spring AI's default.** The default
-  is a `ConcurrentHashMap` nothing ever removes from. That is survivable behind the portfolio
-  chat, which has `ChatSessionCleanupService` sweeping idle sessions; it is not survivable on an
-  **unauthenticated** endpoint whose conversation id is whatever the browser puts in the frame.
-  A sweeper alone would not close it either — a burst inside one sweep interval still allocates
-  without limit — so the bound is an LRU cap plus a TTL, enforced by the store on write, with no
-  scheduler. Tunable via `school.chat.memory.max-sessions` (500) and
+- **No session id means no memory, deliberately.** The session advisors refuse a request that names
+  no session, and `POST /api/school/chat` carries none. Never satisfy them with a made-up id: it
+  would pool every anonymous caller into one shared history they could all read. The advisors are
+  attached on the STOMP path only.
+- **Tool results are kept for the newest turn only**, so "which of those is on a Saturday?" can be
+  answered from what was just looked up. A search returns up to 12,000 characters and everything
+  kept is sent again with every later question. Ten questions and answers are kept. A tool call and
+  its result are always kept or dropped together, because OpenAI rejects one without the other.
+- **The store is bounded, because the endpoint is unauthenticated** and the session id is whatever
+  the browser puts in the frame. Spring AI's in-memory store never removes a session, and a sweeper
+  alone leaves a burst between two sweeps unlimited. So the least recently used session goes once
+  there are more than `school.chat.memory.max-sessions` (500), and an idle one after
   `school.chat.memory.ttl-minutes` (30).
 
-`ChatConfig.chatMemory()` is now `@Primary`, because there are two `ChatMemory` beans and they
-were otherwise resolving only by injection points happening to name their parameter
-`chatMemory`. Anything wanting Term Time's must ask for `@Qualifier("schoolChatMemory")`.
+There are two `SessionService` beans. The portfolio chat's is `@Primary`; anything wanting Term
+Time's must ask for `@Qualifier("schoolSessionService")`.
 
 The browser already mints a fresh session id on "clear chat", so clearing genuinely starts a new
 conversation rather than reusing one with history behind it.

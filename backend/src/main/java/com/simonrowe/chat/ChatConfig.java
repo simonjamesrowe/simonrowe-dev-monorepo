@@ -2,18 +2,12 @@ package com.simonrowe.chat;
 
 import com.simonrowe.mcp.ProfileMcpTools;
 import com.simonrowe.webfetch.UrlFetcher;
-import io.micrometer.observation.ObservationRegistry;
+import java.time.Clock;
+import java.time.Duration;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
-
-import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.openai.OpenAiChatOptions;
-import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
-import org.springframework.ai.tool.observation.ToolCallingObservationConvention;
-import org.springframework.ai.tool.resolution.ToolCallbackResolver;
+import org.springframework.ai.session.SessionService;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.ObjectProvider;
@@ -32,25 +26,24 @@ public class ChatConfig {
   private String systemPrompt;
 
   /**
-   * The portfolio chat's conversation memory.
+   * The portfolio chat's conversations. In memory only, so a restart forgets them.
    *
-   * <p>{@code @Primary} because Term Time publishes a second {@link ChatMemory} — see
-   * {@code SchoolConfiguration.schoolChatMemory}, which is bounded because its endpoint is
-   * unauthenticated. Without this the two beans resolve only by the injection points happening
-   * to name their parameter {@code chatMemory}, which is true today and is not a thing to rest
-   * on. Anything wanting the school's memory must ask for it by qualifier.
+   * <p>{@code @Primary} because Term Time has its own, {@code schoolSessionService}, so that
+   * neither chat's visitors can push the other's conversations out. Anything wanting the
+   * school's must ask for it by qualifier.
    *
-   * <p>Eviction here is {@code ChatSessionCleanupService}'s job, not the store's.
-   *
-   * @return the portfolio chat memory
+   * @param maxSessions the most conversations to hold at once
+   * @param idleMinutes how long a conversation survives untouched, shared with
+   *     {@link ChatSessionCleanupService}
+   * @return the portfolio chat's sessions
    */
   @Bean
   @Primary
-  public ChatMemory chatMemory() {
-    return new ToolFilteringChatMemory(
-        MessageWindowChatMemory.builder()
-            .maxMessages(20)
-            .build());
+  public SessionService chatSessionService(
+      @Value("${chat.session.max-sessions:500}") final int maxSessions,
+      @Value("${chat.session.max-inactive-minutes:30}") final long idleMinutes) {
+    return new BoundedSessionService(
+        maxSessions, Duration.ofMinutes(idleMinutes), Clock.systemUTC());
   }
 
   @Bean
@@ -61,42 +54,31 @@ public class ChatConfig {
   }
 
   /**
-   * Overrides the autoconfigured {@link ToolCallingManager} so tool calls can be counted for
-   * {@code tool-call-count} Langfuse scoring. {@code ToolCallingAutoConfiguration}'s own bean
-   * method is {@code @ConditionalOnMissingBean}, so defining this bean makes Spring AI back off
-   * in favour of it rather than both being registered.
+   * Counts tool calls for the {@code tool-call-count} Langfuse score. Static so that Spring can
+   * create it before this class, which a bean post-processor needs.
    *
-   * <p>The delegate is built exactly as the autoconfiguration builds its own bean, so this must
-   * be kept in sync with Spring AI's {@code ToolCallingAutoConfiguration} across upgrades.
+   * @param toolCallCounter where the counts go
+   * @return the post-processor that wraps the auto-configured tool calling manager
    */
   @Bean
-  public ToolCallingManager toolCallingManager(final ToolCallbackResolver toolCallbackResolver,
-      final ToolExecutionExceptionProcessor toolExecutionExceptionProcessor,
-      final ObjectProvider<ObservationRegistry> observationRegistry,
-      final ObjectProvider<ToolCallingObservationConvention> observationConvention,
-      final ToolCallCounter toolCallCounter) {
-    var toolCallingManager = ToolCallingManager.builder()
-        .observationRegistry(observationRegistry.getIfUnique(() -> ObservationRegistry.NOOP))
-        .toolCallbackResolver(toolCallbackResolver)
-        .toolExecutionExceptionProcessor(toolExecutionExceptionProcessor)
-        .build();
-    observationConvention.ifAvailable(toolCallingManager::setObservationConvention);
-    return new CountingToolCallingManager(toolCallingManager, toolCallCounter);
+  static ToolCallCountingPostProcessor toolCallCountingPostProcessor(
+      final ObjectProvider<ToolCallCounter> toolCallCounter) {
+    return new ToolCallCountingPostProcessor(toolCallCounter);
   }
 
   @Bean
   public ChatClient chatClient(final ChatClient.Builder builder,
-      final ChatMemory chatMemory, final ProfileMcpTools profileMcpTools,
+      final SessionService sessionService, final ProfileMcpTools profileMcpTools,
       final WebSearchTools webSearchTools, final FetchUrlTools fetchUrlTools,
       final VectorStore vectorStore, final ChatModel chatModel,
       final GuardrailVerdictRegistry verdictRegistry) {
     return builder
         .defaultOptions(chatOptions())
         .defaultSystem(systemPrompt + "\n\n" + widgetPromptGuidance())
+        .defaultAdvisors(ConversationMemory.advisors(sessionService))
         .defaultAdvisors(
             new GuardrailAdvisor(chatModel, verdictRegistry),
-            MessageChatMemoryAdvisor.builder(chatMemory).build(),
-            ContextAwareQuestionAnswerAdvisor.builder(vectorStore, chatMemory)
+            ContextAwareQuestionAnswerAdvisor.builder(vectorStore)
                 .searchRequest(SearchRequest.builder()
                     .similarityThreshold(SIMILARITY_THRESHOLD)
                     .topK(TOP_K)

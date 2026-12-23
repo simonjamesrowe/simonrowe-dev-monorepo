@@ -7,6 +7,7 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.model.tool.ToolCallDecisions;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.model.tool.ToolExecutionResult;
@@ -51,6 +52,15 @@ public class CountingToolCallingManager implements ToolCallingManager {
       final ChatResponse chatResponse) {
     countQuietly(prompt, chatResponse);
     return delegate.executeToolCalls(prompt, chatResponse);
+  }
+
+  // The interface's own default refuses, so without this a decorated manager would lose a
+  // feature the one it wraps supports.
+  @Override
+  public ToolExecutionResult executeToolCalls(final Prompt prompt,
+      final ChatResponse chatResponse, final ToolCallDecisions decisions) {
+    countQuietly(prompt, chatResponse);
+    return delegate.executeToolCalls(prompt, chatResponse, decisions);
   }
 
   /**

@@ -91,7 +91,7 @@ class SchoolPropertiesTest {
     assertThat(defaults.enabled()).isFalse();
     assertThat(defaults.dailyTokenBudget()).isZero();
     assertThat(defaults.chatModel()).isEqualTo("gpt-6-luna");
-    assertThat(defaults.guardrailModel()).isEqualTo("gpt-5-nano");
+    assertThat(defaults.guardrailModel()).isEqualTo("gpt-6-luna");
     assertThat(defaults.visionModel()).isEqualTo("gpt-6-luna");
   }
 

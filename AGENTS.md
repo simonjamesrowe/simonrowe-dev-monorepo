@@ -16,15 +16,15 @@ CLAUDE.md wins.
 
 ## Stack
 
-- **Backend** — Java 25, Spring Boot 4.1.1, Spring Data MongoDB, Spring Data
+- **Backend** — Java 25, Spring Boot 4.2.1, Spring Data MongoDB, Spring Data
   Elasticsearch, Spring Kafka, Spring Security (OAuth2 resource server),
-  Spring AI 2.0.1, Embabel, Mongock. Gradle, versions in
+  Spring AI 2.1.1, Embabel, Mongock. Gradle, versions in
   `gradle/libs.versions.toml`.
 - **Frontend** — React 19, TypeScript 5.7, Vite 6, React Router 7, Vitest,
   Playwright. Plain CSS with BEM in a single `styles.css`.
 - **Software factory** — Spring Boot + Temporal, agents driven by the Claude
   Code CLI.
-- **Infrastructure** — MongoDB 8, Elasticsearch 8.17, Kafka 7.8 (KRaft),
+- **Infrastructure** — MongoDB 8, Elasticsearch 9.5, Kafka 7.8 (KRaft),
   Temporal, Langfuse, all on one Raspberry Pi behind Cloudflare and a tunnel.
 
 ## Project structure
@@ -94,12 +94,12 @@ containers in `created`.
 
 ## Active Technologies
 - Java 25 (`backend`, `software-factory`), TypeScript 5.7 / React 19,
-  Spring Boot 4.1.1, Temporal Java SDK 1.36.0
+  Spring Boot 4.2.1, Temporal Java SDK 1.36.0
 - Existing MongoDB `software_factory` collections (`cve_fix_runs`,
   `review_learnings`, `linear_issues`)
 - CoParent module using legacy-compatible collection names in a dedicated `coparent`
   database on the existing MongoDB container (048-coparent-migration)
-- Java 25; TypeScript 5.7; React 19 + Spring Boot 4.1.1, Spring AI 2.0.1 OpenAI, Spring Data MongoDB, Jakarta Validation, React Query, React Hook Form, Zod, Vaul, Lucide React (simonrowe/feat/coparent-llm-actions)
+- Java 25; TypeScript 5.7; React 19 + Spring Boot 4.2.1, Spring AI 2.1.1 OpenAI, Spring Data MongoDB, Jakarta Validation, React Query, React Hook Form, Zod, Vaul, Lucide React (simonrowe/feat/coparent-llm-actions)
 - Dedicated CoParent MongoDB database; proposal batches in an ephemeral TTL collection; raw submissions are never stored (simonrowe/feat/coparent-llm-actions)
 
 ## Recent Changes

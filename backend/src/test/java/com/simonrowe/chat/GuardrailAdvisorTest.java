@@ -1,6 +1,8 @@
 package com.simonrowe.chat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -9,13 +11,18 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
+import io.micrometer.observation.contextpropagation.ObservationThreadLocalAccessor;
 import java.util.HashMap;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
+import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.UserMessage;
@@ -40,7 +47,7 @@ class GuardrailAdvisorTest {
 
   private static ChatClientRequest requestFor(final String text, final String sessionId) {
     final java.util.Map<String, Object> context = new HashMap<>();
-    context.put(org.springframework.ai.chat.memory.ChatMemory.CONVERSATION_ID, sessionId);
+    context.put(MemoryAdvisor.CONVERSATION_ID, sessionId);
     return new ChatClientRequest(new Prompt(new UserMessage(text)), context);
   }
 
@@ -222,5 +229,31 @@ class GuardrailAdvisorTest {
 
     assertEquals("still answered", response.chatResponse().getResult().getOutput().getText());
     assertEquals(null, registry.takeVerdict("session-3"));
+  }
+
+  @Test
+  void streamClassifiesOffTheCallersThreadButInsideItsObservation() {
+    // The caller is the thread handling the visitor's WebSocket message. Without the context
+    // carried across, the classifier's span would start a trace of its own.
+    ObservationRegistry registry = ObservationRegistry.create();
+    registry.observationConfig().observationHandler(context -> true);
+    Observation turn = Observation.start("chat-turn", registry);
+    ObservationThreadLocalAccessor.getInstance().setObservationRegistry(registry);
+    AtomicReference<Thread> thread = new AtomicReference<>();
+    AtomicReference<Observation> parent = new AtomicReference<>();
+    ChatModel chatModel = mock(ChatModel.class);
+    when(chatModel.call(any(Prompt.class))).thenAnswer(invocation -> {
+      thread.set(Thread.currentThread());
+      parent.set(registry.getCurrentObservation());
+      return new ChatResponse(List.of(new Generation(new AssistantMessage("OFF_TOPIC"))));
+    });
+
+    new GuardrailAdvisor(chatModel, new GuardrailVerdictRegistry())
+        .adviseStream(requestFor("What is the weather?"), mock(StreamAdvisorChain.class))
+        .contextWrite(context -> context.put(ObservationThreadLocalAccessor.KEY, turn))
+        .blockLast();
+
+    assertNotSame(Thread.currentThread(), thread.get());
+    assertSame(turn, parent.get());
   }
 }

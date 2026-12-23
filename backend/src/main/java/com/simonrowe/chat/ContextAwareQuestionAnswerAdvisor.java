@@ -1,6 +1,5 @@
 package com.simonrowe.chat;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -10,8 +9,6 @@ import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.api.AdvisorChain;
 import org.springframework.ai.chat.client.advisor.api.BaseAdvisor;
-import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
@@ -25,6 +22,9 @@ import org.springframework.ai.vectorstore.VectorStore;
  * message. This advisor also incorporates the last {@code historySize} user messages from the
  * active conversation so that follow-up questions ("tell me more", "why?", etc.) retrieve
  * contextually relevant documents rather than returning poor matches against a terse fragment.
+ *
+ * <p>The history is read from the prompt itself, so this must run after the session memory advisor
+ * has put it there. Its order also keeps the rendered template below out of what is remembered.
  *
  * <p>The enriched query is used exclusively for the vector search. The original user message is
  * preserved in the rendered prompt template so the model sees the real question.
@@ -58,14 +58,12 @@ public class ContextAwareQuestionAnswerAdvisor implements BaseAdvisor {
       background does not cover.""".replace("\n", System.lineSeparator());
 
   private final VectorStore vectorStore;
-  private final ChatMemory chatMemory;
   private final SearchRequest searchRequest;
   private final int order;
   private final int historySize;
 
   private ContextAwareQuestionAnswerAdvisor(final Builder builder) {
     this.vectorStore = builder.vectorStore;
-    this.chatMemory = builder.chatMemory;
     this.searchRequest = builder.searchRequest;
     this.order = builder.order;
     this.historySize = builder.historySize;
@@ -75,18 +73,17 @@ public class ContextAwareQuestionAnswerAdvisor implements BaseAdvisor {
    * Creates a new {@link Builder} for this advisor.
    *
    * @param vectorStore the vector store to search
-   * @param chatMemory the chat memory holding conversation history
    * @return a new builder instance
    */
-  public static Builder builder(final VectorStore vectorStore, final ChatMemory chatMemory) {
-    return new Builder(vectorStore, chatMemory);
+  public static Builder builder(final VectorStore vectorStore) {
+    return new Builder(vectorStore);
   }
 
   @Override
   public ChatClientRequest before(
       final ChatClientRequest request, final AdvisorChain chain) {
     String currentMessage = request.prompt().getUserMessage().getText();
-    String enrichedQuery = buildEnrichedQuery(request.context(), currentMessage);
+    String enrichedQuery = enrichedQuery(request.prompt().getUserMessages());
 
     LOG.debug("Enriched vector search query: {}", enrichedQuery);
 
@@ -152,46 +149,24 @@ public class ContextAwareQuestionAnswerAdvisor implements BaseAdvisor {
     return header + System.lineSeparator() + doc.getText();
   }
 
-  private String buildEnrichedQuery(
-      final Map<String, Object> context, final String currentMessage) {
-    Object conversationId = context.get(ChatMemory.CONVERSATION_ID);
-    if (conversationId == null) {
-      return currentMessage;
-    }
-
-    List<Message> history = chatMemory.get(conversationId.toString());
-    if (history == null || history.isEmpty()) {
-      return currentMessage;
-    }
-
-    List<String> recentUserMessages = history.stream()
-        .filter(message -> message instanceof UserMessage)
-        .map(Message::getText)
-        .collect(Collectors.toCollection(ArrayList::new));
-
-    int fromIndex = Math.max(0, recentUserMessages.size() - historySize);
-    List<String> selectedMessages =
-        recentUserMessages.subList(fromIndex, recentUserMessages.size());
-
-    if (selectedMessages.isEmpty()) {
-      return currentMessage;
-    }
-
-    return String.join(" ", selectedMessages) + " " + currentMessage;
+  /** The current question, preceded by up to {@code historySize} earlier ones. */
+  private String enrichedQuery(final List<UserMessage> questions) {
+    return questions.stream()
+        .skip(Math.max(0, questions.size() - historySize - 1L))
+        .map(UserMessage::getText)
+        .collect(Collectors.joining(" "));
   }
 
   /** Builder for {@link ContextAwareQuestionAnswerAdvisor}. */
   public static final class Builder {
 
     private final VectorStore vectorStore;
-    private final ChatMemory chatMemory;
     private SearchRequest searchRequest = SearchRequest.builder().build();
     private int order = DEFAULT_ORDER;
     private int historySize = DEFAULT_HISTORY_SIZE;
 
-    private Builder(final VectorStore vectorStore, final ChatMemory chatMemory) {
+    private Builder(final VectorStore vectorStore) {
       this.vectorStore = vectorStore;
-      this.chatMemory = chatMemory;
     }
 
     /**

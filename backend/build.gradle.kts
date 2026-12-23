@@ -173,7 +173,15 @@ tasks.test {
 }
 
 tasks.named<org.springframework.boot.gradle.tasks.bundling.BootBuildImage>("bootBuildImage") {
+    // Both halves are pinned to Ubuntu Noble. Boot 4.2 moved the plugin's default builder to
+    // the next Ubuntu release, whose run image has no shell, while our healthcheck runs in one.
+    // Left to the default, the builder would also be a different distribution from the run
+    // image below.
+    builder.set("paketobuildpacks/builder-noble-java-tiny:latest")
     runImage.set("paketobuildpacks/run-noble-base:latest")
+    // The buildpack still adds spring-cloud-bindings, which Boot 4.2 refuses to start with.
+    // Nothing here uses service bindings.
+    environment.put("BP_SPRING_CLOUD_BINDINGS_DISABLED", "true")
     // BP_JVM_VERSION is pinned, not left to the buildpack's default, because the
     // consequence of getting it wrong is invisible until production. The JVM
     // buildpack picks a JRE from its own default when nothing asks for one, and a
@@ -285,6 +293,9 @@ dependencies {
     implementation(libs.spring.ai.starter.mcp.server.webmvc)
     implementation(libs.spring.ai.starter.vector.store.elasticsearch)
     implementation(libs.spring.ai.vector.store.advisor)
+    // Chat sessions, without their auto-configuration: there are two session stores, one per
+    // chat, both built by hand (BoundedSessionService).
+    implementation(libs.spring.ai.session.advisor)
     implementation(libs.spring.boot.starter.websocket)
     implementation(libs.bucket4j.core)
     implementation(libs.webauthn.server.core)

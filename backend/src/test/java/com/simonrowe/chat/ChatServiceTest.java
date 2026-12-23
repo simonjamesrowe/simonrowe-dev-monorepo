@@ -18,10 +18,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.session.SessionService;
 import reactor.core.publisher.Flux;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,7 +31,7 @@ class ChatServiceTest {
   private ChatClient chatClient;
 
   @Mock
-  private ChatMemory chatMemory;
+  private SessionService sessionService;
 
   @Mock
   private ChatClient.ChatClientRequestSpec requestSpec;
@@ -122,19 +122,19 @@ class ChatServiceTest {
   }
 
   @Test
-  void evictSessionClearsChatMemory() {
+  void evictSessionDeletesTheConversation() {
     final String sessionId = "session-memory-clear";
 
     chatService.evictSession(sessionId);
 
-    verify(chatMemory).clear(sessionId);
+    verify(sessionService).delete(sessionId);
   }
 
   @Test
   void evictSessionForNonExistentSessionIdDoesNotThrow() {
     chatService.evictSession("nonexistent-session");
 
-    verify(chatMemory).clear("nonexistent-session");
+    verify(sessionService).delete("nonexistent-session");
     assertThat(chatService.getSessionActivity()).doesNotContainKey("nonexistent-session");
   }
 }

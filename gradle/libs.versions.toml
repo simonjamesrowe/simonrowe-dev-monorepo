@@ -1,11 +1,10 @@
 [versions]
-springBoot = "4.1.1"
+springBoot = "4.2.1"
 springDependencyManagement = "1.1.7"
 graalvmNative = "0.11.3"
-# GHSA-ccrj-gw8r-854m: tracks the opentelemetry.version override in the root
-# build.gradle.kts, which forces OpenTelemetry core to 1.67.0 — this must stay the
-# instrumentation release built against that same core line.
-opentelemetryInstrumentation = "2.33.0"
+# The Spring Boot BOM manages OpenTelemetry core (1.68.0 in 4.2.1). Move this with Boot, and
+# never to an instrumentation release that needs a newer core than Boot ships.
+opentelemetryInstrumentation = "2.34.0"
 checkstyle = "10.21.4"
 jacoco = "0.8.15"
 cyclonedx = "3.4.1"
@@ -13,8 +12,8 @@ sonarqube = "7.4.0.8496"
 openpdf = "2.0.3"
 pdfbox = "3.0.7"
 commonmark = "0.24.0"
-springAi = "2.0.1"
-embabel = "1.5.1"
+springAi = "2.1.1"
+embabel = "1.5.6"
 bucket4j = "8.16.1"
 thumbnailator = "0.4.20"
 mongock = "5.5.1"
@@ -59,6 +58,7 @@ spring-ai-bom = { module = "org.springframework.ai:spring-ai-bom", version.ref =
 spring-ai-starter-model-openai = { module = "org.springframework.ai:spring-ai-starter-model-openai" }
 spring-ai-starter-mcp-server-webmvc = { module = "org.springframework.ai:spring-ai-starter-mcp-server-webmvc" }
 spring-ai-starter-vector-store-elasticsearch = { module = "org.springframework.ai:spring-ai-starter-vector-store-elasticsearch" }
+spring-ai-session-advisor = { module = "org.springframework.ai:spring-ai-session-advisor" }
 spring-ai-vector-store-advisor = { module = "org.springframework.ai:spring-ai-vector-store-advisor" }
 embabel-agent-starter = { module = "com.embabel.agent:embabel-agent-starter", version.ref = "embabel" }
 embabel-agent-starter-openai = { module = "com.embabel.agent:embabel-agent-starter-openai", version.ref = "embabel" }

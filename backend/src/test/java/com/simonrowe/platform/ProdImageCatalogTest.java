@@ -19,7 +19,7 @@ class ProdImageCatalogTest {
 
     assertThat(components)
         .contains(new PlatformComponent("mongodb", "mongo", "8", false))
-        .contains(new PlatformComponent("elasticsearch", "elasticsearch", "9.4.5", false))
+        .contains(new PlatformComponent("elasticsearch", "elasticsearch", "9.5.7", false))
         .contains(new PlatformComponent("alloy", "grafana/alloy", "v1.19.2", false))
         .contains(new PlatformComponent("langfuse", "langfuse/langfuse", "3.212.0", false));
   }

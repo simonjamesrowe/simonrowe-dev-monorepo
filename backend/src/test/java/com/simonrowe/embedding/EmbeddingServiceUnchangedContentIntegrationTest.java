@@ -58,7 +58,7 @@ class EmbeddingServiceUnchangedContentIntegrationTest {
 
   @Container
   static ElasticsearchContainer elasticsearch =
-      new ElasticsearchContainer("elasticsearch:9.4.5")
+      new ElasticsearchContainer("elasticsearch:9.5.7")
           .withEnv("xpack.security.enabled", "false");
 
   private static Rest5Client lowLevel;

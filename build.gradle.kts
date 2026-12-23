@@ -171,79 +171,27 @@ subprojects {
     apply(plugin = "java")
 
     // -----------------------------------------------------------------------
-    // Managed-version overrides that clear Dependency-Track findings (SIM-9).
+    // Managed-version overrides that clear Dependency-Track findings go HERE.
     //
-    // These live HERE, not in the module build files, because the SBOM uploaded to
+    // There are none today. Boot 4.2.1 ships at or above every version pinned under
+    // 4.1.1 (opentelemetry, tomcat, jackson-bom, jackson-2-bom), so keeping them would
+    // have held those dependencies BELOW Boot. Drop each new entry the same way, once
+    // the Boot BOM ships that version or newer.
+    //
+    // Here and not in the module build files, because the SBOM uploaded to
     // Dependency-Track as `simonrowe-dev/backend` is produced by the ROOT
     // `cyclonedxBom` task, which spans every module. An override applied to
     // `backend` alone leaves `software-factory` resolving the vulnerable version,
     // and the finding survives with both versions listed.
     //
-    // They MUST be `ext[...]` property overrides, not Gradle `constraints`. The
-    // io.spring.dependency-management plugin FORCES every version the Spring Boot
-    // BOM manages, which beats a constraint outright. Overriding the BOM's own
-    // property is the only thing dependency-management honours.
+    // They MUST be `ext["<name>.version"] = "..."` property overrides, not Gradle
+    // `constraints`. The io.spring.dependency-management plugin FORCES every version
+    // the Spring Boot BOM manages, which beats a constraint outright. Overriding the
+    // BOM's own property is the only thing dependency-management honours.
     //
-    // FIVE overrides were removed in the Boot 4.1.1 upgrade, because that BOM now
-    // ships at or above the version that cleared each advisory. Keeping them would
-    // have pinned those dependencies BELOW Boot, which is the exact failure the old
-    // comment here warned about:
-    //
-    //   commons-lang3   3.18.0 override vs Boot 4.1.1's 3.20.0 -> downgrade
-    //   httpclient5     5.6.4  == Boot 4.1.1's 5.6.4          -> redundant
-    //   httpcore5       5.4.3  == Boot 4.1.1's 5.4.3          -> redundant
-    //   log4j2          2.25.5 == Boot 4.1.1's 2.25.5         -> redundant
-    //   jackson-bom     2.21.5 vs Boot 4.1.1's 3.1.5          -> BROKEN
-    //
-    // The jackson one is the dangerous one and is worth spelling out: in Boot 4
-    // `jackson-bom.version` means JACKSON 3, and the Jackson 2 line moved to a
-    // separate `jackson-2-bom.version` (4.1.1 manages 3.1.5 and 2.21.5
-    // respectively). Carrying the old value forward would have pinned Jackson 3 to
-    // "2.21.5", a version that does not exist.
-    //
-    // Drop each entry once the Boot BOM ships that version or newer.
+    // For Jackson, `jackson-bom.version` means JACKSON 3 since Boot 4. The Jackson 2
+    // line is `jackson-2-bom.version`.
     // -----------------------------------------------------------------------
-
-    // GHSA-rcgg-9c38-7xpx, fixed in 1.62.0, which is exactly what Boot 4.1.1
-    // manages. Kept above it at 1.67.0 (GHSA-ccrj-gw8r-854m). This forces every
-    // io.opentelemetry module the BOM manages, including the ones
-    // opentelemetry-spring-boot-starter carries transitively, so the starter's own
-    // version (gradle/libs.versions.toml, opentelemetryInstrumentation) must move in
-    // lockstep to the release built against this same core line — otherwise the
-    // starter's autoconfiguration classes are forced onto a core it was not
-    // compiled against and the Spring context fails to start.
-    ext["opentelemetry.version"] = "1.67.0"
-
-    // SIM-10: three CRITICAL Tomcat advisories, all fixed in 11.0.25 — Boot 4.1.1
-    // manages 11.0.24 and there is no 4.1.2 to upgrade to yet. One property covers
-    // tomcat-embed-core, -el and -websocket, which the BOM all version from it.
-    //
-    //   GHSA-9xv2-5v5q-p794  DIGEST auth capture-replay bypass
-    //   GHSA-gcx9-497g-6cp6  improper access control / incorrect authorization
-    //   GHSA-h3x4-894j-xpx5  FORM auth incorrect authorization
-    //
-    // None is reachable from this application's own configuration — it uses neither
-    // DIGEST nor FORM authentication, and authenticates with OAuth2 resource-server
-    // JWTs — but the vulnerable class ships in the deployed jar, which is what
-    // Dependency-Track reports and what a future Tomcat-level default could expose.
-    //
-    // SIM-203: GHSA-hjgg-fgrg-v37h, fixed in 11.0.29.
-    ext["tomcat.version"] = "11.0.29"
-
-    // SIM-10: seven Jackson advisories against jackson-core and jackson-databind, on
-    // BOTH lines — Boot 4.1.1 manages 3.1.5 and 2.21.5, and every advisory is fixed by
-    // 3.1.7 / 2.21.7. Two properties because Boot 4 versions the lines separately
-    // (see above: `jackson-bom.version` is Jackson 3, `jackson-2-bom.version` is 2).
-    //
-    //   GHSA-7hhh-6rmp-j9qf  core: unbounded StringBuilder in _reportInvalidToken (DoS)
-    //   GHSA-p6pp-m3f8-5c89  core: ReDoS in NumberInput.PATTERN_FLOAT
-    //   GHSA-cxp5-3px4-pw24  databind: quadratic forward-reference completion
-    //   GHSA-q4xh-88c3-wmh7  databind: unbounded Duration/XMLGregorianCalendar parse
-    //   GHSA-wv8q-qhhj-9h54  databind: retains every unknown raw type id
-    //   GHSA-gx83-3vf8-gh7j  databind: Comparable missing from the PTV denylist
-    //   GHSA-wjgm-6hv5-3cvf  databind: Path deserialization has no scheme allowlist
-    ext["jackson-bom.version"] = "3.1.7"
-    ext["jackson-2-bom.version"] = "2.21.7"
 
     java {
         toolchain {
