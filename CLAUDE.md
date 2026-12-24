@@ -286,8 +286,8 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   - **`TokenTextSplitter` returns everything past `maxNumChunks` as one last chunk.** At 100, an
     article over 50,000 tokens made a chunk the embedding model refuses, and that failure ended
     every sync before events and books. `EmbeddingConfig.MAX_CHUNKS` is a bound, not a size limit.
-  - **`EmbeddingService` carries on past a failed item, and stops after three in a row**, because
-    that is an outage. New chunks are stored before the old ones are deleted, so an item that cannot
+  - **`EmbeddingService` carries on past a failed item, and gives up on that kind of content after
+    three in a row**, still trying the other kinds. New chunks are stored before the old ones are deleted, so an item that cannot
     be embedded stays in search.
   - **Read a raw row's `_id` with `ArticleTheme.idOf`, never `getString("_id")`.** Spring Data stores
     a 24-character hex `String` id as an `ObjectId`, so the cast fails on every real row and passes in

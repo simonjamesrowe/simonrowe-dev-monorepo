@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -391,17 +392,23 @@ public class EmbeddingService {
   @Scheduled(cron = "${search.sync.cron:0 0 */4 * * *}")
   public void fullVectorSync() {
     LOG.info("Starting full vector sync");
+    int embedded = syncKind("blogs", () -> embedAllBlogs(false))
+        + syncKind("jobs", () -> embedAllJobs(false))
+        + syncKind("skills", () -> embedAllSkills(false))
+        + syncKind("code examples", () -> embedAllCodeExamples(false))
+        + syncKind("articles", () -> embedAllArticles(false))
+        + syncKind("events", () -> embedAllEvents(false))
+        + syncKind("books", () -> embedAllBooks(false));
+    LOG.info("Full vector sync finished: {} items embedded", embedded);
+  }
+
+  /** One kind of content, on its own, so that giving up on it does not skip the kinds after it. */
+  private static int syncKind(final String kind, final IntSupplier embedAll) {
     try {
-      int embedded = embedAllBlogs(false)
-          + embedAllJobs(false)
-          + embedAllSkills(false)
-          + embedAllCodeExamples(false)
-          + embedAllArticles(false)
-          + embedAllEvents(false)
-          + embedAllBooks(false);
-      LOG.info("Full vector sync completed: {} items embedded", embedded);
-    } catch (Exception ex) {
-      LOG.error("Full vector sync failed", ex);
+      return embedAll.getAsInt();
+    } catch (RuntimeException ex) {
+      LOG.error("Vector sync gave up on {}", kind, ex);
+      return 0;
     }
   }
 
@@ -480,7 +487,7 @@ public class EmbeddingService {
   /**
    * Embeds each item, carrying on past one that fails so that it cannot keep everything after it
    * out of the index. Several failures in a row are the model or Elasticsearch rather than the
-   * items, so the last of them is thrown and the run ends.
+   * items, so the last of them is thrown and this kind of content is left for the next run.
    */
   private static <T> int embedEach(
       final String kind,

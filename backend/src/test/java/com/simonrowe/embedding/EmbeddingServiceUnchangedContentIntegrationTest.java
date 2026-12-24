@@ -256,15 +256,18 @@ class EmbeddingServiceUnchangedContentIntegrationTest {
   }
 
   @Test
-  @DisplayName("three failures in a row end the run, since the model is what is failing")
-  void anOutageEndsTheRun() throws Exception {
+  @DisplayName("three failures in a row give up on that kind of content, and only on that kind")
+  void repeatedFailuresGiveUpOnOneKindOnly() throws Exception {
     for (int i = 1; i <= 5; i++) {
       articles.add(article("a" + i, "REFUSED."));
     }
+    books.add(book(true));
 
     sync();
 
-    assertThat(model.calls.get()).isEqualTo(3);
+    // Three articles tried of the five, then the book.
+    assertThat(model.calls.get()).isEqualTo(4);
+    assertThat(chunksFor("book_k1")).isEqualTo(1);
   }
 
   private static Book book(final boolean published) {
