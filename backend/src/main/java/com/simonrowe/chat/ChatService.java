@@ -6,8 +6,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.session.SessionService;
+import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
@@ -17,15 +18,15 @@ public class ChatService {
   private static final Logger LOG = LoggerFactory.getLogger(ChatService.class);
 
   private final ChatClient chatClient;
-  private final ChatMemory chatMemory;
+  private final SessionService sessionService;
   private final ChatTurnTracer turnTracer;
   private final ConcurrentHashMap<String, Instant> sessionActivity =
       new ConcurrentHashMap<>();
 
-  public ChatService(final ChatClient chatClient, final ChatMemory chatMemory,
+  public ChatService(final ChatClient chatClient, final SessionService sessionService,
       final ChatTurnTracer turnTracer) {
     this.chatClient = chatClient;
-    this.chatMemory = chatMemory;
+    this.sessionService = sessionService;
     this.turnTracer = turnTracer;
   }
 
@@ -39,7 +40,7 @@ public class ChatService {
     // trace via hasTraceUpdates() even though the span is not the trace root.
     return turnTracer.trace(sessionId, message, () -> chatClient.prompt()
         .user(message)
-        .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, sessionId))
+        .advisors(SessionAdvisors.session(sessionId))
         .toolContext(Map.of("sessionId", sessionId))
         .stream()
         .chatResponse());
@@ -51,7 +52,7 @@ public class ChatService {
 
   public void evictSession(final String sessionId) {
     sessionActivity.remove(sessionId);
-    chatMemory.clear(sessionId);
+    sessionService.delete(sessionId);
     LOG.info("Evicted chat session: {}", sessionId);
   }
 }

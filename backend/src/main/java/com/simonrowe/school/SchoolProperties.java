@@ -31,7 +31,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param crawlDelaySeconds politeness delay between website fetches; the site's robots.txt asks
  *     for ten
  * @param chatModel model for the school chat client
- * @param guardrailModel model for the topic gate and the output-side name check
+ * @param guardrailModel model for the topic gate and for reading dated events out of documents
  * @param visionModel model for photographed-note transcription
  * @param dailyTokenBudget hard ceiling on tokens spent serving anonymous traffic per day; zero
  *     disables anonymous answering entirely rather than defaulting to unlimited
@@ -113,7 +113,7 @@ public record SchoolProperties(
     staffListUrl = defaulted(staffListUrl, websiteBaseUrl + "/our-school/our-staff");
     crawlDelaySeconds = crawlDelaySeconds <= 0 ? DEFAULT_CRAWL_DELAY_SECONDS : crawlDelaySeconds;
     chatModel = defaulted(chatModel, "gpt-6-luna");
-    guardrailModel = defaulted(guardrailModel, "gpt-5-nano");
+    guardrailModel = defaulted(guardrailModel, "gpt-6-luna");
     visionModel = defaulted(visionModel, "gpt-6-luna");
     publicBaseUrl = stripTrailingSlash(
         defaulted(publicBaseUrl, "https://term-time.simonrowe.dev"));

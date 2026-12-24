@@ -1,27 +1,45 @@
 package com.simonrowe.chat;
 
+import io.micrometer.context.ContextSnapshot;
+import io.micrometer.context.ContextSnapshotFactory;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
+import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
-import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.core.Ordered;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
+/**
+ * Turns away questions that have nothing to do with Simon, before anything else runs.
+ *
+ * <p>Outermost on purpose. The session advisors start at {@code HIGHEST_PRECEDENCE + 200} and the
+ * tool loop at {@code + 300}, so a declined question is never remembered, and a question that
+ * needs three rounds of tools is classified once rather than three times.
+ */
 public class GuardrailAdvisor implements CallAdvisor, StreamAdvisor {
 
   private static final Logger log = LoggerFactory.getLogger(GuardrailAdvisor.class);
+
+  static final int ORDER = Ordered.HIGHEST_PRECEDENCE + 100;
+
+  private static final ContextSnapshotFactory CONTEXT_SNAPSHOTS =
+      ContextSnapshotFactory.builder().build();
 
   static final String PIVOT_MESSAGE =
       """
@@ -80,7 +98,7 @@ public class GuardrailAdvisor implements CallAdvisor, StreamAdvisor {
 
   @Override
   public int getOrder() {
-    return 0; // Highest precedence
+    return ORDER;
   }
 
   /**
@@ -129,7 +147,7 @@ public class GuardrailAdvisor implements CallAdvisor, StreamAdvisor {
     if (request.context() == null) {
       return null;
     }
-    Object id = request.context().get(ChatMemory.CONVERSATION_ID);
+    Object id = request.context().get(MemoryAdvisor.CONVERSATION_ID);
     return id instanceof String value ? value : null;
   }
 
@@ -156,12 +174,23 @@ public class GuardrailAdvisor implements CallAdvisor, StreamAdvisor {
     return chain.nextCall(request);
   }
 
+  /**
+   * {@inheritDoc}
+   *
+   * <p>The classifier is a blocking call, and a stream is subscribed to on the thread handling
+   * the visitor's WebSocket message, so it runs on a scheduler of its own. The caller's context
+   * goes with it, or its span would no longer sit under the chat turn's.
+   */
   @Override
   public Flux<ChatClientResponse> adviseStream(
       ChatClientRequest request, StreamAdvisorChain chain) {
-    if (isBlocked(classify(request))) {
-      return Flux.just(pivotResponse(request));
-    }
-    return chain.nextStream(request);
+    return Flux.deferContextual(contextView -> {
+      ContextSnapshot context = CONTEXT_SNAPSHOTS.captureAll(contextView);
+      return Mono.fromCallable(context.wrap(() -> Optional.ofNullable(classify(request))))
+          .subscribeOn(Schedulers.boundedElastic())
+          .flatMapMany(verdict -> isBlocked(verdict.orElse(null))
+              ? Flux.just(pivotResponse(request))
+              : chain.nextStream(request));
+    });
   }
 }

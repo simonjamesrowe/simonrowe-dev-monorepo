@@ -1,5 +1,8 @@
 # Spring Boot 4.1 upgrade
 
+> The versions below are the ones this upgrade reached. The backend has since moved on: see
+> [spring-boot-4-2-upgrade.md](spring-boot-4-2-upgrade.md).
+
 What the 3.5.16 → 4.1.1 upgrade actually involved, and the facts a future
 framework upgrade will want first. Everything here was measured on this repo
 during the upgrade (2026-08-31), not read from a migration guide.

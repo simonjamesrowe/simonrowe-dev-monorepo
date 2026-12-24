@@ -67,7 +67,7 @@ public class ContentAggregationAgent {
   /**
    * Classifies every scraped item: article or event, summary, dates and venue. Was
    * {@code gpt-4o-mini}; gpt-6-luna is cheaper per token ($0.10/$0.50 against $0.15/$0.60) and
-   * a generation newer. Needs the explicit registration in {@link AgentConfig}.
+   * a generation newer.
    */
   private static final String CLASSIFIER_MODEL = "gpt-6-luna";
 

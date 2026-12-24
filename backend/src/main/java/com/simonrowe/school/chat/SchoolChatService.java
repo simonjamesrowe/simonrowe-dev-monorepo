@@ -1,5 +1,6 @@
 package com.simonrowe.school.chat;
 
+import com.simonrowe.chat.ConversationMemory;
 import com.simonrowe.school.SchoolProperties;
 import com.simonrowe.school.usage.SchoolUsage;
 import com.simonrowe.school.usage.SchoolUsageRecorder;
@@ -9,10 +10,11 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
-import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.client.advisor.api.Advisor;
 import reactor.core.publisher.Flux;
 import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.ai.session.SessionService;
+import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -54,7 +56,8 @@ public class SchoolChatService {
   private final SchoolProperties properties;
   private final SchoolBudget budget;
   private final SchoolUsageRecorder usageRecorder;
-  private final ChatMemory chatMemory;
+  private final SessionService sessions;
+  private final List<Advisor> memory;
 
   public SchoolChatService(
       final ChatClient.Builder chatClientBuilder,
@@ -64,10 +67,9 @@ public class SchoolChatService {
       final SchoolProperties properties,
       final SchoolBudget budget,
       final SchoolUsageRecorder usageRecorder,
-      // Qualified, never by type. The portfolio chat's ChatMemory is @Primary and unbounded,
-      // and taking it here would pool an unauthenticated endpoint's conversations into a store
-      // nothing caps.
-      @Qualifier("schoolChatMemory") final ChatMemory chatMemory) {
+      // Qualified, never by type: the portfolio chat's SessionService is @Primary, and taking it
+      // here would let either chat's visitors push out the other's conversations.
+      @Qualifier("schoolSessionService") final SessionService sessions) {
     this.chatClientBuilder = chatClientBuilder;
     this.queries = queries;
     this.retrieval = retrieval;
@@ -75,13 +77,14 @@ public class SchoolChatService {
     this.properties = properties;
     this.budget = budget;
     this.usageRecorder = usageRecorder;
-    this.chatMemory = chatMemory;
+    this.sessions = sessions;
+    this.memory = ConversationMemory.advisors(sessions);
   }
 
   /**
    * Clears one conversation's history.
    *
-   * <p>{@code BoundedChatMemoryRepository} expires conversations on its own, so this is not
+   * <p>{@code BoundedSessionService} expires conversations on its own, so this is not
    * required for correctness — it is here so a caller that knows a session is finished can say
    * so rather than leaving it to time out.
    *
@@ -89,7 +92,7 @@ public class SchoolChatService {
    */
   public void forget(final String sessionId) {
     if (sessionId != null && !sessionId.isBlank()) {
-      chatMemory.clear(sessionId);
+      sessions.delete(sessionId);
     }
   }
 
@@ -238,11 +241,10 @@ public class SchoolChatService {
    * Attaches conversation memory to a request, when there is a conversation to attach it to.
    *
    * <p>Applied on the streaming path only, because that is the only one carrying a session id.
-   * {@link #answer} has none — {@code POST /api/school/chat} takes a bare question — and adding
-   * the advisor without one would be actively unsafe rather than merely useless:
-   * {@code MessageChatMemoryAdvisor} falls back to a single default conversation id, so every
-   * anonymous caller of that endpoint would share one history and read each other's questions.
-   * A blank session id on the stream path is treated the same way, for the same reason.
+   * {@link #answer} has none — {@code POST /api/school/chat} takes a bare question — and the
+   * session advisors refuse a request that names no session. Do not satisfy them with a made-up
+   * id: every anonymous caller would share one history and read each other's questions. A blank
+   * session id on the stream path is treated the same way, for the same reason.
    *
    * @param request the prompt under construction
    * @param sessionId the conversation id, or null/blank for a one-shot turn
@@ -254,8 +256,8 @@ public class SchoolChatService {
       return request;
     }
     return request
-        .advisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
-        .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, sessionId));
+        .advisors(memory)
+        .advisors(SessionAdvisors.session(sessionId));
   }
 
   /**

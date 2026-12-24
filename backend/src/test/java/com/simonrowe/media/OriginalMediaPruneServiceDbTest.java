@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Map;
 import org.bson.Document;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -42,6 +43,16 @@ class OriginalMediaPruneServiceDbTest {
   void setup() {
     service = new OriginalMediaPruneService(
         mongoTemplate, mediaAssetRepository, uploads.toString());
+    clear();
+  }
+
+  /**
+   * Also run afterwards, because Mongo is shared by every test class in the JVM and these rows
+   * hold only the fields this test needs. A later class that boots the application runs the real
+   * migrations, which cannot read a blog with no {@code published} value.
+   */
+  @AfterEach
+  void clear() {
     mediaAssetRepository.deleteAll();
     mongoTemplate.remove(new Query(), "blogs");
     mongoTemplate.remove(new Query(), "skill_groups");

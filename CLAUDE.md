@@ -1,12 +1,12 @@
 # simonrowe-dev-monorepo Development Guidelines
 
-Last updated: 2026-04-12
+Last updated: 2026-12-23
 
 ## Technology Stack
 
-- **Backend**: Java 21, Spring Boot 3.5.x, Gradle, Spring Data MongoDB, Spring Kafka, Spring Data Elasticsearch, Spring Security (OAuth2 Resource Server)
+- **Backend**: Java 25, Spring Boot 4.2, Spring AI 2.1, Embabel, Gradle, Spring Data MongoDB, Spring Kafka, Spring Data Elasticsearch, Spring Security (OAuth2 Resource Server)
 - **Frontend**: TypeScript, React (latest stable), Vite, MDXEditor, Lucide React, react-markdown
-- **Persistence**: MongoDB 8 (primary), Elasticsearch (search), Kafka (async messaging)
+- **Persistence**: MongoDB 8 (primary), Elasticsearch 9.5 (search), Kafka (async messaging)
 - **Auth**: Auth0 (OAuth2/JWT)
 - **CSS**: Plain CSS with BEM naming, single `styles.css` file, CSS custom properties for theming
 
@@ -281,6 +281,33 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- spring-boot-4-2-upgrade: **Spring Boot 4.2.1, Spring AI 2.1.1, Embabel 1.5.6 and Elasticsearch
+  9.5.7, and both chats now remember through Spring AI sessions.** Load-bearing bits:
+  - **Elasticsearch must be recreated by hand after the first deploy.** It is not in
+    `FACTORY_DEPLOY_RECREATABLE`, so until then every deploy ships images only. That is safe: the
+    9.5.7 client passed every Elasticsearch test against a 9.4.5 server. Take a backup first; the
+    data directory cannot go back.
+  - **`bootBuildImage` pins its builder and sets `BP_SPRING_CLOUD_BINDINGS_DISABLED`.** Boot 4.2's
+    default builder is a newer Ubuntu whose run image has no shell for the healthcheck.
+  - **The root `ext[...]` CVE pins are gone**, because Boot now ships at or above all four. The
+    comment there says where new ones go.
+  - **`ConversationMemory` is the one rule for what both chats remember**: ten turns, with tool
+    results for the newest turn only. `BoundedSessionService` holds it in memory, capped at 500
+    sessions and 30 idle minutes, and **really deletes what compaction drops** (the library keeps
+    it). There are two `SessionService` beans; Term Time's is `@Qualifier("schoolSessionService")`.
+  - **`GuardrailAdvisor` is outermost** (`HIGHEST_PRECEDENCE + 100`), ahead of the session advisors
+    and the tool loop. At its old order of 0 it sits inside the tool loop, and classifies the same
+    question once per round. `ChatConversationWireTest` pins the requests sent over several turns.
+  - `ToolCallingManager` is wrapped by a post-processor, not rebuilt, so Spring AI's own settings
+    for it carry through upgrades.
+  - **`AgentConfig` is gone: Embabel 1.5.6 registers `gpt-6-luna` and `gpt-5.6-luna` itself**, but on
+    the Responses endpoint. `api-format-overrides` in `application.yml` keeps both on chat
+    completions, and `EmbabelModelsTest` runs Embabel's real auto-configuration to pin it.
+  - **Term Time's guardrail and date extraction moved from `gpt-5-nano` to `gpt-6-luna`.** OpenAI shut
+    `gpt-5-nano` down on 2026-12-11, and both failed quietly: the guardrail lets questions through
+    on an error, and an email with a failed extraction is stored without its dates. **`gpt-4o-mini`,
+    the portfolio chat's guardrail, goes on 2027-01-14.** Dates are in `docs/model-usage.md`.
+  See `docs/runbooks/spring-boot-4-2-upgrade.md`.
 - coparent-concerns-log: **A parent can keep a private log of concerns about the children's care,
   with evidence** (`/concerns`, `com.simonrowe.coparent.concern`, collection `concerns`,
   `V075CreateCoparentConcerns`). Load-bearing bits:
