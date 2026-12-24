@@ -11,6 +11,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.function.Function;
 import org.bson.Document;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -99,6 +100,22 @@ class ArticleThemeSweepIntegrationTest extends AbstractIntegrationTest {
         THEMES.get(1), THEMES.get(2));
     assertThat(sweep(reworded, 20).sweep()).isEqualTo(1);
     assertThat(asked).hasSize(2);
+  }
+
+  @Test
+  void settlesArticlesWhoseIdsMongoStoresAsObjectIds() {
+    // How every production row is stored: Spring Data turns a 24-character hex id into one.
+    ObjectId id = new ObjectId();
+    mongoTemplate.insert(new Document("_id", id).append("title", "Real")
+        .append("sourceName", "Claude Blog"), "aggregated_articles");
+    summary("s1", id.toHexString(), "2026-11-20T10:00:00Z", "A summary");
+
+    assertThat(sweep(THEMES, 20).sweep()).isEqualTo(1);
+    assertThat(sweep(THEMES, 20).sweep()).isZero();
+
+    assertThat(asked).containsExactly("Real|A summary");
+    assertThat(mongoTemplate.getCollection(ArticleTheme.COLLECTION)
+        .countDocuments(new Document("_id", id))).isEqualTo(1);
   }
 
   @Test

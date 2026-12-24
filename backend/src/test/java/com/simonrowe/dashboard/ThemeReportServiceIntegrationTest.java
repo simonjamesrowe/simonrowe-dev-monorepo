@@ -11,6 +11,7 @@ import java.time.ZoneOffset;
 import java.util.Date;
 import java.util.List;
 import org.bson.Document;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -89,6 +90,19 @@ class ThemeReportServiceIntegrationTest extends AbstractIntegrationTest {
     assertThat(listened.themes().get(1).topSources()).containsExactly("Claude Blog",
         "Spring Blog");
     assertThat(listened.themes().get(1).label()).isEqualTo("Java & Spring");
+  }
+
+  @Test
+  void namesTheSourceOfArticlesWhoseIdsMongoStoresAsObjectIds() {
+    ObjectId id = new ObjectId();
+    mongoTemplate.insert(new Document("_id", id).append("title", "Real")
+        .append("sourceName", "Claude Blog"), "aggregated_articles");
+    mongoTemplate.insert(new Document("_id", id).append("themes", List.of("agents"))
+        .append("listVersion", "v").append("attempts", 0), ArticleTheme.COLLECTION);
+    listened(id.toHexString(), "ARTICLE_SUMMARY", "2026-11-20T10:00:00Z");
+
+    assertThat(service.report(30).listened().themes()).singleElement()
+        .satisfies(row -> assertThat(row.topSources()).containsExactly("Claude Blog"));
   }
 
   @Test

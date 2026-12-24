@@ -43,8 +43,6 @@ import tools.jackson.databind.ObjectMapper;
  */
 class ChatConversationWireTest {
 
-  private static final String GUARDRAIL_MODEL = "gpt-4o-mini";
-
   private final ObjectMapper json = new ObjectMapper();
   private final List<JsonNode> requests = new CopyOnWriteArrayList<>();
   private final VectorStore vectorStore = mock(VectorStore.class);
@@ -146,8 +144,8 @@ class ChatConversationWireTest {
   }
 
   private List<JsonNode> chatRequests() {
-    return requests.stream().filter(r -> !GUARDRAIL_MODEL.equals(r.path("model").asString()))
-        .toList();
+    // Both run on the same model; only the chat carries tools.
+    return requests.stream().filter(r -> r.has("tools")).toList();
   }
 
   private long guardrailCalls() {

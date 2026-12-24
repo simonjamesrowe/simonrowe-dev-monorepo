@@ -318,15 +318,14 @@ spring:
         model: text-embedding-3-small
       image:
         # Documentation only: BlogImageGenerationService.IMAGE_MODEL is what the call uses.
-        model: gpt-image-2
+        model: gpt-image-2.6-sunburst
       chat:
         # gpt-6-luna: the portfolio chat's model since October 2026, half gpt-5.4-nano's
         # price ($0.10/$0.50 vs $0.20/$1.25 per 1M). It is the only caller that takes this
         # default without naming a model.
         #
         # Do NOT set reasoning-effort here. These defaults are merged into EVERY
-        # per-call OpenAiChatOptions, and gpt-4o-mini (GuardrailAdvisor's classifier)
-        # rejects the argument outright, silently disabling the topic gate. The chat needs
+        # per-call OpenAiChatOptions, and each caller needs its own. The chat needs
         # reasoning_effort "none" (gpt-6-luna reasons by default, and OpenAI rejects tools
         # with any other effort), so it is set on that client alone: ChatConfig.chatOptions.
         model: ${OPENAI_CHAT_MODEL:gpt-6-luna}

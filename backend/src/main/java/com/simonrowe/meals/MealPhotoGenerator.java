@@ -49,8 +49,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Component
 public class MealPhotoGenerator {
 
-  /** Same model, size and quality as the blog's images: about $0.04 a photo. */
-  static final String IMAGE_MODEL = "gpt-image-2";
+  /** Same model, size and quality as the blog's images: about $0.035 a photo. */
+  static final String IMAGE_MODEL = "gpt-image-2.6-sunburst";
   static final Duration CALL_TIMEOUT = Duration.ofSeconds(90);
   static final int MAX_INGREDIENTS = 12;
   /** The same bounds a saved recipe has: 80 lines, ingredient names of at most 80 characters. */

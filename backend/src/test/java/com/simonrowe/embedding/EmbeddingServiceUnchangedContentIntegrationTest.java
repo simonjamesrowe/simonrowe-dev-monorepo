@@ -217,6 +217,59 @@ class EmbeddingServiceUnchangedContentIntegrationTest {
     assertThat(model.calls.get()).isGreaterThan(afterFirst);
   }
 
+  @Test
+  @DisplayName("a very long article is split into chunks the model accepts, all of them")
+  void longArticleHasNoOversizedChunk() throws Exception {
+    // About 60,000 tokens: past the 100 chunks after which the rest used to be one chunk.
+    articles.add(article("long", "Kafka rebalances its consumer groups. ".repeat(8_600)));
+
+    sync();
+
+    assertThat(chunksFor("news_long")).isGreaterThan(100);
+    assertThat(model.longest).isLessThan(8_000);
+  }
+
+  @Test
+  @DisplayName("an article that cannot be embedded does not keep later content out of search")
+  void oneFailureDoesNotStopTheSync() throws Exception {
+    articles.add(article("a1", "Cannot be embedded: REFUSED."));
+    articles.add(article("a2", "Embedded after the failure."));
+    books.add(book(true));
+
+    sync();
+
+    assertThat(chunksFor("news_a1")).isZero();
+    assertThat(chunksFor("news_a2")).isEqualTo(1);
+    assertThat(chunksFor("book_k1")).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("an edit that cannot be embedded leaves the old version in search")
+  void failedReembedKeepsTheOldChunks() throws Exception {
+    articles.add(article("a1", "The original body."));
+    sync();
+
+    articles.set(0, article("a1", "The edited body: REFUSED."));
+    sync();
+
+    assertThat(chunksFor("news_a1")).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("three failures in a row give up on that kind of content, and only on that kind")
+  void repeatedFailuresGiveUpOnOneKindOnly() throws Exception {
+    for (int i = 1; i <= 5; i++) {
+      articles.add(article("a" + i, "REFUSED."));
+    }
+    books.add(book(true));
+
+    sync();
+
+    // Three articles tried of the five, then the book.
+    assertThat(model.calls.get()).isEqualTo(4);
+    assertThat(chunksFor("book_k1")).isEqualTo(1);
+  }
+
   private static Book book(final boolean published) {
     return new Book("k1", "release-it", "Release It!", null, List.of("Michael T. Nygard"), 2007,
         "Delivery and production", "Patterns for production.", "Circuit breakers.",
@@ -250,11 +303,16 @@ class EmbeddingServiceUnchangedContentIntegrationTest {
   private static final class CountingEmbeddingModel implements EmbeddingModel {
 
     private final AtomicInteger calls = new AtomicInteger();
+    private int longest;
 
     @Override
     public EmbeddingResponse call(final EmbeddingRequest request) {
       calls.incrementAndGet();
       final List<Embedding> embeddings = new ArrayList<>();
+      if (request.getInstructions().stream().anyMatch(text -> text.contains("REFUSED"))) {
+        throw new IllegalStateException("model refused");
+      }
+      request.getInstructions().forEach(text -> longest = Math.max(longest, text.length()));
       for (int i = 0; i < request.getInstructions().size(); i++) {
         embeddings.add(new Embedding(vector(request.getInstructions().get(i)), i));
       }

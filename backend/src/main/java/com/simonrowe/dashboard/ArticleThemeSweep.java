@@ -96,7 +96,7 @@ public class ArticleThemeSweep {
     int attempted = 0;
     int consecutiveFailures = 0;
     for (Document candidate : candidates()) {
-      String articleId = candidate.getString("_id");
+      String articleId = ArticleTheme.idOf(candidate);
       if (articleId == null || settled.contains(articleId)) {
         continue;
       }
@@ -158,7 +158,7 @@ public class ArticleThemeSweep {
       List<?> themes = row.getList("themes", Object.class);
       int attempts = row.getInteger("attempts", 0);
       if ((themes != null && !themes.isEmpty()) || attempts >= properties.maxAttempts()) {
-        settled.add(row.getString("_id"));
+        settled.add(ArticleTheme.idOf(row));
       }
     }
     return settled;

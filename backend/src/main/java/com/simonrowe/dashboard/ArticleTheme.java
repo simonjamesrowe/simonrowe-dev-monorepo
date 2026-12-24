@@ -30,4 +30,16 @@ public record ArticleTheme(
 ) {
 
   public static final String COLLECTION = "article_themes";
+
+  /**
+   * The id of a raw row, as text. Spring Data stores a {@code String} id that looks like an
+   * {@code ObjectId} as one, so {@code getString("_id")} throws on every real article.
+   *
+   * @param row a row read as a plain document
+   * @return its id, or null when it has none
+   */
+  static String idOf(final org.bson.Document row) {
+    Object id = row.get("_id");
+    return id == null ? null : id.toString();
+  }
 }

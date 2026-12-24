@@ -26,8 +26,8 @@ import tools.jackson.databind.ObjectMapper;
  * <p>Option merging happens in three layers (the model's defaults from
  * {@code spring.ai.openai.chat}, the chat client's {@link ChatConfig#chatOptions()}, and the
  * guardrail's own per-call options), and both ways this goes wrong are silent. Without
- * {@code reasoning_effort: none} gpt-6-luna 400s every tool-carrying chat turn. With it leaking
- * into the guardrail, gpt-4o-mini rejects the call, the advisor fails open, and the topic gate
+ * {@code reasoning_effort: none} gpt-6-luna 400s every tool-carrying chat turn. With a
+ * temperature on the guardrail it rejects that call, the advisor fails open, and the topic gate
  * stops gating with nothing but a WARN. So this reads the request bodies off the wire, through a
  * real {@link OpenAiChatModel}, rather than asserting on option objects.
  */
@@ -73,15 +73,15 @@ class ChatRequestOptionsWireTest {
     server.stop(0);
   }
 
-  private JsonNode requestFor(final String modelName) {
+  private JsonNode request(final boolean withTools) {
     return bodies.stream().map(json::readTree)
-        .filter(body -> modelName.equals(body.path("model").asText()))
+        .filter(body -> body.has("tools") == withTools)
         .findFirst()
-        .orElseThrow(() -> new AssertionError("no request for " + modelName + " in " + bodies));
+        .orElseThrow(() -> new AssertionError("no such request in " + bodies));
   }
 
   @Test
-  @DisplayName("the chat sends reasoning_effort none with its tools; the guardrail sends neither")
+  @DisplayName("the chat sends tools with no reasoning; the guardrail reasons, without tools")
   void chatAndGuardrailOptionsStaySeparate() {
     final ChatClient chat = ChatClient.builder(model)
         .defaultOptions(ChatConfig.chatOptions())
@@ -92,15 +92,15 @@ class ChatRequestOptionsWireTest {
     assertThat(chat.prompt().user("What has Simon written about Kafka?").call().content())
         .isEqualTo("SAFE");
 
-    final JsonNode turn = requestFor("gpt-6-luna");
+    final JsonNode turn = request(true);
     assertThat(turn.path("reasoning_effort").asText()).isEqualTo("none");
     assertThat(turn.path("tools").isArray()).isTrue();
     assertThat(turn.path("tools")).isNotEmpty();
 
-    final JsonNode guardrail = requestFor("gpt-4o-mini");
-    assertThat(guardrail.has("reasoning_effort")).isFalse();
-    assertThat(guardrail.has("tools")).isFalse();
-    assertThat(guardrail.path("temperature").asDouble()).isZero();
+    final JsonNode guardrail = request(false);
+    assertThat(guardrail.path("model").asText()).isEqualTo("gpt-6-luna");
+    assertThat(guardrail.path("reasoning_effort").asText()).isEqualTo("low");
+    assertThat(guardrail.has("temperature")).isFalse();
     assertThat(bodies).hasSize(2);
   }
 
