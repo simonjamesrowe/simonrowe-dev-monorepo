@@ -200,7 +200,7 @@ Everything is on the `backend` service only, in `${VAR:-}` empty-default form.
 | `SCHOOL_SENDER_DENYLIST` | `parentpay.com` | Financial mail, excluded outright |
 | `SCHOOL_INGEST_FROM_DATE` | `2026-07-01` | Earliest source date. Blank = full history — see below, blank is **not** the same as unset |
 | `SCHOOL_DAILY_TOKEN_BUDGET` | `0` | Anonymous turns per day. `0` disables anonymous answering |
-| `SCHOOL_CHAT_MODEL` | `gpt-5.6-luna` | |
+| `SCHOOL_CHAT_MODEL` | `gpt-6-luna` | |
 | `SCHOOL_GUARDRAIL_MODEL` | `gpt-6-luna` | Fires every turn |
 | `SCHOOL_EXTRA_PAGE_URLS` | *(blank)* | Pages the sitemap omits. Blank = the seven year-group pages; setting it **replaces** that list — see below |
 | `SCHOOL_GMAIL_CLIENT_ID` / `_SECRET` / `_REFRESH_TOKEN` | *(blank)* | Phase 2 |

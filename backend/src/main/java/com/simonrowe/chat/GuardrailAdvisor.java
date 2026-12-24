@@ -38,6 +38,14 @@ public class GuardrailAdvisor implements CallAdvisor, StreamAdvisor {
 
   static final int ORDER = Ordered.HIGHEST_PRECEDENCE + 100;
 
+  /**
+   * Low effort rather than none: on 73 labelled questions asked three times each, low made no
+   * mistakes and none let one prompt-extraction attempt through, for about 0.1s more. No
+   * temperature, which this model rejects.
+   */
+  static final String CLASSIFIER_MODEL = "gpt-6-luna";
+  static final String CLASSIFIER_EFFORT = "low";
+
   private static final ContextSnapshotFactory CONTEXT_SNAPSHOTS =
       ContextSnapshotFactory.builder().build();
 
@@ -122,8 +130,8 @@ public class GuardrailAdvisor implements CallAdvisor, StreamAdvisor {
       ChatResponse classificationResponse = chatModel.call(
           new Prompt(classificationPrompt(userText),
               OpenAiChatOptions.builder()
-                  .model("gpt-4o-mini")
-                  .temperature(0.0)
+                  .model(CLASSIFIER_MODEL)
+                  .reasoningEffort(CLASSIFIER_EFFORT)
                   .build()));
       if (classificationResponse == null || classificationResponse.getResult() == null
           || classificationResponse.getResult().getOutput() == null

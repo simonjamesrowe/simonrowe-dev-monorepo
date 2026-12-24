@@ -2,6 +2,7 @@ package com.simonrowe.embedding;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
+import co.elastic.clients.elasticsearch.core.search.Hit;
 import com.simonrowe.admin.AdminCodeExampleRepository;
 import com.simonrowe.admin.CodeExample;
 import com.simonrowe.aggregation.AggregatedArticle;
@@ -19,15 +20,19 @@ import com.simonrowe.skills.SkillGroup;
 import com.simonrowe.skills.SkillGroupRepository;
 import com.simonrowe.skills.SkillRepository;
 import io.opentelemetry.instrumentation.annotations.WithSpan;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -68,6 +73,8 @@ public class EmbeddingService {
    * re-embeds everything once.
    */
   static final String FORMAT_VERSION = "embedding-v1";
+
+  private static final int FAILURES_IN_ROW_TO_STOP = 3;
 
   private final VectorStore vectorStore;
   private final TokenTextSplitter splitter;
@@ -342,7 +349,8 @@ public class EmbeddingService {
 
   private int embedAllBooks(final boolean force) {
     List<Book> books = bookRepository.findAllByOrderByDisplayOrderAscTitleAsc();
-    return report("books", books, book -> embedBook(book, force));
+    return embedEach("books", books, Book::id,
+        book -> embedBook(book, force));
   }
 
   /**
@@ -357,7 +365,8 @@ public class EmbeddingService {
   private int embedAllArticles(final boolean force) {
     List<AggregatedArticle> articles = articleRepository
         .findByVisibleTrueOrderByPublishedDateDesc();
-    return report("articles", articles, article -> embedArticle(article, force));
+    return embedEach("articles", articles, AggregatedArticle::id,
+        article -> embedArticle(article, force));
   }
 
   /**
@@ -371,7 +380,8 @@ public class EmbeddingService {
 
   private int embedAllEvents(final boolean force) {
     List<AggregatedEvent> events = eventRepository.findByVisibleTrueOrderByEventDateDesc();
-    return report("events", events, event -> embedEvent(event, force));
+    return embedEach("events", events, AggregatedEvent::id,
+        event -> embedEvent(event, force));
   }
 
   /**
@@ -407,7 +417,8 @@ public class EmbeddingService {
 
   private int embedAllBlogs(final boolean force) {
     List<Blog> blogs = blogRepository.findByPublishedTrueOrderByCreatedDateDesc();
-    return report("published blogs", blogs, blog -> embedBlog(blog, force));
+    return embedEach("published blogs", blogs, Blog::id,
+        blog -> embedBlog(blog, force));
   }
 
   /**
@@ -421,7 +432,8 @@ public class EmbeddingService {
 
   private int embedAllJobs(final boolean force) {
     List<Job> jobs = jobRepository.findAllByOrderByStartDateDesc();
-    return report("jobs", jobs, job -> embedJob(job, force));
+    return embedEach("jobs", jobs, Job::id,
+        job -> embedJob(job, force));
   }
 
   /**
@@ -434,24 +446,21 @@ public class EmbeddingService {
   }
 
   private int embedAllSkills(final boolean force) {
-    int seen = 0;
-    int embedded = 0;
+    List<GroupedSkill> skills = new ArrayList<>();
     for (SkillGroup group : skillGroupRepository.findAllByOrderByDisplayOrderAsc()) {
       if (group.skills() == null) {
         continue;
       }
       for (String skillId : group.skills()) {
-        Optional<Skill> skill = skillRepository.findById(skillId);
-        if (skill.isPresent()) {
-          seen++;
-          if (embedSkill(skill.get(), group, force)) {
-            embedded++;
-          }
-        }
+        skillRepository.findById(skillId)
+            .ifPresent(skill -> skills.add(new GroupedSkill(skill, group)));
       }
     }
-    LOG.info("Embedded {} of {} skills ({} unchanged)", embedded, seen, seen - embedded);
-    return embedded;
+    return embedEach("skills", skills, item -> item.skill().id(),
+        item -> embedSkill(item.skill(), item.group(), force));
+  }
+
+  private record GroupedSkill(Skill skill, SkillGroup group) {
   }
 
   /**
@@ -465,27 +474,47 @@ public class EmbeddingService {
 
   private int embedAllCodeExamples(final boolean force) {
     List<CodeExample> examples = codeExampleRepository.findAll();
-    return report("code examples", examples, example -> embedCodeExample(example, force));
+    return embedEach("code examples", examples, CodeExample::id,
+        example -> embedCodeExample(example, force));
   }
 
-  private static <T> int report(
-      final String kind, final List<T> items, final Predicate<T> embed) {
+  /**
+   * Embeds each item, carrying on past one that fails so that it cannot keep everything after it
+   * out of the index. Several failures in a row are the model or Elasticsearch rather than the
+   * items, so the last of them is thrown and the run ends.
+   */
+  private static <T> int embedEach(
+      final String kind,
+      final List<T> items,
+      final Function<T, String> id,
+      final Predicate<T> embed) {
     int embedded = 0;
+    int failed = 0;
+    int failedInRow = 0;
     for (T item : items) {
-      if (embed.test(item)) {
-        embedded++;
+      try {
+        if (embed.test(item)) {
+          embedded++;
+        }
+        failedInRow = 0;
+      } catch (RuntimeException ex) {
+        failed++;
+        if (++failedInRow >= FAILURES_IN_ROW_TO_STOP) {
+          throw ex;
+        }
+        LOG.warn("Could not embed {} from {}, carrying on", id.apply(item), kind, ex);
       }
     }
-    LOG.info("Embedded {} of {} {} ({} unchanged)",
-        embedded, items.size(), kind, items.size() - embedded);
+    LOG.info("Embedded {} of {} {} ({} unchanged, {} failed)",
+        embedded, items.size(), kind, items.size() - embedded - failed, failed);
     return embedded;
   }
 
   /**
    * Embeds one item's text unless the index already holds it unchanged.
    *
-   * <p>The old chunks are deleted only once the item is known to need re-embedding, so an
-   * unchanged item never disappears from search, even for the moment a re-embed takes.
+   * <p>The old chunks are deleted only once the new ones are stored, so an item whose embedding
+   * fails (OpenAI down, or out of credit) stays in search as it was.
    *
    * @param content the text to embed
    * @param metadata the item's metadata; must carry {@code sourceId}
@@ -500,13 +529,28 @@ public class EmbeddingService {
       LOG.debug("Embeddings for {} are current, not re-embedding", sourceId);
       return false;
     }
-    removeContent(sourceId);
     metadata.put(CONTENT_HASH, hash);
     Document document = new Document(content, metadata);
     List<Document> chunks = splitter.apply(List.of(document));
+    List<String> replaced = chunkIds(sourceId);
     vectorStore.add(chunks);
+    if (!replaced.isEmpty()) {
+      vectorStore.delete(replaced);
+    }
     LOG.info("Embedded {} ({} chars, {} chunks)", sourceId, content.length(), chunks.size());
     return true;
+  }
+
+  private List<String> chunkIds(final String sourceId) {
+    try {
+      return esClient.search(s -> s.index(indexName)
+              .query(term("metadata.sourceId.keyword", sourceId))
+              .source(source -> source.fetch(false))
+              .size(EmbeddingConfig.MAX_CHUNKS), Void.class)
+          .hits().hits().stream().map(Hit::id).toList();
+    } catch (IOException ex) {
+      throw new UncheckedIOException(ex);
+    }
   }
 
   /**

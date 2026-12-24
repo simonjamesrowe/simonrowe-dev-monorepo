@@ -46,7 +46,7 @@ spring:
       api-key: ${OPENAI_API_KEY:not-set}
       chat:
         options:
-          model: gpt-5.4-nano
+          model: gpt-6-luna
       embedding:
         options:
           model: text-embedding-3-small
@@ -59,15 +59,15 @@ spring:
 
 No changes are needed — just set the `OPENAI_API_KEY` environment variable.
 
-The chat model is overridable via the `OPENAI_CHAT_MODEL` environment variable (default `gpt-5.4-nano`). It is cheaper per token than the older `gpt-5-mini` ($0.20/$1.25 vs $0.25/$2.00 per 1M).
+The chat model is overridable via the `OPENAI_CHAT_MODEL` environment variable (default `gpt-6-luna`). Every model in use, with prices, is in [model-usage.md](model-usage.md).
 
-Do not configure `reasoning-effort` in the shared chat defaults. Spring AI merges these defaults into every per-call `OpenAiChatOptions`, and `reasoning_effort` breaks two calls: OpenAI rejects function tools combined with `reasoning_effort` for `gpt-5.4-nano` on `/v1/chat/completions` (the tool-enabled chat), and `gpt-4o-mini` (the guardrail classifier) rejects the argument entirely, silently disabling the topic gate.
+Do not configure `reasoning-effort` in the shared chat defaults. Spring AI merges these defaults into every per-call `OpenAiChatOptions`, and each caller needs its own: OpenAI rejects function tools with any effort but `none` for `gpt-6-luna` on `/v1/chat/completions` (the tool-enabled chat), while the guardrail classifier uses `low`.
 
 ## Models Used
 
 | Purpose | Model | Cost (per 1M tokens) |
 |---------|-------|---------------------|
-| Chat completions | gpt-5.4-nano | $0.20 input / $1.25 output |
+| Chat completions | gpt-6-luna | $0.10 input / $0.50 output |
 | Text embeddings | text-embedding-3-small | $0.02 input |
 
 ## Estimated Costs

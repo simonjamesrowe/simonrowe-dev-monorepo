@@ -98,10 +98,8 @@ public class ChatConfig {
    * tools alongside any other effort on {@code /v1/chat/completions} ("To use function tools,
    * use /v1/responses or set reasoning_effort to 'none'"). This chat always offers tools, so
    * every turn would 400. It cannot go in {@code application.yml}: those defaults merge into
-   * every per-call {@code OpenAiChatOptions} in the application, including
-   * {@link GuardrailAdvisor}'s {@code gpt-4o-mini} classifier, which rejects the argument
-   * outright and would leave the topic gate silently open. The model itself still comes from
-   * {@code spring.ai.openai.chat.model}.
+   * every per-call {@code OpenAiChatOptions} in the application, and not every model accepts it.
+   * The model itself still comes from {@code spring.ai.openai.chat.model}.
    *
    * @return the options builder the chat client starts every request from
    */

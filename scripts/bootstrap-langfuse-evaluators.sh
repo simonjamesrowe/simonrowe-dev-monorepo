@@ -48,7 +48,7 @@ set -euo pipefail
 #   LANGFUSE_PUBLIC_KEY    project public key (basic-auth username)
 #   LANGFUSE_SECRET_KEY    project secret key (basic-auth password)
 #   OPENAI_API_KEY         required to (re-)create the LLM connection; not needed for --list
-#   JUDGE_MODEL            default gpt-4o-mini
+#   JUDGE_MODEL            default gpt-6-luna
 #   SAMPLING               default 0.2
 #
 # Never point this at production while iterating: it creates/versions real Langfuse
@@ -105,7 +105,7 @@ done
 
 LANGFUSE_HOST="${LANGFUSE_HOST:-https://langfuse.simonrowe.dev}"
 LANGFUSE_HOST="${LANGFUSE_HOST%/}"
-JUDGE_MODEL="${JUDGE_MODEL:-gpt-4o-mini}"
+JUDGE_MODEL="${JUDGE_MODEL:-gpt-6-luna}"
 SAMPLING="${SAMPLING:-0.2}"
 LIST_ONLY=false
 CREATE_RULES=false

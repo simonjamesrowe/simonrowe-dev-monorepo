@@ -155,7 +155,7 @@ public class ThemeReportService {
     Query query = Query.query(Criteria.where("_id").in(ids));
     query.fields().include("sourceName");
     for (Document row : mongoTemplate.find(query, Document.class, "aggregated_articles")) {
-      sources.put(row.getString("_id"), row.getString("sourceName"));
+      sources.put(ArticleTheme.idOf(row), row.getString("sourceName"));
     }
     return sources;
   }

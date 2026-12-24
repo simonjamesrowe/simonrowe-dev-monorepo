@@ -281,6 +281,20 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- vector-sync-themes-guardrail: **One item can no longer stop the four-hourly vector sync, and the
+  chat's topic check left `gpt-4o-mini`.** Load-bearing bits:
+  - **`TokenTextSplitter` returns everything past `maxNumChunks` as one last chunk.** At 100, an
+    article over 50,000 tokens made a chunk the embedding model refuses, and that failure ended
+    every sync before events and books. `EmbeddingConfig.MAX_CHUNKS` is a bound, not a size limit.
+  - **`EmbeddingService` carries on past a failed item, and stops after three in a row**, because
+    that is an outage. New chunks are stored before the old ones are deleted, so an item that cannot
+    be embedded stays in search.
+  - **Read a raw row's `_id` with `ArticleTheme.idOf`, never `getString("_id")`.** Spring Data stores
+    a 24-character hex `String` id as an `ObjectId`, so the cast fails on every real row and passes in
+    a test that uses `a1`. It had stopped theme tagging since at least 2026-12-17.
+  - **The guardrail is `gpt-6-luna` at `reasoning_effort: low` with no temperature.** The model
+    rejects a temperature, and a rejected check lets the question through. Measurements, and the
+    newer models looked at, are in `docs/model-usage.md`. `gpt-image-2` goes on 2027-02-10.
 - spring-boot-4-2-upgrade: **Spring Boot 4.2.1, Spring AI 2.1.1, Embabel 1.5.6 and Elasticsearch
   9.5.7, and both chats now remember through Spring AI sessions.** Load-bearing bits:
   - **Elasticsearch must be recreated by hand after the first deploy.** It is not in
@@ -305,8 +319,7 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
     completions, and `EmbabelModelsTest` runs Embabel's real auto-configuration to pin it.
   - **Term Time's guardrail and date extraction moved from `gpt-5-nano` to `gpt-6-luna`.** OpenAI shut
     `gpt-5-nano` down on 2026-12-11, and both failed quietly: the guardrail lets questions through
-    on an error, and an email with a failed extraction is stored without its dates. **`gpt-4o-mini`,
-    the portfolio chat's guardrail, goes on 2027-01-14.** Dates are in `docs/model-usage.md`.
+    on an error, and an email with a failed extraction is stored without its dates. Dates are in `docs/model-usage.md`.
   See `docs/runbooks/spring-boot-4-2-upgrade.md`.
 - coparent-concerns-log: **A parent can keep a private log of concerns about the children's care,
   with evidence** (`/concerns`, `com.simonrowe.coparent.concern`, collection `concerns`,
@@ -1110,8 +1123,7 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
     defaults merge into `GuardrailAdvisor`'s gpt-4o-mini call, which rejects the argument and
     fails open. `ChatRequestOptionsWireTest` reads both request bodies off a stub server
     through a real `OpenAiChatModel`, and fails if the effort is dropped.
-  - **The chat guardrail stays on gpt-4o-mini, deliberately.** It pins `temperature(0.0)`,
-    which every luna rejects, and a 400 there leaves the topic gate open. Term Time's
+  - The chat guardrail stayed on gpt-4o-mini until `vector-sync-themes-guardrail`. Term Time's
     `gpt-5-nano` stays too: it is cheaper on input and a pure classifier.
   - **Embabel 1.5.1 has no GPT-6 model**, so `AgentConfig.gpt6LunaLlm` registers it (pinned
     by `Gpt56LunaRegistrationTest`), as `gpt56LunaLlm` once did for 5.6.
