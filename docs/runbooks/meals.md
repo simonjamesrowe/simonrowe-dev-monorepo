@@ -172,7 +172,7 @@ source).
 - **Pasted text is refused, not clipped, past 15,000 characters**: the end of a recipe is its
   method, and a draft without it looks complete.
 - **A draft with no photo gets one made while it is checked** (`POST /api/meals/images/generate`,
-  `MealPhotoGenerator`: gpt-image-2, 1536x1024, medium, about $0.04, re-encoded from the model's
+  `MealPhotoGenerator`: gpt-image-2.6-sunburst, 1536x1024, medium, about $0.035, re-encoded from the model's
   ~2.5 MB PNG to a ~250 KB JPEG). Save waits for it. Editing a recipe without a photo offers
   "Make a photo" but never spends on its own. The photo is stored when made, so a draft that is
   cancelled leaves one unreferenced file on the volume, named by its hash like any upload.

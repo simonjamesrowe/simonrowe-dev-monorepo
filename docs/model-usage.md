@@ -23,11 +23,11 @@ on 2026-12-24.
 | 10 | CoParent Quick add and statement suggestions | `gpt-6-luna` | `coparent.assistant.model` / `coparent.statements.model`; `reasoning_effort: none` per call | Spring AI `openai`, per-call options |
 | 11 | Retrospective digest metadata fix — Mongock change unit `V006FixAiBlogTitles` | `gpt-4o-mini` | hardcoded, already applied | Embabel `Ai.withLlm`, pinned model overload |
 | 12 | Embeddings for RAG retrieval (chat context) and site search | `text-embedding-3-small` | `spring.ai.openai.embedding.model` | Spring AI `openai` |
-| 13 | Featured image generation — digests, and aggregated articles with no `og:image` | `gpt-image-2` | hardcoded, `media/BlogImageGenerationService.IMAGE_MODEL` (the yaml value only documents it) | Spring AI `openai` |
+| 13 | Featured image generation — digests, and aggregated articles with no `og:image` | `gpt-image-2.6-sunburst` | hardcoded, `media/BlogImageGenerationService.IMAGE_MODEL` (the yaml value only documents it) | Spring AI `openai` |
 | 14 | Langfuse LLM-as-a-judge evaluators scoring chat traces | `gpt-6-luna` | `JUDGE_MODEL` env, default in `scripts/bootstrap-langfuse-evaluators.sh` | Langfuse, outside the app |
 | 15 | Software Factory: code review, feedback, deploy triage | Claude `sonnet` / `haiku` | `CLAUDE_MODEL`, `FACTORY_*_MODEL` env | Claude Code binary |
 | 16 | Meals: quick add and recipe reading (text and photos) | `gpt-5.6-luna` | `meals.model`, env `MEALS_MODEL` | Spring AI `openai`, per-call options |
-| 17 | Meals: a photo for a recipe without one | `gpt-image-2` | hardcoded, `meals/MealPhotoGenerator.IMAGE_MODEL` | Spring AI `openai` |
+| 17 | Meals: a photo for a recipe without one | `gpt-image-2.6-sunburst` | hardcoded, `meals/MealPhotoGenerator.IMAGE_MODEL` | Spring AI `openai` |
 | 18 | Dashboard article themes | `gpt-6-luna` | `dashboard.themes.model`, env `DASHBOARD_THEMES_MODEL` | Embabel `Ai.withLlm` |
 
 ### The GPT-6 move (2026-10-17)
@@ -70,7 +70,8 @@ Per 1M tokens, in/out: `gpt-6-luna` $0.10/$0.50, `gpt-6.1-terra` $1/$5, `gpt-6.2
   so it cannot be used with tools on Chat Completions.
 - **Images** (one prompt, medium, 1536x1024): `gpt-image-2` 34.7s and $0.042,
   `gpt-image-2.6-flare` 8.9s and $0.035, `gpt-image-2.6-sunburst` 42.5s and $0.035. Flare looks
-  more like an infographic, the other two more like a photograph. Not switched yet.
+  more like an infographic, the other two more like a photograph. Simon chose Sunburst for its look;
+  the wait does not matter. A meal photo has not been tried on it yet.
 
 ### Retirements
 
@@ -80,7 +81,7 @@ OpenAI publishes shutdown dates at developers.openai.com/api/docs/deprecations. 
 | --- | --- | --- |
 | `gpt-5-nano` | 2026-12-11 | Row 8, until it moved to `gpt-6-luna` |
 | `gpt-4o-mini` | 2027-01-14 | Rows 2 and 14, until they moved to `gpt-6-luna` |
-| `gpt-image-2` | 2027-02-10 | Rows 13 and 17 |
+| `gpt-image-2` | 2027-02-10 | Rows 13 and 17, until they moved to `gpt-image-2.6-sunburst` |
 
 **A retired model fails quietly here.** Row 8 answered 404 from the day it was shut down: the topic
 gate lets a question through when its check fails, and event extraction logs a WARN and finds no
@@ -94,7 +95,7 @@ say why.
 `scripts/bootstrap-langfuse-evaluators.sh` again to move them.
 
 **A model named in the environment beats every default here.** The shared env file pinned
-`ARTICLE_SUMMARY_MODEL=gpt-5.6-luna` on 2026-10-17. Wherever a `.env` sets one of the
+`ARTICLE_SUMMARY_MODEL=gpt-5.6-luna` from before 2026-10-17 until 2026-12-24. Wherever a `.env` sets one of the
 variables above, the default does nothing until that line is changed or removed.
 
 Web search (`websearch/SearxngClient.java`) hits a self-hosted SearxNG
@@ -137,7 +138,7 @@ topic gate open, so `ChatRequestOptionsWireTest` checks that it sends none.
 
 **The image model is set in two places.** `spring.ai.openai.image.model` and the
 `IMAGE_MODEL` constant in `media/BlogImageGenerationService.java` both say
-`gpt-image-2`; the constant is what the call actually uses. Changing only the
+`gpt-image-2.6-sunburst`; the constant is what the call actually uses. Changing only the
 yaml will appear to work and change nothing.
 
 **Row 2 is the only guardrail.** If its classification call fails, the advisor

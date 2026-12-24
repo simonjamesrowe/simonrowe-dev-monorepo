@@ -318,7 +318,7 @@ spring:
         model: text-embedding-3-small
       image:
         # Documentation only: BlogImageGenerationService.IMAGE_MODEL is what the call uses.
-        model: gpt-image-2
+        model: gpt-image-2.6-sunburst
       chat:
         # gpt-6-luna: the portfolio chat's model since October 2026, half gpt-5.4-nano's
         # price ($0.10/$0.50 vs $0.20/$1.25 per 1M). It is the only caller that takes this

@@ -294,7 +294,9 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
     a test that uses `a1`. It had stopped theme tagging since at least 2026-12-17.
   - **The guardrail is `gpt-6-luna` at `reasoning_effort: low` with no temperature.** The model
     rejects a temperature, and a rejected check lets the question through. Measurements, and the
-    newer models looked at, are in `docs/model-usage.md`. `gpt-image-2` goes on 2027-02-10.
+    newer models looked at, are in `docs/model-usage.md`.
+  - **Images are `gpt-image-2.6-sunburst`** (blog, digest, news and meal photos), chosen for its
+    look. `gpt-image-2` goes on 2027-02-10. The setting in `application.yml` is documentation only.
 - spring-boot-4-2-upgrade: **Spring Boot 4.2.1, Spring AI 2.1.1, Embabel 1.5.6 and Elasticsearch
   9.5.7, and both chats now remember through Spring AI sessions.** Load-bearing bits:
   - **Elasticsearch must be recreated by hand after the first deploy.** It is not in
