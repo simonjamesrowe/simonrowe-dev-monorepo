@@ -107,4 +107,12 @@ describe('CoParent PWA precache', () => {
       entry('coparent/index.html'),
     ]);
   });
+
+  it('leaves the joining video to the server, so its own address plays it', () => {
+    const handedToTheApp = (path: string) =>
+      !coparentWorkbox.navigateFallbackDenylist.some((pattern) => pattern.test(path));
+
+    expect(handedToTheApp('/videos/coparent-join.mp4')).toBe(false);
+    expect(handedToTheApp('/help')).toBe(true);
+  });
 });

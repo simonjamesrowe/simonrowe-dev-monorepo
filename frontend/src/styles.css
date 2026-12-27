@@ -20138,6 +20138,14 @@ label.meals-button { position: relative; }
   font-size: 0.8rem;
   font-weight: 700;
 }
+.coparent-join__ways { margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.coparent-join .coparent-join__ways li {
+  margin: 0 0 0.4rem;
+  padding: 0 0 0 0.75rem;
+  border-left: 2px solid #99f6e4;
+  counter-increment: none;
+}
+.coparent-join .coparent-join__ways li::before { content: none; }
 .coparent-join__actions { display: flex; flex-direction: column; gap: 0.5rem; }
 .coparent-join__button,
 .coparent-app .coparent-join__button {
@@ -20152,6 +20160,7 @@ label.meals-button { position: relative; }
   color: #ffffff;
   font: inherit;
   font-weight: 600;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
 }
@@ -20169,6 +20178,7 @@ label.meals-button { position: relative; }
   color: #0f766e;
   font: inherit;
   font-size: 0.9rem;
+  text-align: center;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -20201,7 +20211,86 @@ label.meals-button { position: relative; }
   .coparent-join__link,
   .coparent-app .coparent-join__link { color: #5eead4; }
   .coparent-join__invitation { border-color: #1e293b; }
+  .coparent-join .coparent-join__ways li { border-color: #115e59; }
 }
 @media (prefers-reduced-motion: reduce) {
   .coparent-join__card { animation: none; }
+}
+
+/* The public help page (HelpPage). It borrows the joining pages' colours, steps and buttons. Text
+   is a size up from theirs: many of its readers are grandparents on a phone. */
+.coparent-help { align-items: flex-start; }
+.coparent-help__column { width: 100%; max-width: 40rem; padding: 0.5rem 0 3rem; }
+.coparent-help__title {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.75rem, 7vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.coparent-help__lead { margin: 0 0 1.5rem; font-size: 1.1rem; line-height: 1.55; color: #334155; }
+.coparent-help__film { margin: 0 0 2rem; }
+.coparent-help__film video {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+  border-radius: 1.25rem;
+  background: #e6f7f4;
+  box-shadow: 0 18px 40px rgb(15 118 110 / 18%);
+}
+.coparent-help__film figcaption {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  text-align: center;
+  color: #64748b;
+}
+.coparent-help__heading { margin: 2.25rem 0 1rem; font-size: 1.3rem; font-weight: 700; }
+.coparent-help .coparent-join__steps li { margin-bottom: 1rem; font-size: 1.05rem; line-height: 1.55; }
+.coparent-help .coparent-join__tip { font-size: 1rem; }
+.coparent-help__options { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+.coparent-help__option { padding: 1rem; border: 1px solid #99f6e4; border-radius: 0.9rem; background: #ffffff; }
+.coparent-help__option h3 { margin: 0 0 0.35rem; font-size: 1.05rem; font-weight: 700; color: #0f766e; }
+.coparent-help__option p { margin: 0; font-size: 1rem; line-height: 1.5; }
+.coparent-help__question { border-top: 1px solid #e2e8f0; }
+.coparent-help__question:last-of-type { border-bottom: 1px solid #e2e8f0; }
+.coparent-help__question summary {
+  position: relative;
+  padding: 1rem 2.25rem 1rem 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.4;
+  list-style: none;
+  cursor: pointer;
+}
+.coparent-help__question summary::-webkit-details-marker { display: none; }
+.coparent-help__question summary::after {
+  content: '';
+  position: absolute;
+  top: 1.35rem;
+  right: 0.5rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-right: 2px solid #0d9488;
+  border-bottom: 2px solid #0d9488;
+  transform: rotate(45deg);
+}
+.coparent-help__question[open] summary::after { top: 1.6rem; transform: rotate(-135deg); }
+.coparent-help__question summary:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; border-radius: 0.25rem; }
+.coparent-help__answer { padding: 0 2.25rem 1.1rem 0; font-size: 1.05rem; line-height: 1.6; color: #334155; }
+.coparent-help__answer p { margin: 0; }
+.coparent-help__end { margin: 2rem 0 0; font-size: 1.05rem; line-height: 1.55; color: #334155; }
+@media (min-width: 40rem) {
+  .coparent-help__options { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-color-scheme: dark) {
+  .coparent-help__lead, .coparent-help__answer, .coparent-help__end { color: #cbd5e1; }
+  .coparent-help .coparent-join__steps li { color: #cbd5e1; }
+  .coparent-help__film figcaption { color: #94a3b8; }
+  .coparent-help__option { border-color: #115e59; background: #0f172a; }
+  .coparent-help__option h3 { color: #5eead4; }
+  .coparent-help__question, .coparent-help__question:last-of-type { border-color: #1e293b; }
+  .coparent-help__question summary::after { border-color: #5eead4; }
 }

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>How to join a family on CoParent</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=block" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1080px; height: 1350px; overflow: hidden; font-family: Inter, sans-serif; color: #0f172a; }
+  #stage { position: relative; width: 1080px; height: 1350px; overflow: hidden; background: linear-gradient(170deg, #f0fdfa 0%, #e6f7f4 55%, #cdeee8 100%); }
+  .blob { position: absolute; border-radius: 50%; }
+  .abs { position: absolute; }
+
+  .head { position: absolute; left: 70px; right: 70px; top: 64px; text-align: center; opacity: 0; }
+  .pill { display: inline-block; padding: 10px 26px; border-radius: 99px; background: #0d9488; color: #fff; font-size: 30px; font-weight: 700; }
+  .pill.alt { background: #fde68a; color: #713f12; }
+  h1 { margin-top: 18px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 74px; line-height: 1.05; letter-spacing: -0.02em; }
+  .sub { margin: 18px auto 0; max-width: 900px; font-size: 37px; line-height: 1.32; color: #334155; font-weight: 500; }
+
+  #phone { position: absolute; left: 240px; top: 440px; width: 600px; height: 1200px; border-radius: 82px; background: #0f172a; padding: 18px; box-shadow: 0 50px 90px rgb(15 118 110 / 30%); opacity: 0; }
+  #screen { position: relative; width: 100%; height: 100%; border-radius: 66px; overflow: hidden; background: #fff; }
+  #island { position: absolute; top: 20px; left: 50%; width: 160px; height: 40px; margin-left: -80px; border-radius: 40px; background: #0f172a; z-index: 9; }
+  .view { position: absolute; inset: 0; padding: 92px 38px 40px; background: #fff; opacity: 0; }
+  .brand { color: #0f766e; font-size: 24px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .h { margin-top: 14px; font-size: 38px; line-height: 1.2; font-weight: 700; }
+  .line { height: 18px; margin-top: 18px; border-radius: 9px; background: #e2e8f0; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 18px; height: 92px; border-radius: 22px; font-size: 32px; font-weight: 700; background: #0d9488; color: #fff; }
+  .btn.ghost { background: #fff; color: #0f766e; border: 3px solid #0d9488; }
+  .field { display: flex; align-items: center; height: 88px; margin-top: 18px; padding: 0 26px; border: 3px solid #64748b; border-radius: 8px; font-size: 30px; color: #64748b; white-space: nowrap; overflow: hidden; }
+  .field .typed { flex: none; color: #0f172a; display: inline-block; overflow: hidden; white-space: nowrap; }
+  .auth { text-align: center; }
+  .auth .shield { width: 62px; margin: 0 auto; display: block; }
+  .auth h2 { margin-top: 14px; font-size: 38px; font-weight: 500; }
+  .auth p.small { margin-top: 10px; font-size: 23px; line-height: 1.35; color: #334155; }
+  .auth .cont { margin-top: 24px; height: 88px; border-radius: 8px; background: #0059d6; color: #fff; font-size: 30px; font-weight: 500; display: flex; align-items: center; justify-content: center; }
+  .auth .or { display: flex; align-items: center; gap: 18px; margin: 26px 0; color: #334155; font-size: 22px; }
+  .auth .or::before, .auth .or::after { content: ''; flex: 1; height: 2px; background: #cbd5e1; }
+  .auth .goog { height: 92px; border: 3px solid #64748b; border-radius: 8px; display: flex; align-items: center; gap: 24px; padding: 0 28px; font-size: 30px; }
+  .goog svg, .g { width: 40px; height: 40px; flex: none; }
+
+  .tap { position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; background: rgb(15 23 42 / 22%); border: 5px solid rgb(255 255 255 / 90%); box-shadow: 0 6px 24px rgb(15 23 42 / 30%); opacity: 0; z-index: 20; }
+  .ripple { position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 8px solid #14b8a6; opacity: 0; z-index: 19; }
+  .ring { position: absolute; border: 8px solid #f59e0b; border-radius: 24px; opacity: 0; z-index: 15; }
+  .tag { position: absolute; display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: #f59e0b; color: #fff; font: 800 54px 'Bricolage Grotesque', sans-serif; box-shadow: 0 10px 26px rgb(180 83 9 / 35%); opacity: 0; z-index: 21; }
+  .toast { position: absolute; left: 60px; right: 60px; bottom: 56px; padding: 34px 40px; border-radius: 34px; background: #0f172a; color: #fff; font-size: 37px; line-height: 1.32; font-weight: 500; text-align: center; opacity: 0; z-index: 30; box-shadow: 0 24px 60px rgb(15 23 42 / 40%); }
+  .toast b { color: #5eead4; }
+  .ok { position: absolute; left: 50%; top: 470px; width: 200px; height: 200px; margin-left: -100px; border-radius: 50%; background: #10b981; display: grid; place-items: center; opacity: 0; z-index: 16; }
+  .ok svg { width: 110px; }
+  #play { position: absolute; left: 0; right: 0; top: 984px; display: none; justify-content: center; }
+  #play span { display: flex; align-items: center; gap: 22px; padding: 20px 44px 20px 32px; border-radius: 99px; background: #0f172a; color: #fff; font-size: 40px; font-weight: 700; }
+  #play svg { width: 44px; }
+  .bit { position: absolute; left: 540px; top: 700px; border-radius: 6px; opacity: 0; z-index: 25; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="blob" id="b1" style="width:560px;height:560px;left:-210px;top:-170px;background:#99f6e4;opacity:.45"></div>
+  <div class="blob" id="b2" style="width:460px;height:460px;right:-170px;top:360px;background:#fde68a;opacity:.45"></div>
+  <div class="blob" id="b3" style="width:520px;height:520px;left:-230px;bottom:-120px;background:#fecdd3;opacity:.4"></div>
+
+  <!-- Intro envelope -->
+  <div class="abs" id="env" style="left:270px;top:560px;width:540px;height:400px">
+    <svg viewBox="0 0 540 560" style="position:absolute;left:0;top:-160px;width:540px;height:560px;overflow:visible">
+      <path d="M0 160 H540 V520 a40 40 0 0 1 -40 40 H40 a40 40 0 0 1 -40 -40 Z" fill="#0f766e"/>
+      <g id="flapUp" style="transform-origin:270px 160px;transform:scaleY(0)"><path d="M0 160 H540 L292 372 a34 34 0 0 1 -44 0 Z" fill="#14b8a6"/></g>
+      <g id="card">
+        <rect x="45" y="70" width="450" height="380" rx="26" fill="#fff"/>
+        <circle cx="205" cy="180" r="42" fill="#fda4af"/><circle cx="335" cy="180" r="42" fill="#fcd34d"/>
+        <circle cx="270" cy="222" r="30" fill="#5eead4"/>
+        <path d="M145 290 a60 60 0 0 1 120 0 Z" fill="#fda4af"/><path d="M275 290 a60 60 0 0 1 120 0 Z" fill="#fcd34d"/><path d="M225 296 a45 42 0 0 1 90 0 Z" fill="#5eead4"/>
+      </g>
+      <path d="M0 160 L248 366 a34 34 0 0 0 44 0 L540 160 V520 a40 40 0 0 1 -40 40 H40 a40 40 0 0 1 -40 -40 Z" fill="#0d9488"/>
+      <g id="flapDown" style="transform-origin:270px 160px"><path d="M0 160 H540 L292 372 a34 34 0 0 1 -44 0 Z" fill="#14b8a6"/></g>
+      <circle cx="222" cy="452" r="11" fill="#fff"/><circle cx="318" cy="452" r="11" fill="#fff"/>
+      <path d="M240 478 q30 28 60 0" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div class="head" id="h0"><h1 style="font-size:92px">Invited to CoParent?</h1><p class="sub" style="font-size:42px">Here’s how to join the family.<br/>It takes about two minutes.</p></div>
+  <div class="head" id="h1"><span class="pill">Step 1</span><h1>Open your invitation</h1><p class="sub">On your phone, tap the Join button in the email.</p></div>
+  <div class="head" id="h2"><span class="pill">Step 2</span><h1>Create an account</h1><p class="sub">Everyone needs their own, even just to look.</p></div>
+  <div class="head" id="h3"><span class="pill">Step 2</span><h1>This page is safe</h1><p class="sub">It’s run by Auth0, who look after our sign-in.<br/>There are two ways to do it. Pick one.</p></div>
+  <div class="head" id="h4"><span class="pill alt">Option A</span><h1>Use Google</h1><p class="sub">Quickest, if your invitation came to a Gmail address. No new password.</p></div>
+  <div class="head" id="h5"><span class="pill alt">Option B</span><h1>Email and password</h1><p class="sub">Use the address your invitation was sent to, and make up a password.</p></div>
+  <div class="head" id="h6"><span class="pill alt">Option B</span><h1>Verify your email</h1><p class="sub">Tap the link we email you. Then go back to your invitation and sign in.</p></div>
+  <div class="head" id="h7"><span class="pill">Step 3</span><h1>Turn on Face ID</h1><p class="sub">Or your fingerprint, or your phone’s PIN.<br/>It’s how you open CoParent from now on.</p></div>
+  <div class="head" id="h8"><h1 style="font-size:96px">You’re in!</h1><p class="sub" style="font-size:42px">The family’s calendar is waiting for you.</p></div>
+
+  <div id="phone"><div id="screen"><div id="island"></div>
+    <div class="view" id="v1">
+      <div style="display:flex;gap:18px;align-items:center"><div style="width:70px;height:70px;border-radius:50%;background:#0d9488;color:#fff;display:grid;place-items:center;font-size:32px;font-weight:700">C</div><div><div style="font-size:28px;font-weight:700">CoParent</div><div style="font-size:23px;color:#64748b">to you</div></div></div>
+      <div class="h">Alex has invited you to join the Morgan family</div>
+      <div class="line" style="width:95%"></div><div class="line" style="width:80%"></div><div class="line" style="width:88%"></div>
+      <div class="btn" id="join" style="margin-top:44px">Join the Morgan family</div>
+    </div>
+    <div class="view" id="v2">
+      <div class="brand">CoParent</div>
+      <div class="h">Alex has invited you to join the Morgan family</div>
+      <div class="line" style="width:92%"></div><div class="line" style="width:76%"></div>
+      <div class="btn" style="margin-top:48px">Create my account</div>
+      <div class="btn ghost" style="margin-top:18px;font-size:27px">I already have an account</div>
+    </div>
+    <div class="view auth" id="v3">
+      <svg class="shield" viewBox="0 0 24 27"><path fill="#111" d="M12 0 2 3v10c0 6 4 11 10 14 6-3 10-8 10-14V3Zm0 7 1.6 4.4H18l-3.6 2.7L15.8 19 12 16.200 8.200 19l1.400-4.900L6 11.400h4.400Z" fill-rule="evenodd"/></svg>
+      <h2>Welcome</h2><p class="small">Sign Up to dev-igsu3mpz to continue to Coparent App.</p>
+      <div class="field" style="margin-top:22px"><span id="phE">Email address*</span><span class="typed" id="tyE">you@example.com</span></div>
+      <div class="field"><span id="phP">Password*</span><span class="typed" id="tyP" style="letter-spacing:6px">••••••••••••</span></div>
+      <div class="cont">Continue</div>
+      <div class="or">OR</div>
+      <div class="goog"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.500c3.500 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.900 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.800 24c0-1.600.3-3.100.8-4.600l-8-6.200A24 24 0 0 0 0 24c0 3.900.9 7.500 2.600 10.800z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>Continue with Google</div>
+    </div>
+    <div class="view" id="v4" style="text-align:center">
+      <div style="font-size:36px;font-weight:600;margin-top:30px">Choose an account</div>
+      <div style="font-size:25px;color:#64748b;margin-top:10px">Pick the one that was invited</div>
+      <div style="display:flex;gap:22px;align-items:center;text-align:left;margin-top:56px;padding:26px;border:3px solid #cbd5e1;border-radius:26px"><div style="width:78px;height:78px;border-radius:50%;background:#fda4af;display:grid;place-items:center;font-size:36px;font-weight:700;color:#881337">Y</div><div><div style="font-size:30px;font-weight:700">You</div><div style="font-size:26px;color:#475569">you@gmail.com</div></div></div>
+    </div>
+    <div class="view" id="v6">
+      <div style="font-size:42px;font-weight:700">Inbox</div>
+      <div id="mail" style="margin-top:30px;padding:32px;border-radius:28px;background:#f0fdfa;border:3px solid #99f6e4">
+        <div style="font-size:33px;font-weight:700">Verify your email</div>
+        <div class="line" style="width:92%"></div><div class="line" style="width:64%"></div>
+        <div class="btn" style="margin-top:32px;height:84px;font-size:29px">Verify my address</div></div>
+      <div style="margin-top:26px;padding:28px 32px;border-radius:28px;border:3px solid #e2e8f0" id="mail2"><div style="font-size:29px;font-weight:700">Alex has invited you</div><div style="font-size:26px;color:#0f766e;margin-top:8px;font-weight:600">Tap Join again, and sign in</div></div>
+    </div>
+    <div class="view" id="v7" style="text-align:center;background:#f8fafc">
+      <div class="brand" style="margin-top:20px">CoParent</div>
+      <svg id="face" viewBox="0 0 200 200" style="width:300px;margin:80px auto 0;display:block" fill="none" stroke="#0d9488" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 56V34a22 22 0 0 1 22-22h22M144 12h22a22 22 0 0 1 22 22v22M188 144v22a22 22 0 0 1-22 22h-22M56 188H34a22 22 0 0 1-22-22v-22"/>
+        <path d="M66 74v16M134 74v16M102 74v32q0 8-10 8M66 134q34 28 68 0"/></svg>
+      <div id="scan" class="abs" style="left:112px;right:112px;top:230px;height:8px;border-radius:8px;background:#5eead4;box-shadow:0 0 30px #14b8a6;opacity:0"></div>
+      <div id="facetxt" style="margin-top:44px;font-size:32px;font-weight:600;color:#334155">Looking for you…</div>
+    </div>
+    <div class="view" id="v8" style="background:#f8fafc">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:42px;font-weight:700">January</div><div class="brand">Morgan</div></div>
+      <div id="cal" style="display:grid;grid-template-columns:repeat(7,1fr);gap:9px;margin-top:28px"></div>
+      <div style="display:flex;gap:26px;margin-top:28px;font-size:25px;font-weight:600"><span><i style="display:inline-block;width:22px;height:22px;border-radius:6px;background:#99f6e4;margin-right:10px"></i>With Alex</span><span><i style="display:inline-block;width:22px;height:22px;border-radius:6px;background:#fecdd3;margin-right:10px"></i>With Sam</span></div>
+    </div>
+    <div class="ok" id="ok4"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.500 10 18 20 6"/></svg></div>
+    <div class="ok" id="ok7" style="top:290px"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.500 10 18 20 6"/></svg></div>
+  </div></div>
+
+  <div class="ring" id="rA"></div><div class="ring" id="rB"></div>
+  <div class="tag" id="tA">A</div><div class="tag" id="tB">B</div>
+  <div class="toast" id="gmail">Opened inside Gmail or another app?<br/>Use its menu to <b>open in Safari or Chrome</b>.</div>
+  <div class="toast" id="stuck">Stuck? Help and answers are at<br/><b>coparents.simonrowe.dev/help</b></div>
+  <!-- Only in the email's picture, where there is no player to say this is a video. -->
+  <div id="play"><span><svg viewBox="0 0 24 24"><path d="M5 3v18l16-9Z" fill="#5eead4" stroke="#5eead4" stroke-width="2" stroke-linejoin="round"/></svg>Watch how to join</span></div>
+</div>
+
+<script>
+  // Every motion is a paused Web Animation, so `seek(ms)` draws any moment exactly and the
+  // renderer can photograph the film one frame at a time. Times below are in seconds.
+  const DURATION = 54;
+  const $ = (id) => document.getElementById(id);
+  const OUT = 'cubic-bezier(.16,1,.3,1)', POP = 'cubic-bezier(.34,1.56,.64,1)', IO = 'cubic-bezier(.65,0,.35,1)';
+  const all = [];
+  function an(el, frames, at, dur, easing = OUT, fill = 'forwards') {
+    const a = (typeof el === 'string' ? $(el) : el).animate(frames, { delay: at * 1000, duration: dur * 1000, easing, fill });
+    a.pause(); all.push(a);
+  }
+  const show = (id, at, end, y = 40) => {
+    an(id, [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }], at, .7);
+    if (end) an(id, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(${-y}px)` }], end - .35, .35, 'ease-in');
+  };
+  const view = (id, at, end) => {
+    an(id, [{ opacity: 1, transform: 'translateX(100%)' }, { opacity: 1, transform: 'none' }], at, .6);
+    if (end) an(id, [{ opacity: 1 }, { opacity: 0 }], end + .6, .01);
+  };
+  const box = (sel) => {
+    // Layout position on the stage, ignoring the paused animations' transforms.
+    let el = document.querySelector(sel), x = 0, y = 0; const w = el.offsetWidth, h = el.offsetHeight;
+    while (el && el.id !== 'stage') { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+    return { x, y, w, h };
+  };
+  function tap(sel, at) {
+    const b = box(sel), x = b.x + b.w * .62, y = b.y + b.h * .6;
+    const t = document.createElement('div'), r = document.createElement('div');
+    t.className = 'tap'; r.className = 'ripple';
+    for (const e of [t, r]) { e.style.left = x + 'px'; e.style.top = y + 'px'; $('stage').append(e); }
+    an(t, [{ opacity: 0, transform: 'translate(150px,240px) scale(1.2)' }, { opacity: 1, transform: 'translate(0,0) scale(1.1)' }], at - .9, .75, IO);
+    an(t, [{ opacity: 1, transform: 'scale(1.1)' }, { opacity: 1, transform: 'scale(.78)' }, { opacity: 1, transform: 'scale(1.05)' }], at - .1, .4, 'ease-in-out');
+    an(t, [{ opacity: 1 }, { opacity: 0 }], at + .35, .25);
+    an(r, [{ opacity: .9, transform: 'scale(.6)' }, { opacity: 0, transform: 'scale(2.6)' }], at + .06, .6);
+    const target = document.querySelector(sel);
+    an(target, [{ transform: 'scale(1)' }, { transform: 'scale(.95)' }, { transform: 'scale(1)' }], at - .02, .32, 'ease-in-out');
+  }
+
+  const cal = $('cal'), days = [];
+  for (let d = 1; d <= 28; d++) {
+    const c = document.createElement('div'), sam = d % 14 > 5 && d % 14 < 12;
+    c.textContent = d; c.style.cssText = `height:66px;border-radius:14px;display:grid;place-items:center;font-size:25px;font-weight:600;opacity:0;background:${sam ? '#fecdd3' : '#99f6e4'}`;
+    cal.append(c); days.push(c);
+  }
+
+  function build() {
+    // Background drift, whole film.
+    an('b1', [{ transform: 'none' }, { transform: 'translate(120px,90px)' }], 0, DURATION, 'ease-in-out');
+    an('b2', [{ transform: 'none' }, { transform: 'translate(-130px,140px)' }], 0, DURATION, 'ease-in-out');
+    an('b3', [{ transform: 'none' }, { transform: 'translate(110px,-130px)' }], 0, DURATION, 'ease-in-out');
+
+    // Intro. Frame 0 already shows the title and the envelope, so a paused player is not blank.
+    an('h0', [{ opacity: 1, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 0, .6);
+    an('h0', [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-40px)' }], 4.150, .35, 'ease-in');
+    an('env', [{ transform: 'none' }, { transform: 'translateY(-24px) rotate(-2.500deg)' }, { transform: 'none' }], .1, .9, 'ease-in-out');
+    // Two flaps: the closed one lies over the letter, the open one stands behind it.
+    an('flapDown', [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], 1, .25, 'ease-in');
+    an('flapUp', [{ transform: 'scaleY(0)' }, { transform: 'scaleY(-1)' }], 1.250, .3, 'ease-out');
+    an('card', [{ transform: 'translateY(95px)' }, { transform: 'translateY(95px)' }], 0, .01);
+    an('card', [{ transform: 'translateY(95px)' }, { transform: 'translateY(-110px)' }], 1.450, .9, POP);
+    an('env', [{ transform: 'none' }, { transform: 'translateY(-14px)' }, { transform: 'none' }], 2.500, 1.500, 'ease-in-out');
+    an('env', [{ transform: 'none', opacity: 1 }, { transform: 'translateY(260px) scale(.3)', opacity: 0 }], 4, .55, 'ease-in');
+
+    // Step 1: the email.
+    an('phone', [{ opacity: 1, transform: 'translateY(950px)' }, { opacity: 1, transform: 'none' }], 4.200, .9);
+    an('v1', [{ opacity: 1 }, { opacity: 1 }], 4, .01);
+    show('h1', 4.500, 12); tap('#join', 7);
+    show('gmail', 8, 11.900, 90);
+    an('v1', [{ opacity: 1 }, { opacity: 0 }], 12.700, .01);
+
+    // Step 2: the invitation page.
+    view('v2', 12, 17); show('h2', 12, 17); tap('#v2 .btn', 15.900);
+
+    // The sign-up page and its two ways in.
+    view('v3', 17, 27); show('h3', 17, 24);
+    const e = box('#v3 .field'), c = box('#v3 .cont'), g = box('#v3 .goog');
+    const ring = (id, x, y, w, h) => Object.assign($(id).style, { left: x - 16 + 'px', top: y - 16 + 'px', width: w + 32 + 'px', height: h + 32 + 'px' });
+    ring('rA', g.x, g.y, g.w, g.h); ring('rB', e.x, e.y, e.w, c.y + c.h - e.y);
+    Object.assign($('tA').style, { left: '132px', top: g.y + g.h / 2 - 48 + 'px' });
+    Object.assign($('tB').style, { left: '132px', top: (e.y + c.y + c.h) / 2 - 48 + 'px' });
+    const pop = (id, at, end) => {
+      an(id, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], at, .5, POP);
+      an(id, [{ opacity: 1 }, { opacity: 0 }], end, .25);
+    };
+    pop('tA', 19.500, 26.300); an('rA', [{ opacity: 0 }, { opacity: 1 }], 19.500, .3);
+    pop('tB', 21, 23.900); an('rB', [{ opacity: 0 }, { opacity: 1 }], 21, .3); an('rB', [{ opacity: 1 }, { opacity: 0 }], 23.900, .25);
+
+    // Option A.
+    show('h4', 24, 30); tap('#v3 .goog', 26.200); an('rA', [{ opacity: 1 }, { opacity: 0 }], 26.300, .25);
+    view('v4', 26.900, 30); tap('#v4 > div:nth-child(3)', 28.500);
+    an('ok4', [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'none' }], 28.900, .5, POP);
+    an('ok4', [{ opacity: 1 }, { opacity: 0 }], 29.900, .2);
+
+    // Option B, back on the same sign-up page.
+    an('v4', [{ opacity: 1, transform: 'none' }, { opacity: 1, transform: 'translateX(100%)' }], 30, .5, IO);
+    an('v3', [{ opacity: 1 }, { opacity: 1 }], 29.500, .01);
+    show('h5', 30.200, 37.500);
+    pop('tB', 30.800, 35.900); an('rB', [{ opacity: 0 }, { opacity: 1 }], 30.800, .3); an('rB', [{ opacity: 1 }, { opacity: 0 }], 35.900, .25);
+    for (const [ph, ty, at, n] of [['phE', 'tyE', 31.600, 15], ['phP', 'tyP', 33.700, 12]]) {
+      const w = $(ty).offsetWidth;
+      an(ph, [{ opacity: 1, maxWidth: '300px' }, { opacity: 0, maxWidth: '0px' }], at, .01);
+      // First, because of two finished animations the one made later wins.
+      an(ty, [{ width: '0px' }, { width: '0px' }], 0, .01);
+      an(ty, [{ width: '0px' }, { width: w + 'px' }], at, n * .11, `steps(${n})`);
+    }
+    tap('#v3 .cont', 36);
+    view('v6', 37.500, 44); show('h6', 37.500, 44);
+    an('mail', [{ transform: 'translateY(-40px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], 37.900, .6, POP, 'both');
+    an('mail2', [{ opacity: .25 }, { opacity: 1 }], 41.300, .4, 'ease', 'both'); tap('#mail .btn', 40.200);
+    an('mail2', [{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], 41.400, .7, 'ease-in-out');
+    tap('#mail2', 43.100);
+
+    // Step 3.
+    view('v7', 44, 49.200); show('h7', 44, 49.200);
+    an('scan', [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 1, transform: 'translateY(290px)' }, { opacity: 1, transform: 'translateY(0)' }], 45, 2, 'ease-in-out');
+    an('scan', [{ opacity: 1 }, { opacity: 0 }], 47, .1);
+    an('face', [{ opacity: 1 }, { opacity: 0 }], 47.050, .2); an('facetxt', [{ opacity: 1 }, { opacity: 0 }], 47.050, .2);
+    an('ok7', [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'none' }], 47.150, .55, POP);
+    an('ok7', [{ opacity: 1 }, { opacity: 0 }], 48.900, .2);
+
+    // In.
+    view('v8', 49.200); show('h8', 49.200);
+    days.forEach((d, i) => an(d, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], 49.500 + i * .028, .45, POP));
+    const colours = ['#14b8a6', '#f59e0b', '#fb7185', '#38bdf8', '#a78bfa'];
+    for (let i = 0; i < 46; i++) {
+      const b = document.createElement('div'); b.className = 'bit';
+      const angle = i * 2.399, far = 380 + (i * 97 % 330);
+      b.style.cssText = `width:${14 + i % 3 * 6}px;height:${14 + i % 4 * 7}px;background:${colours[i % 5]}`;
+      $('stage').append(b);
+      const x = Math.cos(angle) * far, y = Math.sin(angle) * far - 160;
+      an(b, [{ opacity: 1, transform: 'none' }, { opacity: 1, transform: `translate(${x}px,${y}px) rotate(${i * 40}deg)`, offset: .45 }, { opacity: 0, transform: `translate(${x * 1.08}px,${y + 420}px) rotate(${i * 90}deg)` }], 49.500, 2.400);
+    }
+    show('stuck', 50.700, null, 90);
+  }
+  window.DURATION = DURATION;
+  window.seek = (ms) => all.forEach((a) => { a.currentTime = ms; });
+  window.ready = document.fonts.load('800 74px "Bricolage Grotesque"').then(() => Promise.all(['500', '600', '700'].map((w) => document.fonts.load(`${w} 30px Inter`)))).then(() => {
+    build(); seek(0);
+    // Opened by hand, the page simply plays.
+    if (!navigator.webdriver) { const s = performance.now(); (function f(n) { seek((n - s) % (DURATION * 1000)); requestAnimationFrame(f); })(s); }
+  });
+</script>
+</body>
+</html>

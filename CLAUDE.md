@@ -281,6 +281,17 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-join-help: **The invitation email says you need an account and explains both ways to
+  make one, and CoParent has a public help page with a video** (`/help`). Load-bearing bits:
+  - **A password sign-up cannot join until the address is verified and the person signs in again**
+    (accepting answers 401 meanwhile). `AcceptInvitePage` used to answer that with "Confirm it's
+    you", a loop; it now says "Verify your email address" when `user.email_verified` is false.
+  - **The video is in `frontend/public/videos/`, not the media library**: it shows this app's own
+    screens, so it ships with them. Source and renderer: `docs/videos/coparent-join/`. The
+    service worker leaves `/videos/` alone, or its address would open the app instead.
+  - **The email, the help page, the invitation page and the video quote Auth0's sign-up page**
+    ("Welcome", "dev-igsu3mpz"). Brand that page and all four change together.
+  See `docs/runbooks/coparent-passkey-lock.md` ("Joining a family").
 - vector-sync-themes-guardrail: **One item can no longer stop the four-hourly vector sync, and the
   chat's topic check left `gpt-4o-mini`.** Load-bearing bits:
   - **`TokenTextSplitter` returns everything past `maxNumChunks` as one last chunk.** At 100, an

@@ -98,7 +98,8 @@ export const coparentWorkbox = {
     },
   ],
   navigateFallback: '/coparent/index.html',
-  navigateFallbackDenylist: [/^\/api\//],
+  // /videos/ too, or opening the joining video's own address would show the app instead.
+  navigateFallbackDenylist: [/^\/api\//, /^\/videos\//],
   // A bad worker can render another app before CoParent's update prompt exists. Let a
   // corrected worker replace it without waiting for every affected tab to be closed.
   skipWaiting: true,
