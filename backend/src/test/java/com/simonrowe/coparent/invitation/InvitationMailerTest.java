@@ -42,7 +42,7 @@ class InvitationMailerTest {
   }
 
   @Test
-  void invitationSaysWhoWhatAndTheThreeStepsInBothParts() throws Exception {
+  void invitationSaysWhoWhatAndHowInBothParts() throws Exception {
     assertThat(mailer(true).send(invite("Simon Rowe", "co-parent")))
         .isEqualTo(InvitationMailer.Delivery.SENT);
 
@@ -57,17 +57,46 @@ class InvitationMailerTest {
         "Simon Rowe has invited you to join \"Rowe family\" on CoParent, as a parent.",
         "in Safari or Chrome",
         "Gmail or Google app",
-        "Create your CoParent account with this email address: kate@example.com",
-        "turn on Face ID",
-        "Join Rowe family: " + URL,
+        URL,
+        "Turn on Face ID",
         "expires on Friday 18 December 2026",
         "ask Simon to send a new one");
 
     final String html = part(message, "text/html");
-    assertThat(html).contains(
-        "<a href=\"" + URL + "\"",
-        "Create your CoParent account</strong>",
-        "this email address: <strong>kate@example.com</strong>");
+    assertThat(html).contains("<a href=\"" + URL + "\"", "Turn on Face ID</strong>");
+  }
+
+  @Test
+  void bothPartsSayAnAccountIsNeededAndExplainTheTwoWaysToMakeOne() throws Exception {
+    mailer(true).send(invite("Simon Rowe", "viewer"));
+
+    final MimeMessage message = sent();
+    assertThat(part(message, "text/plain")).contains(
+        "YOU NEED TO CREATE AN ACCOUNT",
+        "A. Continue with Google. The quickest way if kate@example.com is a Google account",
+        "B. Email and password. Type kate@example.com, make up a password",
+        "verify your address",
+        "I already have a CoParent account",
+        "looks after signing in for CoParent");
+    assertThat(part(message, "text/html")).contains(
+        "<strong>You need to create an account.</strong>",
+        "Option A: Continue with Google</strong>",
+        "Option B: Email and password</strong>",
+        "<strong>kate@example.com</strong>",
+        "verify your address",
+        "looks after signing in for CoParent");
+  }
+
+  @Test
+  void bothPartsLinkToTheHelpPageAndTheHtmlShowsTheVideosPicture() throws Exception {
+    mailer(true).send(invite("Simon Rowe", "co-parent"));
+
+    final MimeMessage message = sent();
+    assertThat(part(message, "text/plain")).contains("https://coparents.example/help");
+    assertThat(part(message, "text/html")).contains(
+        "<a href=\"https://coparents.example/help\"><img",
+        "src=\"https://coparents.example/videos/coparent-join-email.jpg\"",
+        "alt=\"Video: how to join a family on CoParent\"");
   }
 
   @Test

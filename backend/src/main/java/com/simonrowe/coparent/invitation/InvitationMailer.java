@@ -16,10 +16,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
 /**
- * Sends the invitation, written for someone who has never heard of CoParent: what it is, the
- * three steps to join, which address to sign up with, and to open the link in Safari or Chrome
- * rather than inside the mail app (where Face ID cannot be set up). HTML with a plain-text twin,
- * and the reply goes to the person who sent it. The reusable token stays in the URL fragment.
+ * Sends the invitation, written for someone who has never heard of CoParent: what it is, that
+ * they need an account of their own, the two ways to make one (Google, or an email address and a
+ * password, which must then be verified), and to open the link in Safari or Chrome rather than
+ * inside the mail app (where Face ID cannot be set up). HTML with a plain-text twin, and the
+ * reply goes to the person who sent it. The reusable token stays in the URL fragment.
+ *
+ * <p>The steps quote Auth0's sign-up page ("Welcome", "dev-igsu3mpz"). If that page is ever
+ * branded, change them here, on the help page (HelpPage.tsx) and in docs/videos/coparent-join.
  */
 @Component
 public class InvitationMailer {
@@ -130,8 +134,9 @@ public class InvitationMailer {
         displayName(invite.inviterName()), invite.familyName());
   }
 
-  static String text(final Invite invite) {
+  String text(final Invite invite) {
     final String inviter = displayName(invite.inviterName());
+    final String first = firstName(invite.inviterName());
     return """
         Hi,
 
@@ -140,31 +145,52 @@ public class InvitationMailer {
         CoParent keeps the children's calendar, expenses, documents and messages in one \
         place for the family. %s
 
-        Joining takes about two minutes:
+        YOU NEED TO CREATE AN ACCOUNT
+        CoParent is private, so everyone needs their own account, even just to look. It \
+        takes about two minutes.
 
-        1. Open the link below on your phone, in Safari or Chrome. If it opens inside \
-        the Gmail or Google app, use that app's menu to open it in Safari.
-        2. Create your CoParent account with this email address: %s
-           (If you already have a CoParent account, sign in instead.)
-        3. When asked, turn on Face ID, your fingerprint or your phone's PIN. From then on, \
+        1. Open this link on your phone, in Safari or Chrome:
+           %s
+           If it opens inside the Gmail or Google app, use that app's menu to open it in \
+        Safari or Chrome.
+
+        2. Press "Create my account", then choose ONE of these:
+
+           A. Continue with Google. The quickest way if %s is a Google account (every \
+        Gmail address is). Press "Continue with Google" and pick that address. There is no \
+        new password.
+
+           B. Email and password. Type %s, make up a password and press "Continue". Then \
+        look for an email asking you to verify your address and press the link in it. Come \
+        back to this email, open the link above again, press "I already have a CoParent \
+        account" and sign in.
+
+           The page where you choose is headed "Welcome" and mentions "dev-igsu3mpz". It \
+        is genuine: a company called Auth0 looks after signing in for CoParent.
+
+        3. Turn on Face ID, your fingerprint or your phone's PIN when asked. From then on, \
         that is how you open CoParent.
 
-        Join %s: %s
+        Stuck? Watch the one-minute video and read the answers to common questions: %s
 
         This invitation only works for %s and expires on %s. If it runs out, ask %s to \
         send a new one. Questions? Reply to this email and it goes to %s.
         """.formatted(inviter, invite.familyName(), roleNoun(invite.role()),
-        roleSummary(invite.role()), invite.recipient(), invite.familyName(),
-        invite.acceptUrl(), invite.recipient(), date(invite.expiresAt()),
-        firstName(invite.inviterName()), firstName(invite.inviterName()));
+        roleSummary(invite.role()), invite.acceptUrl(), invite.recipient(),
+        invite.recipient(), helpUrl(), invite.recipient(), date(invite.expiresAt()),
+        first, first);
   }
 
   String html(final Invite invite) {
     final String inviter = esc(displayName(invite.inviterName()));
     final String family = esc(invite.familyName());
     final String email = esc(invite.recipient());
-    final String url = esc(invite.acceptUrl());
     final String first = esc(firstName(invite.inviterName()));
+    final String button = """
+        <p style="margin:0 0 24px;"><a href="%s" style="display:inline-block;\
+        background:#0d9488;color:#ffffff;text-decoration:none;font-weight:600;\
+        font-size:16px;padding:14px 24px;border-radius:12px;">Join %s</a></p>
+        """.formatted(esc(invite.acceptUrl()), family);
     return """
         <!doctype html>
         <html lang="en"><body style="margin:0;padding:0;background:#f1f5f9;">
@@ -183,20 +209,42 @@ public class InvitationMailer {
         <p style="margin:0 0 16px;font-size:16px;">You are invited as %s. CoParent keeps \
         the children's calendar, expenses, documents and messages in one place for the \
         family. %s</p>
-        <h2 style="margin:24px 0 8px;font-size:17px;">Joining takes about two minutes</h2>
-        <ol style="margin:0 0 20px;padding-left:22px;font-size:16px;">
-        <li style="margin-bottom:8px;"><strong>Open the button below on your phone</strong>, \
-        in Safari or Chrome. If it opens inside the Gmail or Google app, use that app's menu \
-        to open it in Safari.</li>
-        <li style="margin-bottom:8px;"><strong>Create your CoParent account</strong> with \
-        this email address: <strong>%s</strong>. If you already have one, sign in \
-        instead.</li>
-        <li><strong>Turn on Face ID</strong>, your fingerprint or your phone's PIN when \
-        asked. From then on, that is how you open CoParent.</li>
-        </ol>
-        <p style="margin:0 0 24px;"><a href="%s" style="display:inline-block;\
-        background:#0d9488;color:#ffffff;text-decoration:none;font-weight:600;\
-        font-size:16px;padding:14px 24px;border-radius:12px;">Join %s</a></p>
+        <p style="margin:0 0 20px;font-size:16px;"><strong>You need to create an \
+        account.</strong> CoParent is private, so everyone needs their own, even just to \
+        look. It takes about two minutes.</p>
+        %s
+        <p style="margin:0 0 8px;"><a href="%s"><img src="%s" width="504" \
+        alt="Video: how to join a family on CoParent" style="display:block;width:100%%;\
+        height:auto;border:0;border-radius:12px;"></a></p>
+        <p style="margin:0 0 24px;font-size:14px;"><a href="%s" style="color:#0f766e;">\
+        Watch the one-minute video, or read the answers to common questions</a></p>
+        <h2 style="margin:0 0 12px;font-size:18px;">How to join, step by step</h2>
+        <p style="margin:0 0 16px;font-size:16px;"><strong>1. Press the Join button on your \
+        phone.</strong> It should open in Safari or Chrome. If it opens inside the Gmail or \
+        Google app, use that app's menu to open it in Safari or Chrome.</p>
+        <p style="margin:0 0 12px;font-size:16px;"><strong>2. Press &ldquo;Create my \
+        account&rdquo;</strong>, then choose one of these:</p>
+        <table role="presentation" width="100%%" cellpadding="0" cellspacing="0">
+        <tr><td style="padding:14px 16px;background:#f0fdfa;border:1px solid #99f6e4;\
+        border-radius:12px;font-size:16px;"><strong>Option A: Continue with \
+        Google</strong><br>The quickest way if <strong>%s</strong> is a Google account \
+        (every Gmail address is). Press &ldquo;Continue with Google&rdquo; and pick that \
+        address. There is no new password.</td></tr>
+        <tr><td style="height:10px;font-size:0;line-height:0;">&nbsp;</td></tr>
+        <tr><td style="padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;\
+        border-radius:12px;font-size:16px;"><strong>Option B: Email and \
+        password</strong><br>Type <strong>%s</strong>, make up a password and press \
+        &ldquo;Continue&rdquo;. Then look for an email asking you to verify your address and \
+        press the link in it. Come back to this email, press Join again, press &ldquo;I \
+        already have a CoParent account&rdquo; and sign in.</td></tr>
+        </table>
+        <p style="margin:12px 0 16px;font-size:14px;color:#475569;">The page where you \
+        choose is headed &ldquo;Welcome&rdquo; and mentions &ldquo;dev-igsu3mpz&rdquo;. It is \
+        genuine: a company called Auth0 looks after signing in for CoParent.</p>
+        <p style="margin:0 0 24px;font-size:16px;"><strong>3. Turn on Face ID</strong>, your \
+        fingerprint or your phone's PIN when asked. From then on, that is how you open \
+        CoParent.</p>
+        %s
         <p style="margin:0;font-size:13px;color:#64748b;">This invitation only works for \
         %s and expires on %s. If it runs out, ask %s to send a new one. Questions? Reply to \
         this email and it goes to %s.</p>
@@ -204,8 +252,19 @@ public class InvitationMailer {
         </td></tr></table>
         </body></html>
         """.formatted(inviter, family, esc(roleNoun(invite.role())),
-        esc(roleSummary(invite.role())), email, url, family, email,
-        esc(date(invite.expiresAt())), first, first);
+        esc(roleSummary(invite.role())), button, esc(helpUrl()), esc(pictureUrl()),
+        esc(helpUrl()), email, email, button, email, esc(date(invite.expiresAt())),
+        first, first);
+  }
+
+  /** The public help page: the video, the two ways to sign up and the common questions. */
+  private String helpUrl() {
+    return properties.appUrl() + "/help";
+  }
+
+  /** The video's picture. Mail apps do not play video, so it links to the help page instead. */
+  private String pictureUrl() {
+    return properties.appUrl() + "/videos/coparent-join-email.jpg";
   }
 
   static String roleNoun(final String role) {

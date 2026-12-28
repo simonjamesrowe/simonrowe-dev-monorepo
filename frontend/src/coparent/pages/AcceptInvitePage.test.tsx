@@ -177,6 +177,33 @@ describe('AcceptInvitePage', () => {
     });
   });
 
+  it('tells someone with a new password account to verify their address, not to sign in again', async () => {
+    savePendingInvite(TOKEN);
+    signedIn(true, { user: { email: 'kate@example.com', email_verified: false } });
+    failWith(401, { message: 'Verified email is required' });
+    renderAt('/invitations/accept');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Verify your email address' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: "Confirm it's you" })).not.toBeInTheDocument();
+    expect(pendingInviteToken()).toBe(TOKEN);
+    // A new sign-in is what fetches a token that says the address is now verified.
+    await userEvent.click(screen.getByRole('button', { name: "I've verified it, sign in" }));
+    expect(loginWithRedirect).toHaveBeenCalledWith({
+      authorizationParams: { max_age: 0, prompt: 'login', login_hint: 'kate@example.com' },
+      appState: { returnTo: '/invitations/accept' },
+    });
+  });
+
+  it('explains both ways to make an account, and links to the help page', async () => {
+    renderAt(`/invitations/accept#token=${TOKEN}`);
+
+    expect(await screen.findByText('Continue with Google')).toBeInTheDocument();
+    expect(screen.getByText('make up a password')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Watch how to join/ })).toHaveAttribute('href', '/help');
+  });
+
   it('names both addresses when signed in as someone else', async () => {
     savePendingInvite(TOKEN);
     signedIn(true);

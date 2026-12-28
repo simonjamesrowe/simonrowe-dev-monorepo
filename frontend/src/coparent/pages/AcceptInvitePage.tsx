@@ -1,8 +1,8 @@
 import { useAuth0 } from '@auth0/auth0-react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, ExternalLink, Fingerprint, LogIn, Mail, UserPlus } from 'lucide-react';
+import { Check, ExternalLink, Fingerprint, LogIn, Mail, MailCheck, UserPlus } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { track } from '../../analytics/analytics';
 import { OpenInBrowserActions } from '../components/invitations/OpenInBrowserActions';
@@ -30,6 +30,7 @@ const RETURN_TO = '/invitations/accept';
 type Outcome =
   | { kind: 'joined'; data: AcceptedInvitation }
   | { kind: 'sign-in-again' }
+  | { kind: 'verify-email' }
   | { kind: 'wrong-account' }
   | { kind: 'dead'; message: string }
   | { kind: 'failed'; message: string };
@@ -104,11 +105,11 @@ const AcceptInvitePage = () => {
             clearPendingInvite();
             setOutcome({ kind: 'joined', data });
           },
-          onError: (error) => setOutcome(describeFailure(error)),
+          onError: (error) => setOutcome(describeFailure(error, user?.email_verified === false)),
         },
       );
     })();
-  }, [token, isLoading, signedIn, isAuthenticated, getIdTokenClaims, acceptInvitation, attempt]);
+  }, [token, isLoading, signedIn, isAuthenticated, getIdTokenClaims, acceptInvitation, attempt, user]);
 
   const signIn = (signup: boolean, email?: string) =>
     loginWithRedirect({
@@ -215,9 +216,12 @@ const AcceptInvitePage = () => {
   );
 };
 
-function describeFailure(error: unknown): Outcome {
+function describeFailure(error: unknown, emailUnverified: boolean): Outcome {
   const code = errorCode(error);
   const status = (error as { response?: { status?: number } } | null)?.response?.status;
+  // A new email and password account: the server only believes a verified address, so it answers
+  // 401 until the link in Auth0's email is pressed. Signing in again would change nothing.
+  if (emailUnverified && status === 401) return { kind: 'verify-email' };
   if (code === 'sign_in_again' || status === 401) return { kind: 'sign-in-again' };
   if (status === 403) return { kind: 'wrong-account' };
   // Locked or rate limited say nothing about the invitation itself, so it is kept for a retry.
@@ -276,6 +280,9 @@ function JoinCard({
         {icon && <div className="coparent-join__icon">{icon}</div>}
         <h1 className="coparent-join__title">{title}</h1>
         {children}
+        <Link to="/help" className="coparent-join__link">
+          Stuck? Watch how to join, or read the answers
+        </Link>
       </div>
     </main>
   );
@@ -295,7 +302,7 @@ function Landing({
       {invitation && <p className="coparent-join__text">{roleLine(invitation)}</p>}
       <p className="coparent-join__text">
         CoParent keeps the children&apos;s calendar, expenses, documents and messages in one place
-        for the family. Joining takes about two minutes:
+        for the family. You need your own account to open it, which takes about two minutes:
       </p>
       <ol className="coparent-join__steps">
         <li>
@@ -309,6 +316,16 @@ function Landing({
           ) : (
             ' with the address the invitation was sent to.'
           )}
+          <ul className="coparent-join__ways">
+            <li>
+              <strong>Continue with Google</strong> is quickest, if that is a Google account
+              (every Gmail address is).
+            </li>
+            <li>
+              Or <strong>make up a password</strong>. You&apos;ll be emailed a link to press, to
+              verify your address, before you can join.
+            </li>
+          </ul>
         </li>
         <li>
           <strong>Turn on Face ID</strong>, your fingerprint or your phone&apos;s PIN when asked.
@@ -330,6 +347,10 @@ function Landing({
           I already have a CoParent account
         </button>
       </div>
+      <p className="coparent-join__small">
+        The next page is headed &ldquo;Welcome&rdquo; and mentions &ldquo;dev-igsu3mpz&rdquo;.
+        That&apos;s right: a company called Auth0 looks after signing in for CoParent.
+      </p>
       {invitation && (
         <p className="coparent-join__small">
           This invitation expires on {formatDate(invitation.expiresAt)}.
@@ -463,6 +484,22 @@ function Failure({
           <div className="coparent-join__actions">
             <button type="button" className="coparent-join__button" onClick={() => onSignIn(invitation?.email)}>
               <LogIn aria-hidden="true" /> Sign in
+            </button>
+          </div>
+        </JoinCard>
+      );
+    case 'verify-email':
+      return (
+        <JoinCard title="Verify your email address" icon={<MailCheck aria-hidden="true" />}>
+          <p className="coparent-join__text">
+            Your account is made. We&apos;ve sent an email to{' '}
+            <strong className="coparent-join__email">{signedInAs ?? 'your address'}</strong> asking
+            you to verify that it&apos;s yours. Press the link in it, then come back here and sign
+            in. If you can&apos;t see it, look in your junk folder.
+          </p>
+          <div className="coparent-join__actions">
+            <button type="button" className="coparent-join__button" onClick={() => onSignIn(signedInAs)}>
+              <LogIn aria-hidden="true" /> I&apos;ve verified it, sign in
             </button>
           </div>
         </JoinCard>

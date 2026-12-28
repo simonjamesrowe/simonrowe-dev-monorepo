@@ -39,6 +39,7 @@ import ContactsPage from './pages/ContactsPage';
 import DashboardPage from './pages/DashboardPage';
 import DocumentsPage from './pages/DocumentsPage';
 import ExpensesPage from './pages/ExpensesPage';
+import HelpPage from './pages/HelpPage';
 import LoginPage from './pages/LoginPage';
 import MessagesPage from './pages/MessagesPage';
 import OnboardingPage from './pages/OnboardingPage';
@@ -186,6 +187,8 @@ const App = () => {
         <Route path="/auth/callback" element={<AuthCallback />} />
         {/* Outside the lock: a person joins first and adds Face ID after (see AcceptInvitePage). */}
         <Route path="/invitations/accept" element={<AcceptInvitePage />} />
+        {/* Public: whoever needs help joining has no account yet. */}
+        <Route path="/help" element={<HelpPage />} />
         <Route
           path="/*"
           element={

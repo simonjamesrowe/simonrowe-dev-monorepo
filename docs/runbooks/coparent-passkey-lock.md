@@ -92,7 +92,21 @@ The invitation email's button opens `/invitations/accept#token=…`. The page:
 4. **Creates the account at Auth0 with the invited address prefilled** (`screen_hint=signup`,
    `login_hint`, `max_age=0`), comes back to the page, and joins with the fresh ID token. A
    stale sign-in gets `sign_in_again`; the wrong account gets both addresses named.
+   Someone who signed up with a password has an unverified address, so accepting answers 401
+   until they press the link in Auth0's email **and sign in again**; the page then says "Verify
+   your email address" rather than asking for another sign-in, which would only loop. Continue
+   with Google skips this.
 5. Then the person continues to the app and adds Face ID as usual.
+
+**Help for the person joining** is the public page `/help` (`HelpPage.tsx`, outside the sign-in
+and the lock): a 54-second silent video, the steps in writing, and the common questions. The
+invitation email, the invitation page and the sign-in page link to it. The video and its two
+pictures are static files in `frontend/public/videos/`, rendered from
+`docs/videos/coparent-join/index.html` with `node docs/videos/coparent-join/render.mjs`.
+
+**If the Auth0 page changes** (a friendly tenant name or a logo in the Auth0 dashboard), four
+places quote it as "Welcome" and "dev-igsu3mpz": `InvitationMailer`, `HelpPage.tsx`,
+`AcceptInvitePage.tsx` and the video. Change them together and render the video again.
 
 **If the link is lost entirely**, signing in with the invited address is enough: onboarding asks
 `GET /api/coparent/invitations/mine` before offering "create your family", and joining from

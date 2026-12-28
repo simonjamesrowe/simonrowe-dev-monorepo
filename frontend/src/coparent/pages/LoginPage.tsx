@@ -1,6 +1,6 @@
 import { useAuth0 } from '@auth0/auth0-react';
 import { useEffect, useSyncExternalStore } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { clearAuth0Cache } from '../lib/auth/clearAuth0Cache';
 import { FRESH_SIGN_IN } from '../lib/auth/freshSignIn';
@@ -211,6 +211,11 @@ const LoginPage = () => {
                 </svg>
                 Create account
               </button>
+              <p className="text-center text-sm">
+                <Link to="/help" className="text-teal-600 hover:underline dark:text-teal-400">
+                  Been invited? See how to join
+                </Link>
+              </p>
             </div>
 
             <div className="mt-8 border-t border-slate-200/60 pt-6 dark:border-slate-700/60">
