@@ -155,8 +155,8 @@ const USING_IT: Question[] = [
  * sign-in page link here.
  *
  * The video is a static file rather than a media library asset: it shows this app's own screens,
- * so it ships and changes with them. Its source is docs/videos/coparent-join. It has no sound,
- * and everything it says is in the steps below it.
+ * so it ships and changes with them. Its source is docs/videos/coparent-join. It is narrated but
+ * has no captions track: its own words are on the picture, and the steps below say the same.
  */
 const HelpPage = () => {
   const hasInvitation = pendingInviteToken() !== null;
@@ -199,7 +199,7 @@ const HelpPage = () => {
           >
             <source src="/videos/coparent-join.mp4" type="video/mp4" />
           </video>
-          <figcaption>Under a minute, with no sound. The steps below say the same.</figcaption>
+          <figcaption>About a minute, with sound. The steps below say the same.</figcaption>
         </figure>
 
         <section aria-labelledby="help-steps">
