@@ -99,10 +99,11 @@ The invitation email's button opens `/invitations/accept#token=…`. The page:
 5. Then the person continues to the app and adds Face ID as usual.
 
 **Help for the person joining** is the public page `/help` (`HelpPage.tsx`, outside the sign-in
-and the lock): a 54-second silent video, the steps in writing, and the common questions. The
+and the lock): a 64-second narrated video, the steps in writing, and the common questions. The
 invitation email, the invitation page and the sign-in page link to it. The video and its two
 pictures are static files in `frontend/public/videos/`, rendered from
-`docs/videos/coparent-join/index.html` with `node docs/videos/coparent-join/render.mjs`.
+`docs/videos/coparent-join/index.html` with `node docs/videos/coparent-join/render.mjs`
+(the voice needs `GOOGLE_CLOUD_TTS_API_KEY`; its words are at the top of that file).
 
 **If the Auth0 page changes** (a friendly tenant name or a logo in the Auth0 dashboard), four
 places quote it as "Welcome" and "dev-igsu3mpz": `InvitationMailer`, `HelpPage.tsx`,
