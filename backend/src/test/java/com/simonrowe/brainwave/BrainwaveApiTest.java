@@ -36,7 +36,8 @@ class BrainwaveApiTest extends AbstractIntegrationTest {
 
   private static final String API = "/api/brainwave";
   private static final String PIP = """
-      {"nickname":"Pip","mascot":"fox","year":3,"pictures":["bike","moon","socks"]}""";
+      {"nickname":"Pip","mascot":"fox","year":3}""";
+  private static final String PICTURES = "[\"bike\",\"moon\",\"socks\"]";
 
   @Autowired
   private BrainwaveMongo mongo;
@@ -80,8 +81,15 @@ class BrainwaveApiTest extends AbstractIntegrationTest {
         {"childId":"%s","pictures":%s}""".formatted(child, pictures));
   }
 
+  private ResultActions choose(final String laptop, final String child, final String pictures)
+      throws Exception {
+    return send(post(API + "/play/pictures").header(PlaySessionFilter.HEADER, laptop), """
+        {"childId":"%s","pictures":%s}""".formatted(child, pictures));
+  }
+
+  /** Pip's first time playing: choosing the pictures signs them in. */
   private String signInPip(final String laptop, final String child) throws Exception {
-    return read(signIn(laptop, child, "[\"bike\",\"moon\",\"socks\"]"), "$.token");
+    return read(choose(laptop, child, PICTURES), "$.token");
   }
 
   private ResultActions asChild(final MockHttpServletRequestBuilder request) throws Exception {
@@ -139,11 +147,62 @@ class BrainwaveApiTest extends AbstractIntegrationTest {
   void wrongPicturesAreLockedOutAfterFiveTriesEvenIfTheSixthIsRight() throws Exception {
     final String child = addPip("a");
     final String laptop = setUpLaptop("a");
+    signInPip(laptop, child);
     for (int attempt = 0; attempt < SecretPictures.TRIES; attempt++) {
       signIn(laptop, child, "[\"moon\",\"bike\",\"socks\"]").andExpect(status().isForbidden());
     }
-    signIn(laptop, child, "[\"bike\",\"moon\",\"socks\"]")
-        .andExpect(status().isTooManyRequests());
+    signIn(laptop, child, PICTURES).andExpect(status().isTooManyRequests());
+
+    // A grown-up letting them choose again ends the wait on that laptop.
+    mockMvc.perform(delete(API + "/family/children/" + child + "/pictures").with(grownUp("a")))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.children[0].choosing").value(true));
+    choose(laptop, child, "[\"moon\",\"moon\",\"ball\"]").andExpect(status().isOk());
+    signIn(laptop, child, PICTURES).andExpect(status().isForbidden());
+    signIn(laptop, child, "[\"moon\",\"moon\",\"ball\"]").andExpect(status().isOk());
+  }
+
+  @Test
+  void childChoosesTheirOwnPicturesOnceAndKeepsThemWhenTheirDetailsChange() throws Exception {
+    final String child = addPip("a");
+    final String laptop = setUpLaptop("a");
+    final MockHttpServletRequestBuilder who =
+        get(API + "/play/who").header(PlaySessionFilter.HEADER, laptop);
+    mockMvc.perform(who).andExpect(jsonPath("$[0].choosing").value(true));
+    signIn(laptop, child, PICTURES).andExpect(status().isConflict());
+    for (final String wrong : List.of("[\"bike\"]", "[\"bike\",\"moon\",\"cat\"]",
+        "[\"bike\",\"moon\",null]", "null")) {
+      choose(laptop, child, wrong).andExpect(status().isBadRequest());
+    }
+
+    final String pip = signInPip(laptop, child);
+    asChild(get(API + "/play/home").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("Pip"));
+    mockMvc.perform(who).andExpect(jsonPath("$[0].choosing").value(false));
+    choose(laptop, child, "[\"ball\",\"ball\",\"ball\"]").andExpect(status().isConflict());
+
+    send(put(API + "/family/children/" + child).with(grownUp("a")), """
+        {"nickname":"Pippa","mascot":"owl","year":4}""").andExpect(status().isOk())
+        .andExpect(jsonPath("$.children[0].nickname").value("Pippa"))
+        .andExpect(jsonPath("$.children[0].mascot").value("owl"))
+        .andExpect(jsonPath("$.children[0].year").value(4))
+        .andExpect(jsonPath("$.children[0].scanDay").value("FRIDAY"))
+        .andExpect(jsonPath("$.children[0].choosing").value(false));
+    signIn(laptop, child, PICTURES).andExpect(status().isOk());
+  }
+
+  @Test
+  void onlyTheChildsOwnLaptopAndGrownUpCanSetOrForgetTheirPictures() throws Exception {
+    final String child = addPip("a");
+    choose(setUpLaptop("b"), child, PICTURES).andExpect(status().isNotFound());
+    final String laptop = setUpLaptop("a");
+    final String pip = signInPip(laptop, child);
+    choose(pip, child, PICTURES).andExpect(status().isForbidden());
+    send(post(API + "/play/pictures").with(grownUp("a")), "{}").andExpect(status().isForbidden());
+    final String forget = API + "/family/children/" + child + "/pictures";
+    mockMvc.perform(delete(forget).with(grownUp("b"))).andExpect(status().isNotFound());
+    mockMvc.perform(delete(forget).header(PlaySessionFilter.HEADER, laptop))
+        .andExpect(status().isUnauthorized());
+    signIn(laptop, child, PICTURES).andExpect(status().isOk());
   }
 
   @Test
@@ -288,7 +347,7 @@ class BrainwaveApiTest extends AbstractIntegrationTest {
   @Test
   void checksWhatGrownUpsType() throws Exception {
     for (final String bad : List.of(PIP.replace("Pip", " "), PIP.replace("fox", "wolf"),
-        PIP.replace("3,", "9,"), PIP.replace("bike", "tank"))) {
+        PIP.replace("3}", "9}"))) {
       send(post(API + "/family/children").with(grownUp("a")), bad)
           .andExpect(status().isBadRequest());
     }

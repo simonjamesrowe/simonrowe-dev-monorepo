@@ -34,12 +34,18 @@ watchdog would restart the live site's frontend for it.
 | | Signs in with | Can reach |
 | --- | --- | --- |
 | Grown-up | Auth0, `DEV_PORTAL_ADMIN` | `/api/brainwave/family/**` |
-| A laptop that is set up | A token kept in its local storage for a year | The children's nicknames, and checking their pictures. Nothing else |
+| A laptop that is set up | A token kept in its local storage for a year | The children's nicknames, and choosing or checking their pictures. Nothing else |
 | A child | A token for 12 hours, after three secret pictures. Gone when the tab closes | `/api/brainwave/play/**`, for that child only |
 
 Only hashes of the tokens are stored. The child's id always comes from the token, never from the
 request. Five wrong tries at the pictures pause that child's sign-in for five minutes. Removing a laptop
 in Settings signs out any child on it.
+
+**Each child chooses their own pictures**, the first time they play on a set-up laptop, and taps them
+twice so they know they can remember them. If they forget, open Settings, **Change** beside their
+name, then **Let them choose new secret pictures**. It takes effect at once, and also ends a
+five-minute wait on the laptop where they choose. Until they choose, whoever is on the laptop can
+choose for them; the same button puts that right.
 
 **The pictures are not a password.** They stop a brother or sister playing as someone else, on a
 laptop a grown-up has already set up.

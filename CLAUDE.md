@@ -281,6 +281,15 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- children-choose-own-pictures: **In the learning game each child chooses their own three secret
+  pictures the first time they play**, not the grown-up who adds them. Load-bearing bits:
+  - `Child.pictureHash` null means "still to choose" (`choosing` on the API). `POST
+    /api/brainwave/play/pictures`, from the laptop's own session, sets it with one update
+    conditional on null, and signs the child in. A second choice answers 409.
+  - A 409 from either sign-in call makes the page fetch the children again, so it moves to the
+    right screen by itself when a grown-up has just changed which one applies.
+  - **`changeChild` sets named fields, never saves the whole child**, or it would write over
+    pictures being chosen at the same moment.
 - learning-game-rename: **Brainwave is now called "Not Learning is Concerning", at `notlearningisconcerning.simonrowe.dev`.**
   Only what people see changed. The package, `/api/brainwave`, `BRAINWAVE_*`, the database, the
   volume and the `bw-` styles keep the old name: the children's progress is stored under it. Load-bearing bits:

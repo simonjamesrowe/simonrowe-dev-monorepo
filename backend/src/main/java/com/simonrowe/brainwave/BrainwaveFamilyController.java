@@ -100,6 +100,14 @@ public class BrainwaveFamilyController {
     return families.view(jwt.getSubject());
   }
 
+  /** Lets a child choose new secret pictures, for when they forget. */
+  @DeleteMapping("/children/{id}/pictures")
+  public FamilyView forgetPictures(@AuthenticationPrincipal final Jwt jwt,
+      @PathVariable final String id) {
+    families.forgetPictures(jwt.getSubject(), id);
+    return families.view(jwt.getSubject());
+  }
+
   /** Removes a child and everything about them. There is no undo. */
   @DeleteMapping("/children/{id}")
   public FamilyView removeChild(@AuthenticationPrincipal final Jwt jwt,

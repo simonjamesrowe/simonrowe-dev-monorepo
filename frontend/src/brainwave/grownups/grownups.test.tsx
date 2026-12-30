@@ -17,7 +17,7 @@ const word = (over: Partial<FamilyWord> = {}): FamilyWord => ({
   id: 'minute', text: 'minute', source: 'SCHOOL', sentence: 'Wait a minute.', clip: 'm.mp3', problem: null, ...over,
 })
 const child = (over: Partial<FamilyChild> = {}): FamilyChild => ({
-  id: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, scanDay: 'FRIDAY', words: [], wordsAddedOn: null, ...over,
+  id: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, scanDay: 'FRIDAY', words: [], wordsAddedOn: null, choosing: false, ...over,
 })
 const FAMILY: Family = {
   reminderEmail: null, children: [child(), child({ id: 'zig', nickname: 'Ziggy', mascot: 'owl', year: 6, scanDay: 'MONDAY' })],
@@ -97,25 +97,36 @@ describe('scanning the week’s words', () => {
 })
 
 describe('setting up', () => {
-  it('starts with adding a child, and will not save one without three pictures', async () => {
+  it('starts with adding a child, who chooses their own pictures later', async () => {
     const { api } = open('/grown-ups', { addChild: vi.fn().mockResolvedValue(FAMILY) }, { ...FAMILY, children: [] })
-    await userEvent.type(await screen.findByLabelText(/Nickname/), 'Pip')
-    const add = screen.getByRole('button', { name: 'Add child' })
+    const add = await screen.findByRole('button', { name: 'Add child' })
     expect(add).toBeDisabled()
+    await userEvent.type(screen.getByLabelText(/Nickname/), 'Pip')
     await userEvent.selectOptions(screen.getByLabelText('School year'), '6')
-    for (const picture of ['moon', 'socks', 'moon']) await userEvent.click(screen.getByRole('button', { name: picture }))
+    expect(screen.getByText(/They choose their own three secret pictures/)).toBeInTheDocument()
     await userEvent.click(add)
     await waitFor(() => expect(api.addChild).toHaveBeenCalledWith({
-      nickname: 'Pip', mascot: 'fox', year: 6, scanDay: 'MONDAY', pictures: ['moon', 'socks', 'moon'],
+      nickname: 'Pip', mascot: 'fox', year: 6, scanDay: 'MONDAY',
     }))
   })
 
-  it('keeps the pictures a child has when only their year changes', async () => {
+  it('lets a child who has forgotten their pictures choose new ones', async () => {
+    const choosing = { ...FAMILY, children: [child({ choosing: true }), FAMILY.children[1]] }
+    const { api } = open('/grown-ups/settings', { forgetPictures: vi.fn().mockResolvedValue(choosing) })
+    await userEvent.click(await screen.findByRole('button', { name: 'Change Pip' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Let Pip choose new secret pictures' }))
+    expect(await screen.findByText(/Pip will choose their own three secret pictures/)).toBeInTheDocument()
+    expect(api.forgetPictures).toHaveBeenCalledWith('pip')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText(/Hasn’t chosen secret pictures yet/)).toBeInTheDocument()
+  })
+
+  it('changes a child’s year', async () => {
     const { api } = open('/grown-ups/settings', { changeChild: vi.fn().mockResolvedValue(FAMILY) })
     await userEvent.click(await screen.findByRole('button', { name: 'Change Pip' }))
     await userEvent.selectOptions(screen.getByLabelText('School year'), '4')
     await userEvent.click(within(screen.getByLabelText('School year').closest('form')!).getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(api.changeChild).toHaveBeenCalledWith('pip', expect.objectContaining({ year: 4, pictures: [] })))
+    await waitFor(() => expect(api.changeChild).toHaveBeenCalledWith('pip', expect.objectContaining({ year: 4 })))
   })
 
   it('leaves the laptop ready for a child, with the grown-up and any earlier child signed out', async () => {

@@ -35,7 +35,6 @@ public class BrainwaveFamilyService {
   private final MongoTemplate mongo;
   private final WordLibrary words;
   private final PlaySessions sessions;
-  private final SecretPictures pictures;
   private final VoiceAllowance allowance;
   private final WordVoice voice;
   private final BrainwaveProperties properties;
@@ -43,13 +42,12 @@ public class BrainwaveFamilyService {
   private final Clock clock;
 
   public BrainwaveFamilyService(final BrainwaveMongo mongo, final WordLibrary words,
-      final PlaySessions sessions, final SecretPictures pictures, final VoiceAllowance allowance,
-      final WordVoice voice, final BrainwaveProperties properties, final MathsService maths,
+      final PlaySessions sessions, final VoiceAllowance allowance, final WordVoice voice,
+      final BrainwaveProperties properties, final MathsService maths,
       final Clock clock) {
     this.mongo = mongo.template();
     this.words = words;
     this.sessions = sessions;
-    this.pictures = pictures;
     this.allowance = allowance;
     this.voice = voice;
     this.properties = properties;
@@ -57,9 +55,13 @@ public class BrainwaveFamilyService {
     this.clock = clock;
   }
 
-  /** A child as the grown-up set them up, with this week's school words. */
+  /**
+   * A child as the grown-up set them up, with this week's school words.
+   *
+   * @param choosing whether the child still has to choose their secret pictures
+   */
   public record ChildView(String id, String nickname, String mascot, int year, DayOfWeek scanDay,
-      List<WordView> words, String wordsAddedOn) {
+      List<WordView> words, String wordsAddedOn, boolean choosing) {
   }
 
   /** A laptop that is set up. */
@@ -100,9 +102,8 @@ public class BrainwaveFamilyService {
       List<Mistake> mistakes, MathsView maths) {
   }
 
-  /** A child's details. Pictures may be left out to keep the ones already set. */
-  public record ChildDetails(String nickname, String mascot, int year, DayOfWeek scanDay,
-      List<String> pictures) {
+  /** A child's details. The child chooses their own secret pictures, the first time they play. */
+  public record ChildDetails(String nickname, String mascot, int year, DayOfWeek scanDay) {
   }
 
   /** The grown-up's family, made the first time they open the app. */
@@ -122,7 +123,7 @@ public class BrainwaveFamilyService {
       return new ChildView(child.id(), child.nickname(), child.mascot(), child.year(),
           child.scanDay(), set == null ? List.of() : set.words().stream()
               .filter(held::containsKey).map(id -> WordView.of(held.get(id))).toList(),
-          set == null ? null : set.addedOn());
+          set == null ? null : set.addedOn(), child.choosing());
     }).toList();
     final List<DeviceView> devices = sessions.devices(family.id()).stream()
         .map(device -> new DeviceView(device.sessionId(), device.label(),
@@ -150,7 +151,7 @@ public class BrainwaveFamilyService {
     check(details);
     final Child child = new Child(UUID.randomUUID().toString(), family.id(),
         details.nickname().strip(), details.mascot(), details.year(),
-        pictures.hash(details.pictures()), scanDay(details), clock.instant());
+        null, scanDay(details), clock.instant());
     mongo.insert(child);
     return child.id();
   }
@@ -158,10 +159,16 @@ public class BrainwaveFamilyService {
   void changeChild(final String subject, final String childId, final ChildDetails details) {
     final Child held = child(subject, childId);
     check(details);
-    mongo.save(new Child(held.id(), held.familyId(), details.nickname().strip(),
-        details.mascot(), details.year(),
-        details.pictures() == null || details.pictures().isEmpty() ? held.pictureHash()
-            : pictures.hash(details.pictures()), scanDay(details), held.createdAt()));
+    // Only these fields, so pictures the child chooses at the same moment are not written over.
+    mongo.updateFirst(WordLibrary.byId(held.id()),
+        new Update().set("nickname", details.nickname().strip()).set("mascot", details.mascot())
+            .set("year", details.year()).set("scanDay", scanDay(details)), Child.class);
+  }
+
+  /** Forgets the child's secret pictures, so they choose new ones the next time they play. */
+  void forgetPictures(final String subject, final String childId) {
+    mongo.updateFirst(WordLibrary.byId(child(subject, childId).id()),
+        new Update().unset("pictureHash"), Child.class);
   }
 
   void removeChild(final String subject, final String childId) {

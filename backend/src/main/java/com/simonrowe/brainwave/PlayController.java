@@ -36,8 +36,12 @@ public class PlayController {
     this.clips = clips;
   }
 
-  /** A child to choose on the sign-in screen. */
-  public record Who(String childId, String nickname, String mascot, int year) {
+  /**
+   * A child to choose on the sign-in screen.
+   *
+   * @param choosing whether they still have to choose their secret pictures
+   */
+  public record Who(String childId, String nickname, String mascot, int year, boolean choosing) {
   }
 
   /** A child's choice of themselves and their three secret pictures, in order. */
@@ -63,17 +67,39 @@ public class PlayController {
   @GetMapping("/who")
   public List<Who> who(@AuthenticationPrincipal final Player device) {
     return play.family(device.familyId()).stream().map(child ->
-        new Who(child.id(), child.nickname(), child.mascot(), child.year())).toList();
+        new Who(child.id(), child.nickname(), child.mascot(), child.year(),
+            child.choosing())).toList();
   }
 
   @PostMapping("/sign-in")
   public SignedIn signIn(@AuthenticationPrincipal final Player device,
       @RequestBody final SignIn request) {
-    final Child child = play.family(device.familyId()).stream()
-        .filter(found -> found.id().equals(request.childId())).findFirst()
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Who is that?"));
+    final Child child = childOn(device, request);
+    if (child.choosing()) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT,
+          "It’s time to choose new secret pictures.");
+    }
     pictures.check(device, child, request.pictures());
     return new SignedIn(sessions.addChild(device, child.id()));
+  }
+
+  /** A child's own choice of secret pictures, the first time they play. It signs them in too. */
+  @PostMapping("/pictures")
+  public SignedIn choosePictures(@AuthenticationPrincipal final Player device,
+      @RequestBody final SignIn request) {
+    final Child child = childOn(device, request);
+    if (!play.choosePictures(child.id(), pictures.hash(request.pictures()))) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT,
+          "You already have secret pictures. Tap those.");
+    }
+    pictures.startAgain(device, child);
+    return new SignedIn(sessions.addChild(device, child.id()));
+  }
+
+  private Child childOn(final Player device, final SignIn request) {
+    return play.family(device.familyId()).stream()
+        .filter(found -> found.id().equals(request.childId())).findFirst()
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Who is that?"));
   }
 
   @PostMapping("/sign-out")
