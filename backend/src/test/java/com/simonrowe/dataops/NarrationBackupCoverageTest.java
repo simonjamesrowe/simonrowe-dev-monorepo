@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.mongodb.client.MongoClient;
+import com.simonrowe.brainwave.BrainwaveArchive;
 import com.simonrowe.AbstractIntegrationTest;
 import com.simonrowe.embedding.ElasticsearchBackupService;
 import com.simonrowe.narration.Narration;
@@ -120,7 +121,8 @@ class NarrationBackupCoverageTest extends AbstractIntegrationTest {
         UPLOADS.resolve("coparent-receipts").toString(),
         UPLOADS.resolve("coparent-documents").toString(),
         UPLOADS.resolve("coparent-concerns").toString(),
-        UPLOADS.resolve("meal-images").toString());
+        UPLOADS.resolve("meal-images").toString(),
+        new BrainwaveArchive(mock(MongoTemplate.class), "brainwave-media/"));
 
     restore.restoreCollections(archive);
 

@@ -140,6 +140,18 @@ class GoogleTextToSpeechProviderTest {
     server.verify();
   }
 
+  @Test
+  void sendsPauseTagsAsMarkupSoTheyAreNotReadAloud() {
+    server.expect(requestTo("https://texttospeech.googleapis.com/v1/text:synthesize"))
+        .andExpect(jsonPath("$.input.markup").value("eight. [pause] Eight ducks."))
+        .andExpect(jsonPath("$.input.text").doesNotExist())
+        .andRespond(withSuccess("{\"audioContent\":\"SUQzBA==\"}",
+            MediaType.APPLICATION_JSON));
+
+    provider.synthesizeMarkup("eight. [pause] Eight ducks.");
+    server.verify();
+  }
+
   /**
    * Without this header, user Application Default Credentials — the documented
    * local-development path — get a 403 telling us the API "requires a quota project", and

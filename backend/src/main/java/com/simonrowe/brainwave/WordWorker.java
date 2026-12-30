@@ -1,0 +1,265 @@
+package com.simonrowe.brainwave;
+
+import com.simonrowe.brainwave.Word.Source;
+import com.simonrowe.brainwave.WordWriter.Written;
+import com.simonrowe.brainwave.WordVoice.Recording;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * Gets words ready before they are needed: sentences for school words, recordings for everything,
+ * and new extra words before any child runs out. One small piece of work each time it runs, so a
+ * restart loses almost nothing and it never holds a thread for long.
+ */
+@Component
+public class WordWorker {
+
+  static final int MAX_FAILURES = 5;
+  static final String NO_SENTENCE = "No sentence could be written for this. Write one.";
+  static final String NO_RECORDING = "This could not be recorded.";
+  /** Unseen extra words kept ready for each child: more than a keen child does in a day. */
+  static final int KEEP_READY = 60;
+  private static final int NEW_WORDS = 25;
+  private static final int CLIPS_A_RUN = 5;
+  private static final Duration FIRST_REST = Duration.ofMinutes(5);
+  private static final Duration LONGEST_REST = Duration.ofHours(3);
+  private static final Logger LOG = LoggerFactory.getLogger(WordWorker.class);
+
+  private final MongoTemplate mongo;
+  private final WordLibrary words;
+  private final WordBook book;
+  private final WordWriter writer;
+  private final WordVoice voice;
+  private final BrainwaveProperties properties;
+  private final Clock clock;
+  private final Rest writing = new Rest("writing sentences");
+  private final Rest speaking = new Rest("recording");
+
+  public WordWorker(final BrainwaveMongo mongo, final WordLibrary words, final WordBook book,
+      final WordWriter writer, final WordVoice voice, final BrainwaveProperties properties,
+      final Clock clock) {
+    this.mongo = mongo.template();
+    this.words = words;
+    this.book = book;
+    this.writer = writer;
+    this.voice = voice;
+    this.properties = properties;
+    this.clock = clock;
+  }
+
+  @Scheduled(initialDelayString = "${brainwave.worker-initial-delay:60s}",
+      fixedDelayString = "${brainwave.worker-delay:20s}")
+  void scheduled() {
+    if (properties.enabled() && properties.workerEnabled()) {
+      run();
+    }
+  }
+
+  /** Does the most pressing piece of work and says whether there was any. */
+  boolean run() {
+    return attempt(writing, this::writeSchoolSentences)
+        || attempt(speaking, this::recordClips)
+        || attempt(writing, this::addExtraWords);
+  }
+
+  /**
+   * Does one kind of work, unless what it depends on failed a moment ago. The model and the voice
+   * rest separately, so words that already have a sentence are still recorded while the model is
+   * down. Each rest in a row is longer, so a word's few tries are not all spent on one outage.
+   */
+  private boolean attempt(final Rest rest, final BooleanSupplier work) {
+    if (clock.instant().isBefore(rest.until)) {
+      return false;
+    }
+    try {
+      final boolean worked = work.getAsBoolean();
+      if (worked) {
+        rest.next = FIRST_REST;
+      }
+      return worked;
+    } catch (RuntimeException failure) {
+      rest.until = clock.instant().plus(rest.next);
+      LOG.warn("Brainwave is resting from {} for {} after a failure: {}", rest.kind, rest.next,
+          failure.toString());
+      final Duration longer = rest.next.multipliedBy(3);
+      rest.next = longer.compareTo(LONGEST_REST) > 0 ? LONGEST_REST : longer;
+      return false;
+    }
+  }
+
+  /** When one kind of work may be tried again. Only the one scheduled thread touches it. */
+  private static final class Rest {
+
+    private final String kind;
+    private Instant until = Instant.MIN;
+    private Duration next = FIRST_REST;
+
+    private Rest(final String kind) {
+      this.kind = kind;
+    }
+  }
+
+  private boolean writeSchoolSentences() {
+    final List<Word> waiting = mongo.find(Query.query(Criteria.where("source").is(Source.SCHOOL)
+        .and("sentence").is(null).and("failures").lt(MAX_FAILURES))
+        .with(Sort.by("failures", "createdAt")).limit(WordWriter.BATCH), Word.class);
+    if (waiting.isEmpty()) {
+      return false;
+    }
+    // Counted first, so a call that hangs or fails is still one try.
+    waiting.forEach(this::countFailure);
+    final Map<String, Written> written =
+        writer.write(waiting.stream().map(Word::text).toList(), null);
+    for (final Word word : waiting) {
+      final Written result = written.get(word.id());
+      final Update update = new Update();
+      if (result != null && result.sentence() != null) {
+        update.set("sentence", result.sentence()).set("failures", 0)
+            .set("problem", result.ambiguous() ? WordLibrary.LISTEN : null);
+      } else if (word.failures() + 1 >= MAX_FAILURES) {
+        update.set("problem", NO_SENTENCE);
+      } else {
+        continue;
+      }
+      mongo.updateFirst(WordLibrary.byId(word.id()), update, Word.class);
+    }
+    return true;
+  }
+
+  private boolean recordClips() {
+    if (!voice.configured()) {
+      return false;
+    }
+    int made = 0;
+    for (final Source source : List.of(Source.SCHOOL, Source.STATUTORY, Source.EXTRA)) {
+      final List<Word> waiting = mongo.find(Query.query(Criteria.where("source").is(source)
+          .and("clip").is(null).and("sentence").ne(null).and("failures").lt(MAX_FAILURES))
+          .with(Sort.by("failures", "createdAt", "position")).limit(CLIPS_A_RUN - made),
+          Word.class);
+      for (final Word word : waiting) {
+        if (!record(word)) {
+          return made > 0;
+        }
+        made++;
+      }
+      if (made >= CLIPS_A_RUN) {
+        break;
+      }
+    }
+    return made > 0;
+  }
+
+  /** Records one word, or returns false when the month's allowance is used up. */
+  private boolean record(final Word word) {
+    countFailure(word);
+    final Optional<Recording> recording = voice.record(word);
+    if (recording.isEmpty()) {
+      mongo.updateFirst(WordLibrary.byId(word.id()),
+          new Update().set("failures", word.failures()), Word.class);
+      return false;
+    }
+    final Update update = new Update().set("clip", recording.get().clip()).set("failures", 0);
+    if (recording.get().problem() != null) {
+      update.set("problem", recording.get().problem());
+    }
+    // Only onto the sentence that was spoken: a grown-up may have changed it meanwhile.
+    mongo.updateFirst(Query.query(Criteria.where("_id").is(word.id())
+        .and("sentence").is(word.sentence())), update, Word.class);
+    return true;
+  }
+
+  private void countFailure(final Word word) {
+    final Update update = new Update().inc("failures", 1);
+    if (word.failures() + 1 >= MAX_FAILURES && word.sentence() != null) {
+      update.set("problem", NO_RECORDING);
+    }
+    mongo.updateFirst(WordLibrary.byId(word.id()), update, Word.class);
+  }
+
+  private boolean addExtraWords() {
+    if (!voice.configured()) {
+      return false; // An extra word is only ever used spoken, so there is nothing to prepare.
+    }
+    for (final Child child : mongo.findAll(Child.class)) {
+      final Set<String> seen = words.stickersOf(child.id()).stream().map(Sticker::wordId)
+          .collect(Collectors.toSet());
+      for (final String band : WordLibrary.bands(child)) {
+        final long ready = mongo.find(Query.query(Criteria.where("source").is(Source.EXTRA)
+            .and("band").is(band).and("problem").is(null)), Word.class).stream()
+            .filter(word -> !seen.contains(word.id())).count();
+        if (ready >= KEEP_READY) {
+          break; // The years below are only for a child who has used up their own.
+        }
+        if (addFrom(child, band)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /** Adds words for one spelling pattern: this week's if there is one, else the least covered. */
+  private boolean addFrom(final Child child, final String band) {
+    final List<Word> held = mongo.find(Query.query(Criteria.where("_id").exists(true)),
+        Word.class);
+    final Set<String> heldIds = held.stream().map(Word::id)
+        .collect(Collectors.toCollection(HashSet::new));
+    final Map<String, Long> covered = held.stream()
+        .collect(Collectors.groupingBy(Word::pattern, Collectors.counting()));
+    final Set<String> thisWeek = words.currentSet(child.id())
+        .map(set -> words.byIds(set.words()).values().stream().map(Word::pattern)
+            .collect(Collectors.toSet())).orElse(Set.of());
+    final List<SpellingPattern> patterns = new ArrayList<>(book.patterns(band));
+    patterns.sort(Comparator.<SpellingPattern>comparingInt(pattern ->
+        thisWeek.contains(pattern.key()) && covered.getOrDefault(pattern.key(), 0L) < KEEP_READY
+            ? 0 : 1).thenComparing(pattern -> covered.getOrDefault(pattern.key(), 0L)));
+    for (final SpellingPattern pattern : patterns) {
+      final List<WordBook.Candidate> candidates = book.candidates(pattern, heldIds, NEW_WORDS);
+      if (!candidates.isEmpty()) {
+        add(pattern, band, candidates);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private void add(final SpellingPattern pattern, final String band,
+      final List<WordBook.Candidate> candidates) {
+    final Map<String, Written> written = writer.write(
+        candidates.stream().map(WordBook.Candidate::word).toList(), pattern.label());
+    if (written.isEmpty()) {
+      throw new IllegalStateException("The model returned no sentences");
+    }
+    int kept = 0;
+    for (final WordBook.Candidate candidate : candidates) {
+      final Written result = written.get(candidate.word());
+      // Nobody listens to extra words, so one that could be said wrongly is simply not used.
+      final boolean use = result != null && result.sentence() != null && result.suitable()
+          && result.fits() && !result.ambiguous();
+      mongo.save(new Word(candidate.word(), candidate.word(),
+          use ? Source.EXTRA : Source.LEFT_OUT, band, pattern.key(), 0, candidate.level(),
+          candidate.tricky(), use ? result.sentence() : null, null, null, 0, clock.instant()));
+      kept += use ? 1 : 0;
+    }
+    LOG.info("Brainwave added {} of {} words for {}", kept, candidates.size(), pattern.key());
+  }
+}

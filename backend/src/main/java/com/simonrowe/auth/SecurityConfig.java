@@ -1,5 +1,8 @@
 package com.simonrowe.auth;
 
+import com.simonrowe.brainwave.BrainwaveFeatureFilter;
+import com.simonrowe.brainwave.PlaySessionFilter;
+import com.simonrowe.brainwave.PlaySessions;
 import com.simonrowe.coparent.config.CoparentFeatureFilter;
 import com.simonrowe.coparent.config.CoparentProperties;
 import com.simonrowe.coparent.passkey.PasskeyService;
@@ -23,6 +26,11 @@ public class SecurityConfig {
   /** Opens the meals app and nothing else, for someone who should not be a site admin. */
   static final String MEALS_ROLE = "MEALS_USER";
 
+  /** A laptop a grown-up set up for Brainwave: it may list the children and sign one in. */
+  static final String BRAINWAVE_DEVICE_ROLE = "BRAINWAVE_DEVICE";
+  /** A child playing Brainwave. Never held by an Auth0 user (PlaySessionFilter grants it). */
+  static final String BRAINWAVE_CHILD_ROLE = "BRAINWAVE_CHILD";
+
   // java:S4502: CSRF protection guards credentials the browser attaches by itself (a session
   // cookie, HTTP basic). This chain authenticates only a bearer JWT read from the
   // Authorization header and creates no session, so a cross-site request carries nothing
@@ -33,6 +41,8 @@ public class SecurityConfig {
       final HttpSecurity http,
       final RolesJwtAuthenticationConverter rolesConverter,
       final CoparentFeatureFilter coparentFeatureFilter,
+      final BrainwaveFeatureFilter brainwaveFeatureFilter,
+      final ObjectProvider<PlaySessions> playSessions,
       final ObjectProvider<PasskeyService> passkeys,
       final ObjectProvider<CoparentProperties> coparentProperties
   ) throws Exception {
@@ -47,6 +57,13 @@ public class SecurityConfig {
             // narrower admin path must come before the meals-wide rule that would match it.
             .requestMatchers("/api/meals/admin/**").hasRole(ADMIN_ROLE)
             .requestMatchers("/api/meals/**").hasAnyRole(ADMIN_ROLE, MEALS_ROLE)
+            // Brainwave (spec 060): a laptop's own session can only list the family's children and
+            // sign one in, and a child's can only play. Everything else is for the owner until
+            // friends are invited. Order matters: the narrower play paths come first.
+            .requestMatchers("/api/brainwave/play/who", "/api/brainwave/play/sign-in")
+            .hasRole(BRAINWAVE_DEVICE_ROLE)
+            .requestMatchers("/api/brainwave/play/**").hasRole(BRAINWAVE_CHILD_ROLE)
+            .requestMatchers("/api/brainwave/**").hasRole(ADMIN_ROLE)
             // Favourites are globally shared: reads are public, only writes need a session.
             .requestMatchers(HttpMethod.PUT, "/api/favourites/**").authenticated()
             .requestMatchers(HttpMethod.DELETE, "/api/favourites/**").authenticated()
@@ -95,9 +112,12 @@ public class SecurityConfig {
             session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
         )
         .addFilterBefore(coparentFeatureFilter, BearerTokenAuthenticationFilter.class)
+        .addFilterBefore(brainwaveFeatureFilter, BearerTokenAuthenticationFilter.class)
         // After the bearer filter, so an Auth0 token, when sent, always wins; this signs in only
         // a CoParent request that carries a passkey session instead (PasskeySessionFilter).
         .addFilterAfter(new PasskeySessionFilter(passkeys, coparentProperties),
+            BearerTokenAuthenticationFilter.class)
+        .addFilterAfter(new PlaySessionFilter(playSessions),
             BearerTokenAuthenticationFilter.class);
     return http.build();
   }

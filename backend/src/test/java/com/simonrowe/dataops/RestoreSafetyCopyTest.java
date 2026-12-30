@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.mongodb.client.MongoClient;
+import com.simonrowe.brainwave.BrainwaveArchive;
 import com.simonrowe.embedding.ElasticsearchBackupService;
 import com.simonrowe.narration.NarrationRestoreValidator;
 import com.simonrowe.search.IndexService;
@@ -153,7 +154,7 @@ class RestoreSafetyCopyTest {
         mock(MongoTemplate.class, RETURNS_DEEP_STUBS), drive, operations,
         mock(ElasticsearchBackupService.class), path("uploads"), path("school-attachments"),
         path("coparent-receipts"), path("coparent-documents"), path("coparent-concerns"),
-        path("meal-images"));
+        path("meal-images"), brainwave());
   }
 
   private RestoreService restoreService() {
@@ -161,6 +162,12 @@ class RestoreSafetyCopyTest {
         mock(MongoTemplate.class, RETURNS_DEEP_STUBS), drive, operations, backups, index,
         mock(ElasticsearchBackupService.class), mock(NarrationRestoreValidator.class),
         path("uploads"), path("school-attachments"), path("coparent-receipts"),
-        path("coparent-documents"), path("coparent-concerns"), path("meal-images"));
+        path("coparent-documents"), path("coparent-concerns"), path("meal-images"),
+        brainwave());
+  }
+
+  private BrainwaveArchive brainwave() {
+    return new BrainwaveArchive(mock(MongoTemplate.class, RETURNS_DEEP_STUBS),
+        path("brainwave-media"));
   }
 }

@@ -1,5 +1,6 @@
 package com.simonrowe.dataops;
 
+import com.simonrowe.brainwave.BrainwaveArchive;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -161,6 +162,16 @@ public class BackupService {
     exportDirectory(zos, Path.of(coparentConcernPath), "coparent-concerns/");
     // Recipe photos. The bundles they came from are not kept anywhere.
     exportDirectory(zos, Path.of(mealImagePath), "meal-images/");
+    // Brainwave's voice recordings. Making them again would cost weeks of voice allowance.
+    exportDirectory(zos, Path.of(brainwave.mediaPath()), BrainwaveArchive.MEDIA_PREFIX);
+  }
+
+  private void exportBrainwave(final ZipOutputStream zos,
+      final Map<String, Integer> collectionCounts) throws IOException {
+    for (final String collection : BrainwaveArchive.COLLECTIONS) {
+      exportCollection(zos, brainwave.databaseName(), collection,
+          BrainwaveArchive.entry(collection), "brainwave." + collection, collectionCounts);
+    }
   }
 
   private void exportIndex(final ZipOutputStream zos, final String index) {
@@ -186,6 +197,7 @@ public class BackupService {
   private final String coparentDocumentPath;
   private final String coparentConcernPath;
   private final String mealImagePath;
+  private final BrainwaveArchive brainwave;
 
   public BackupService(
       final MongoClient mongoClient,
@@ -199,7 +211,8 @@ public class BackupService {
       @Value("${coparent.receipt-path:coparent-receipts/}") final String coparentReceiptPath,
       @Value("${coparent.document-path:coparent-documents/}") final String coparentDocumentPath,
       @Value("${coparent.concern-path:coparent-concerns/}") final String coparentConcernPath,
-      @Value("${meals.image-path:meal-images/}") final String mealImagePath
+      @Value("${meals.image-path:meal-images/}") final String mealImagePath,
+      final BrainwaveArchive brainwave
   ) {
     this.mongoClient = mongoClient;
     this.databaseName = mongoTemplate.getDb().getName();
@@ -213,6 +226,7 @@ public class BackupService {
     this.coparentDocumentPath = coparentDocumentPath;
     this.coparentConcernPath = coparentConcernPath;
     this.mealImagePath = mealImagePath;
+    this.brainwave = brainwave;
   }
 
   /**
@@ -272,6 +286,7 @@ public class BackupService {
               "databases/coparent/collections/" + collectionName + ".json",
               "coparent." + collectionName, collectionCounts);
         }
+        exportBrainwave(zos, collectionCounts);
 
         operationsService.updateProgress("Adding media files...", 60);
         Path uploadsDir = Path.of(uploadsPath);
@@ -390,6 +405,7 @@ public class BackupService {
             "databases/coparent/collections/" + collectionName + ".json",
             "coparent." + collectionName, collectionCounts);
       }
+      exportBrainwave(zos, collectionCounts);
 
       Path uploadsDir = Path.of(uploadsPath);
       if (Files.exists(uploadsDir) && Files.isDirectory(uploadsDir)) {

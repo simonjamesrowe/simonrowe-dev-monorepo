@@ -47,6 +47,8 @@ backend/uploads/
 # (MEALS_IMAGE_PATH defaults to meal-images/ under the backend's working directory). Never commit.
 backend/meal-images/
 meal-images/
+# Brainwave's voice recordings from a local run (BRAINWAVE_MEDIA_PATH). Never commit.
+brainwave-media/
 # Accidental nested uploads tree (created when backend ran from the wrong CWD)
 backend/backend/
 

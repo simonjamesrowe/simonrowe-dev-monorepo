@@ -808,7 +808,7 @@ services:
       # same-origin: WebSocketConfig passes this list to setAllowedOrigins, and Spring rejects
       # the STOMP handshake on the Origin header regardless of who is proxying. The symptom
       # would be a page that loads perfectly and never answers.
-      CORS_ALLOWED_ORIGINS: https://simonrowe.dev,https://www.simonrowe.dev,https://term-time.simonrowe.dev,https://coparents.simonrowe.dev,https://meals.simonrowe.dev
+      CORS_ALLOWED_ORIGINS: https://simonrowe.dev,https://www.simonrowe.dev,https://term-time.simonrowe.dev,https://coparents.simonrowe.dev,https://meals.simonrowe.dev,https://brainwave.simonrowe.dev
       MANAGEMENT_SERVER_PORT: "8081"
       SPRING_THREADS_VIRTUAL_ENABLED: "true"
       OTEL_SERVICE_NAME: simonrowe-backend
@@ -954,6 +954,12 @@ services:
       COPARENT_CONCERN_PATH: /workspace/coparent-concerns/
       # Meals recipe photos (spec 053): from copyrighted books, so never under uploads/.
       MEALS_IMAGE_PATH: /workspace/meal-images/
+      # Brainwave (spec 060). Off until BRAINWAVE_ENABLED is set in .env, once the hostname is an
+      # allowed callback in Auth0. Recordings are on their own volume, never under uploads/.
+      BRAINWAVE_ENABLED: ${BRAINWAVE_ENABLED:-false}
+      BRAINWAVE_APP_URL: https://brainwave.simonrowe.dev
+      BRAINWAVE_EMAIL_ENABLED: ${BRAINWAVE_EMAIL_ENABLED:-true}
+      BRAINWAVE_MEDIA_PATH: /workspace/brainwave-media/
     volumes:
       - backend-uploads:/workspace/uploads
       # CoParent expense receipts, served only by ExpenseReceiptController after a family
@@ -966,6 +972,7 @@ services:
       # Concerns-log evidence, served only by ConcernController to the parent who wrote it.
       - coparent-concerns:/workspace/coparent-concerns
       - meal-images:/workspace/meal-images
+      - brainwave-media:/workspace/brainwave-media
       # The original bytes of PDFs that arrived as school email attachments, served by
       # SchoolAttachmentController. Deliberately NOT inside backend-uploads: /workspace/uploads
       # is published by a ResourceHandlerRegistry mapping with no authorisation of any kind,
@@ -1785,6 +1792,8 @@ volumes:
   coparent-concerns:
   # Meals recipe photos, served only to the signed-in owner. Backed up as meal-images/.
   meal-images:
+  # Brainwave's voice recordings, served only to signed-in children and grown-ups. Backed up.
+  brainwave-media:
   portainer-data:
   langfuse-db-data:
   langfuse-clickhouse-data:

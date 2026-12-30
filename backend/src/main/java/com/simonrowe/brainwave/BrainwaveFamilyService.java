@@ -1,0 +1,256 @@
+package com.simonrowe.brainwave;
+
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+/** What a grown-up sees and sets for their own family. */
+@Service
+public class BrainwaveFamilyService {
+
+  static final Set<String> MASCOTS = Set.of("fox", "owl", "hare", "frog", "badger", "robin");
+  private static final int MAX_CHILDREN = 6;
+  private static final int MAX_NICKNAME = 20;
+  private static final int MAX_LABEL = 40;
+  /** How far back the list of what went wrong looks. */
+  private static final int MISTAKE_DAYS = 28;
+  private static final int MAX_MISTAKES = 60;
+
+  private final MongoTemplate mongo;
+  private final WordLibrary words;
+  private final PlaySessions sessions;
+  private final SecretPictures pictures;
+  private final VoiceAllowance allowance;
+  private final WordVoice voice;
+  private final BrainwaveProperties properties;
+  private final Clock clock;
+
+  public BrainwaveFamilyService(final BrainwaveMongo mongo, final WordLibrary words,
+      final PlaySessions sessions, final SecretPictures pictures, final VoiceAllowance allowance,
+      final WordVoice voice, final BrainwaveProperties properties, final Clock clock) {
+    this.mongo = mongo.template();
+    this.words = words;
+    this.sessions = sessions;
+    this.pictures = pictures;
+    this.allowance = allowance;
+    this.voice = voice;
+    this.properties = properties;
+    this.clock = clock;
+  }
+
+  /** A child as the grown-up set them up, with this week's school words. */
+  public record ChildView(String id, String nickname, String mascot, int year, DayOfWeek scanDay,
+      List<WordView> words, String wordsAddedOn) {
+  }
+
+  /** A laptop that is set up. */
+  public record DeviceView(String id, String label, String addedOn) {
+  }
+
+  /** The family page. */
+  public record FamilyView(String reminderEmail, List<ChildView> children,
+      List<DeviceView> devices, int toCheck, boolean voiceReady, long voiceCharacters,
+      long voiceLimit) {
+  }
+
+  /** A word for a grown-up to hear and correct. */
+  public record WordView(String id, String text, Word.Source source, String sentence, String clip,
+      String problem) {
+
+    static WordView of(final Word word) {
+      return new WordView(word.id(), word.text(), word.source(), word.sentence(),
+          word.clip() == null ? null : word.clip().file(),
+          word.needsSomebody() ? word.problem() : null);
+    }
+  }
+
+  /** What a child typed instead of the word. */
+  public record Mistake(String word, String typed, String day, boolean rightSince) {
+  }
+
+  /** One day's practice. */
+  public record DayPlayed(String day, int answers, int right, int points) {
+  }
+
+  /** How a child is getting on. */
+  public record Progress(int need, int got, int shiny, List<DayPlayed> days,
+      List<Mistake> mistakes) {
+  }
+
+  /** A child's details. Pictures may be left out to keep the ones already set. */
+  public record ChildDetails(String nickname, String mascot, int year, DayOfWeek scanDay,
+      List<String> pictures) {
+  }
+
+  /** The grown-up's family, made the first time they open the app. */
+  Family family(final String subject) {
+    // One database update, so two tabs opened together still make one family.
+    return mongo.findAndModify(Query.query(Criteria.where("ownerSubject").is(subject)),
+        new Update().setOnInsert("_id", UUID.randomUUID().toString())
+            .setOnInsert("createdAt", clock.instant()),
+        FindAndModifyOptions.options().upsert(true).returnNew(true), Family.class);
+  }
+
+  FamilyView view(final String subject) {
+    final Family family = family(subject);
+    final List<ChildView> children = children(family).stream().map(child -> {
+      final WordSet set = words.currentSet(child.id()).orElse(null);
+      final Map<String, Word> held = set == null ? Map.of() : words.byIds(set.words());
+      return new ChildView(child.id(), child.nickname(), child.mascot(), child.year(),
+          child.scanDay(), set == null ? List.of() : set.words().stream()
+              .filter(held::containsKey).map(id -> WordView.of(held.get(id))).toList(),
+          set == null ? null : set.addedOn());
+    }).toList();
+    final List<DeviceView> devices = sessions.devices(family.id()).stream()
+        .map(device -> new DeviceView(device.sessionId(), device.label(),
+            device.createdAt().atZone(SchoolDay.LONDON).toLocalDate().toString())).toList();
+    return new FamilyView(family.reminderEmail(), children, devices,
+        (int) words.toCheck(family.id()).stream().filter(Word::needsSomebody).count(),
+        voice.configured(), allowance.charactersThisMonth(clock.instant()),
+        properties.monthlyVoiceCharacters());
+  }
+
+  void setReminderEmail(final String subject, final String email) {
+    final String cleaned = email == null || email.isBlank() ? null : email.strip();
+    if (cleaned != null && !cleaned.matches("[^@\\s]{1,64}+@[^@\\s]{1,190}+")) {
+      throw bad("That is not an email address");
+    }
+    mongo.updateFirst(WordLibrary.byId(family(subject).id()),
+        new Update().set("reminderEmail", cleaned), Family.class);
+  }
+
+  String addChild(final String subject, final ChildDetails details) {
+    final Family family = family(subject);
+    if (children(family).size() >= MAX_CHILDREN) {
+      throw bad("That is as many children as one family can have");
+    }
+    check(details);
+    final Child child = new Child(UUID.randomUUID().toString(), family.id(),
+        details.nickname().strip(), details.mascot(), details.year(),
+        pictures.hash(details.pictures()), scanDay(details), clock.instant());
+    mongo.insert(child);
+    return child.id();
+  }
+
+  void changeChild(final String subject, final String childId, final ChildDetails details) {
+    final Child held = child(subject, childId);
+    check(details);
+    mongo.save(new Child(held.id(), held.familyId(), details.nickname().strip(),
+        details.mascot(), details.year(),
+        details.pictures() == null || details.pictures().isEmpty() ? held.pictureHash()
+            : pictures.hash(details.pictures()), scanDay(details), held.createdAt()));
+  }
+
+  void removeChild(final String subject, final String childId) {
+    ChildRecords.remove(mongo, child(subject, childId).id(), clock.instant());
+  }
+
+  /** The child, only if they belong to this grown-up. */
+  Child child(final String subject, final String childId) {
+    final Child child = mongo.findById(childId, Child.class);
+    if (child == null || !child.familyId().equals(family(subject).id())) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such child");
+    }
+    return child;
+  }
+
+  void addWords(final String subject, final String childId, final List<String> texts) {
+    final Child child = child(subject, childId);
+    if (texts == null || texts.isEmpty() || texts.size() > WordSheetReader.MAX_WORDS) {
+      throw bad("Add between 1 and " + WordSheetReader.MAX_WORDS + " words");
+    }
+    for (final String text : texts) {
+      if (!WordBook.spellable(WordBook.normalise(text))) {
+        throw bad("\"%s\" is not a word that can be spelt out".formatted(text));
+      }
+    }
+    words.addSet(child, texts);
+  }
+
+  Progress progress(final String subject, final String childId) {
+    final Child child = child(subject, childId);
+    final Map<String, Sticker> stickers = words.stickersOf(child.id()).stream()
+        .collect(Collectors.toMap(Sticker::wordId, sticker -> sticker));
+    final String from = SchoolDay.today(clock).minusDays(MISTAKE_DAYS).toString();
+    final List<Attempt> attempts = mongo.find(Query.query(Criteria.where("childId")
+        .is(child.id()).and("day").gt(from)).with(Sort.by(Sort.Direction.DESC, "at")),
+        Attempt.class);
+    final Map<String, List<Attempt>> days = attempts.stream().filter(found -> found.go() == 1)
+        .collect(Collectors.groupingBy(Attempt::day, TreeMap::new, Collectors.toList()));
+    final List<PointsEntry> earned = mongo.find(Query.query(Criteria.where("childId")
+        .is(child.id()).and("day").gt(from)), PointsEntry.class);
+    final List<DayPlayed> played = new ArrayList<>();
+    days.forEach((day, answers) -> played.addFirst(new DayPlayed(day, answers.size(),
+        (int) answers.stream().filter(Attempt::right).count(), earned.stream()
+        .filter(entry -> entry.day().equals(day)).mapToInt(PointsEntry::points).sum())));
+    final List<Attempt> wrong = attempts.stream()
+        .filter(found -> found.go() == 1 && !found.right()).limit(MAX_MISTAKES).toList();
+    final Map<String, Word> held =
+        words.byIds(wrong.stream().map(Attempt::wordId).distinct().toList());
+    final List<Mistake> mistakes = wrong.stream().map(found -> {
+      final Sticker sticker = stickers.get(found.wordId());
+      return new Mistake(held.get(found.wordId()).text(), found.typed(), found.day(),
+          sticker != null && sticker.lastRightOn() != null
+              && sticker.lastRightOn().compareTo(found.day()) > 0);
+    }).toList();
+    return new Progress(count(stickers, Sticker.State.NEED), count(stickers, Sticker.State.GOT),
+        count(stickers, Sticker.State.SHINY), played, mistakes);
+  }
+
+  private static int count(final Map<String, Sticker> stickers, final Sticker.State state) {
+    return (int) stickers.values().stream().filter(sticker -> sticker.state() == state).count();
+  }
+
+  private List<Child> children(final Family family) {
+    return mongo.find(Query.query(Criteria.where("familyId").is(family.id())), Child.class)
+        .stream().sorted(Comparator.comparing(Child::createdAt)).toList();
+  }
+
+  private static void check(final ChildDetails details) {
+    if (details.nickname() == null || details.nickname().isBlank()
+        || details.nickname().strip().length() > MAX_NICKNAME) {
+      throw bad("Give a nickname of up to " + MAX_NICKNAME + " letters");
+    }
+    if (!MASCOTS.contains(String.valueOf(details.mascot()))) {
+      throw bad("Pick an animal");
+    }
+    if (details.year() < 3 || details.year() > 6) {
+      throw bad("Brainwave covers Years 3 to 6");
+    }
+  }
+
+  /** The school gives words out on Mondays in Year 6 and by Friday lower down the school. */
+  private static DayOfWeek scanDay(final ChildDetails details) {
+    if (details.scanDay() != null) {
+      return details.scanDay();
+    }
+    return details.year() == 6 ? DayOfWeek.MONDAY : DayOfWeek.FRIDAY;
+  }
+
+  static String label(final String label) {
+    if (label == null || label.isBlank() || label.strip().length() > MAX_LABEL) {
+      throw bad("Give the laptop a name of up to " + MAX_LABEL + " letters");
+    }
+    return label.strip();
+  }
+
+  static ResponseStatusException bad(final String message) {
+    return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+  }
+}

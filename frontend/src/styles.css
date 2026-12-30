@@ -20294,3 +20294,281 @@ label.meals-button { position: relative; }
   .coparent-help__question, .coparent-help__question:last-of-type { border-color: #1e293b; }
   .coparent-help__question summary::after { border-color: #5eead4; }
 }
+
+/* ==========================================================================
+   Brainwave (brainwave.simonrowe.dev, spec 060). Scoped under .brainwave-app, BEM bw-*.
+   The Seaside colours, in light only: the stickers are pastel in every theme, and the site's
+   own tokens are not used, so a visitor's dark preference elsewhere changes nothing here.
+   ========================================================================== */
+
+body:has(.brainwave-app) { background: #eaf2fb; }
+
+.brainwave-app {
+  color-scheme: light;
+  --bw-back: #eaf2fb;
+  --bw-ink: #17325c;
+  --bw-soft: #4c6283;
+  --bw-line: #c6d7ea;
+  --bw-edge: #b3c7de;
+  --bw-card: #fff;
+  --bw-spell: #1f62d6;
+  --bw-sea: #17765a;
+  --bw-sun: #ffd65c;
+  --bw-amber: #ffb400;
+  --bw-good: #177a45;
+  --bw-bad: #b3261e;
+  --bw-foil: linear-gradient(115deg, #ffc6dc 0%, #bfeaff 18%, #d2ffd9 34%, #fff2a8 50%, #ffc9e4 66%, #c5d2ff 82%, #c4fff0 100%);
+  --bw-big: 'Bowlby One', 'Arial Black', sans-serif;
+  --bw-text: 'Andika', 'Trebuchet MS', sans-serif;
+  min-height: 100vh;
+  background: var(--bw-back);
+  color: var(--bw-ink);
+  font: 400 17px/1.5 var(--bw-text);
+}
+.brainwave-app *, .brainwave-app *::before, .brainwave-app *::after { box-sizing: border-box; }
+.brainwave-app :is(h1, h2, p, ul, fieldset) { margin: 0; padding: 0; }
+.brainwave-app :is(ul) { list-style: none; }
+.brainwave-app fieldset { border: 0; min-width: 0; }
+.brainwave-app :is(button, input, select) { font: inherit; color: inherit; }
+.brainwave-app a { color: inherit; }
+.brainwave-app button { cursor: pointer; border: 0; padding: 0; background: none; }
+.brainwave-app button:disabled { cursor: default; }
+.brainwave-app :focus-visible { outline: 3px solid var(--bw-ink); outline-offset: 3px; }
+.brainwave-app [hidden] { display: none; }
+
+.brainwave-app .bw-main { max-width: 1240px; margin: 0 auto; padding: 22px 24px 40px; }
+.brainwave-app .bw-centre { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+main.bw-centre { padding-top: max(24px, 6vh); }
+.brainwave-app .bw-h1 { font: 400 clamp(30px, 5vw, 54px)/1.05 var(--bw-big); letter-spacing: -0.5px; text-wrap: balance; }
+.brainwave-app .bw-h1--small { font-size: clamp(26px, 4vw, 36px); }
+.brainwave-app .bw-h2 { font: 400 22px/1.2 var(--bw-big); letter-spacing: 0; }
+.brainwave-app .bw-lead { font-size: 19px; margin: 8px 0 16px; max-width: 68ch; text-wrap: pretty; }
+.brainwave-app .bw-centre .bw-lead { margin: 0; }
+.bw-soft { color: var(--bw-soft); }
+.brainwave-app .bw-wait { padding: 20vh 0; text-align: center; color: var(--bw-soft); }
+.bw-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* top bar */
+.bw-top { display: flex; align-items: center; gap: 12px; padding: 12px 24px; background: var(--bw-card); }
+.brainwave-app .bw-logo {
+  font: 400 21px/1 var(--bw-big); letter-spacing: 0.2px; padding-bottom: 9px; text-decoration: none; color: var(--bw-ink);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='8'%3E%3Cpath d='M0 4Q6.5 -2 13 4T26 4' fill='none' stroke='%231f62d6' stroke-width='3'/%3E%3C/svg%3E") 0 100% / 26px 8px repeat-x;
+}
+.brainwave-app .bw-logo--big { font-size: 30px; padding-bottom: 13px; margin-bottom: 10px; }
+.bw-nav { display: flex; gap: 4px; margin-left: 10px; }
+.brainwave-app .bw-nav a { padding: 7px 14px; border-radius: 9px; font-weight: 700; text-decoration: none; }
+.brainwave-app .bw-nav a:hover { background: var(--bw-back); }
+.brainwave-app .bw-nav a[aria-current='page'] { background: var(--bw-ink); color: #fff; }
+.bw-me { margin-left: auto; display: flex; align-items: center; gap: 9px; font-weight: 700; white-space: nowrap; }
+.bw-me .bw-mascot, .bw-league .bw-mascot, .bw-shelf .bw-mascot, .bw-face .bw-mascot { width: 42px; height: 42px; }
+.bw-mascot { display: block; width: 100%; height: auto; }
+
+/* buttons */
+.brainwave-app .bw-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 11px 20px;
+  border-radius: 12px; background: var(--bw-ink); color: #fff; font-weight: 700; text-decoration: none; text-align: center;
+}
+.brainwave-app .bw-btn:hover { filter: brightness(1.18); }
+.brainwave-app .bw-btn--line { background: var(--bw-card); color: var(--bw-ink); box-shadow: inset 0 0 0 2px var(--bw-ink); }
+.brainwave-app .bw-btn--line:hover { filter: brightness(0.95); }
+.brainwave-app .bw-btn:disabled { opacity: 0.5; filter: none; }
+.brainwave-app .bw-link { color: var(--bw-soft); text-decoration: underline; padding: 6px; }
+.bw-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.bw-row--middle { justify-content: center; }
+.bw-grow { flex: 1; min-width: 0; }
+
+/* coloured album pages, and white panels */
+.bw-page { border-radius: 18px; padding: 22px 24px 26px; color: #fff; }
+.bw-page--spell { background: var(--bw-spell); }
+.bw-page--new { background: var(--bw-sea); }
+.bw-page--again { background: var(--bw-sun); color: var(--bw-ink); }
+.bw-page--test { background: var(--bw-ink); }
+.bw-page:not(.bw-page--again) :focus-visible { outline-color: #fff; }
+.bw-page .bw-note { color: var(--bw-ink); margin-top: 14px; }
+.bw-panel { background: var(--bw-card); border-radius: 18px; padding: 20px 22px; }
+.bw-main > .bw-panel, .bw-main > .bw-duo, .bw-main > .bw-trio, .bw-main > .bw-cols { margin-top: 16px; }
+.bw-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.bw-trio .bw-page { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.bw-trio .bw-btn { margin-top: auto; }
+.bw-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.bw-duo .bw-page { display: grid; gap: 10px; align-content: start; }
+
+/* stickers */
+.bw-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; margin: 18px 0 22px; }
+.bw-slots > * { max-width: 170px; }
+.bw-slots--middle { width: 100%; grid-template-columns: repeat(auto-fit, minmax(100px, 130px)); justify-content: center; margin: 6px 0; }
+.bw-sticker {
+  aspect-ratio: 3 / 4; width: 100%; padding: 5px; border-radius: 9px; background: #fff; color: #14284b; container-type: inline-size;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12), 0 5px 10px -4px rgba(20, 40, 75, 0.45);
+}
+.bw-sticker:nth-child(3n + 1) { rotate: -1.3deg; }
+.bw-sticker:nth-child(3n) { rotate: 1.1deg; }
+.bw-sticker:nth-child(4n) { rotate: -0.5deg; }
+.bw-sticker__in {
+  position: relative; height: 100%; border-radius: 5px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: repeating-conic-gradient(from 5deg at 50% 118%, var(--bw-a) 0 9deg, var(--bw-b) 9deg 18deg);
+}
+.bw-sticker--1 { --bw-a: #ffd8cc; --bw-b: #ffebe4; }
+.bw-sticker--2 { --bw-a: #ffe796; --bw-b: #fff4c9; }
+.bw-sticker--3 { --bw-a: #c4ead9; --bw-b: #e1f6ed; }
+.bw-sticker--4 { --bw-a: #c7dcff; --bw-b: #e3edff; }
+.bw-sticker__number { position: absolute; top: 5px; left: 7px; font: 400 clamp(10px, 13cqi, 15px)/1 var(--bw-big); }
+.bw-sticker__word { font-weight: 700; line-height: 1.1; text-align: center; padding: 0 2px; }
+.bw-sticker__tag { position: absolute; bottom: 6px; font-size: clamp(9px, 11cqi, 13px); font-weight: 700; }
+.bw-sticker--shiny .bw-sticker__in {
+  background: repeating-linear-gradient(62deg, rgba(255, 255, 255, 0.5) 0 2px, transparent 2px 9px), var(--bw-foil);
+  background-size: auto, 260% 100%; background-position: 0 0, 30% 0;
+}
+.brainwave-app u { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; text-decoration-skip-ink: none; text-decoration-color: var(--bw-spell); }
+.bw-sticker--new { animation: bw-stick 0.62s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+@keyframes bw-stick {
+  0% { transform: translateY(-46px) rotate(13deg) scale(1.35); opacity: 0; }
+  55% { opacity: 1; }
+  100% { transform: none; }
+}
+.bw-need {
+  aspect-ratio: 3 / 4; width: 100%; border-radius: 9px; border: 2.5px dashed currentColor; background: rgba(255, 255, 255, 0.08);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.bw-need b { font: 400 30px/1 var(--bw-big); }
+.bw-need span { font-weight: 700; font-size: 14px; }
+.bw-album { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 13px; margin-top: 18px; }
+.bw-album > * { max-width: 160px; }
+.bw-album .bw-need { color: var(--bw-soft); background: rgba(255, 255, 255, 0.35); }
+.bw-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.brainwave-app .bw-tabs button { padding: 8px 15px; border-radius: 10px; background: var(--bw-card); font-weight: 700; }
+.brainwave-app .bw-tabs button[aria-pressed='true'] { background: var(--bw-ink); color: #fff; }
+.bw-learn { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.brainwave-app .bw-learn .bw-panel { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--bw-card); padding: 20px 22px; font-size: 32px; text-align: left; overflow-wrap: anywhere; }
+.bw-learn .bw-panel span { font-size: 22px; }
+
+/* who is playing */
+.bw-who { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; margin: 12px 0; }
+.brainwave-app .bw-who button { width: min(42vw, 220px); padding: 18px; border-radius: 18px; background: var(--bw-card); font: 400 24px/1.2 var(--bw-big); overflow-wrap: anywhere; }
+.brainwave-app .bw-who button:hover { box-shadow: inset 0 0 0 3px var(--bw-ink); }
+.bw-who .bw-mascot { margin-bottom: 8px; }
+.bw-pin__who { width: 120px; }
+.bw-pin__slots { display: flex; gap: 10px; }
+.bw-pin__slots i { width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--bw-ink); }
+.bw-pin__slots .bw-pin__on { background: var(--bw-ink); }
+.brainwave-app .bw-pin__message { min-height: 1.5em; font-weight: 700; }
+.bw-pin { display: grid; grid-template-columns: repeat(3, 84px); gap: 12px; justify-content: center; margin-bottom: 6px; }
+.brainwave-app .bw-pin button { height: 84px; border-radius: 16px; background: var(--bw-card); font-size: 42px; }
+.brainwave-app .bw-pin button:hover:enabled { box-shadow: inset 0 0 0 3px var(--bw-ink); }
+.brainwave-app .bw-pin button:disabled { opacity: 0.5; }
+.bw-pin--small { grid-template-columns: repeat(auto-fill, 52px); gap: 8px; justify-content: start; }
+.brainwave-app .bw-pin--small button { height: 52px; font-size: 26px; background: var(--bw-back); }
+
+/* a round */
+.bw-round { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.brainwave-app :is(.bw-round__why, .bw-round__message, .bw-covered, .bw-keys, .bw-sentence) { text-align: center; }
+.brainwave-app .bw-round__message { font-weight: 700; }
+.bw-round__message:empty { display: none; }
+.bw-progress { display: flex; gap: 6px; width: 100%; }
+.bw-progress i { flex: 1; height: 9px; border-radius: 5px; background: var(--bw-line); }
+.bw-progress .bw-progress__first { background: var(--bw-good); }
+.bw-progress .bw-progress__second { background: var(--bw-amber); }
+.bw-progress .bw-progress__missed { background: #e2604f; }
+.bw-progress .bw-progress__done { background: var(--bw-soft); }
+.bw-progress .bw-progress__now { background: var(--bw-ink); }
+.bw-say { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.brainwave-app .bw-say .bw-btn { font-size: 19px; min-height: 62px; padding: 12px 26px; }
+.brainwave-app .bw-sentence { font-size: 21px; }
+.bw-write {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 104px; padding: 8px; border-radius: 16px;
+  background: var(--bw-card); border-bottom: 7px solid var(--bw-spell); font-weight: 700; font-size: clamp(28px, 6vw, 54px); letter-spacing: 0.05em; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.bw-write::after { content: ''; flex: none; width: 3px; height: 1.05em; margin-left: 4px; background: var(--bw-ink); animation: bw-blink 1s steps(2) infinite; }
+@keyframes bw-blink { 50% { opacity: 0; } }
+.brainwave-app .bw-keys { color: var(--bw-soft); font-size: 16px; }
+.bw-keys kbd { font: 700 14px/1 var(--bw-text); background: var(--bw-card); color: var(--bw-ink); border-radius: 6px; padding: 4px 9px; box-shadow: 0 2px 0 var(--bw-edge); margin: 0 2px; }
+.bw-letters { display: none; flex-direction: column; gap: 7px; }
+.bw-letters div { display: flex; justify-content: center; gap: 5px; }
+.brainwave-app .bw-letters button { flex: 0 1 62px; min-width: 0; height: 50px; border-radius: 10px; background: var(--bw-card); font-size: 22px; font-weight: 700; box-shadow: 0 3px 0 var(--bw-edge); }
+.brainwave-app .bw-letters .bw-letters__wide { flex: 1 1 90px; font-size: 17px; }
+.brainwave-app .bw-letters .bw-letters__check { background: var(--bw-ink); color: #fff; }
+/* A screen that is touched gets our letters; one with a mouse has a keyboard. */
+@media (hover: none) and (pointer: coarse) {
+  .bw-letters { display: flex; }
+  .brainwave-app .bw-fine { display: none; }
+}
+.bw-note { border-radius: 14px; padding: 13px 17px; background: var(--bw-card); }
+.brainwave-app .bw-note--try { background: #ffe9ad; color: #14284b; }
+.bw-note p + *, .bw-note > * + p { margin-top: 8px; }
+.bw-look { text-align: center; }
+.bw-look b { font-size: clamp(28px, 6vw, 46px); }
+.bw-compare { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: center; text-align: left; font-size: clamp(24px, 5vw, 38px); font-weight: 700; letter-spacing: 0.05em; overflow-wrap: anywhere; }
+.bw-compare small { font-size: 15px; font-weight: 400; letter-spacing: 0; }
+.bw-compare__wrong { color: var(--bw-bad); text-decoration: line-through; text-decoration-thickness: 3px; }
+.bw-compare__missed { background: #ffe08a; border-radius: 6px; padding: 0 3px; box-shadow: inset 0 -4px 0 var(--bw-amber); }
+.bw-outcome__sticker { width: 190px; }
+.bw-finished { width: 100%; text-align: left; }
+.bw-finished__word td { font-size: 21px; font-weight: 700; }
+
+/* tables */
+.brainwave-app :is(.bw-league, .bw-table) { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.bw-league :is(th, td) { padding: 8px 10px; text-align: left; vertical-align: middle; }
+.bw-league th, .bw-table th { font-size: 14px; font-weight: 400; color: var(--bw-soft); }
+.bw-league__me { background: #e3ecff; clip-path: inset(0 round 12px); }
+.bw-league td:nth-child(1) { width: 44px; }
+.bw-league td:nth-child(2) { width: 62px; }
+.bw-league td:is(.bw-league__place, .bw-league__points) { font: 400 20px/1 var(--bw-big); font-variant-numeric: tabular-nums; }
+.bw-league .bw-league__points { text-align: right; }
+.bw-days { display: inline-flex; gap: 4px; }
+.bw-days i { width: 11px; height: 11px; border-radius: 50%; background: #b9c8dd; }
+.bw-days .bw-days__on { background: var(--bw-good); }
+.bw-table th { text-align: left; padding: 5px 10px 5px 0; }
+.bw-table td { padding: 9px 10px 9px 0; border-top: 1px solid var(--bw-line); vertical-align: middle; }
+.bw-scroll { overflow-x: auto; }
+.bw-table .bw-chip, .brainwave-app button.bw-chip { white-space: nowrap; }
+.bw-shelf { display: flex; flex-wrap: wrap; gap: 22px; }
+.brainwave-app .bw-shelf { margin-top: 12px; }
+.bw-shelf li { display: grid; gap: 2px; }
+.bw-shelf__faces { display: flex; gap: 4px; }
+
+/* grown-ups */
+.bw-grownups { font-size: 16px; }
+.brainwave-app .bw-grownups .bw-h1 { font-size: clamp(25px, 3.4vw, 34px); }
+.brainwave-app .bw-grownups .bw-h2 { font: 700 19px/1.3 var(--bw-text); }
+.brainwave-app .bw-grownups .bw-lead { font-size: 17px; }
+.brainwave-app .bw-grownups .bw-btn { min-height: 44px; padding: 8px 16px; border-radius: 9px; }
+.bw-cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
+.bw-cols + .bw-btn { margin-top: 16px; }
+.bw-cols .bw-panel, .bw-stack, .bw-form { display: grid; gap: 14px; justify-items: stretch; align-content: start; }
+.bw-cols .bw-panel > .bw-btn { justify-self: start; }
+.bw-form > .bw-btn { justify-self: start; }
+.brainwave-app .bw-chip { display: inline-block; max-width: 100%; padding: 2px 11px; border-radius: 20px; background: #e4eef1; font-size: 14px; font-weight: 700; }
+.brainwave-app .bw-chip--good { background: #c4eed5; }
+.brainwave-app .bw-chip--look { background: #ffe08a; }
+.bw-field { display: grid; gap: 4px; font-size: 15px; }
+.brainwave-app :is(.bw-field, .bw-words) :is(input, select) { width: 100%; min-height: 44px; padding: 9px 12px; border: 2px solid var(--bw-edge); border-radius: 9px; background: var(--bw-card); font-size: 16px; }
+.brainwave-app legend { padding: 0 0 6px; font-size: 15px; }
+.bw-faces { display: flex; flex-wrap: wrap; gap: 8px; }
+.brainwave-app .bw-faces button { width: 56px; border-radius: 14px; }
+.brainwave-app .bw-faces button[aria-pressed='true'] { outline: 3px solid var(--bw-ink); outline-offset: 2px; }
+.brainwave-app .bw-form__picked { min-height: 38px; }
+.bw-words { display: grid; gap: 8px; }
+.brainwave-app .bw-words { margin-bottom: 12px; }
+.bw-words li { display: grid; grid-template-columns: minmax(0, 260px) auto; justify-content: start; gap: 2px 8px; align-items: center; }
+.bw-words li .bw-soft { grid-column: 1 / -1; font-size: 15px; }
+.brainwave-app .bw-words .bw-words__check { border-color: var(--bw-amber); background: #fff8e2; }
+.bw-check li { padding: 14px 0; border-top: 1px solid var(--bw-line); }
+.bw-check li:first-child { border-top: 0; }
+.bw-check li:not(.bw-row) > * + * { margin-top: 10px; }
+.bw-check__word { font-size: 20px; }
+
+@media (max-width: 760px) {
+  .bw-top { flex-wrap: wrap; padding: 10px 14px; }
+  .bw-nav { order: 3; width: 100%; margin: 0; }
+  .brainwave-app .bw-nav a { flex: 1 1 auto; padding: 8px 4px; text-align: center; }
+  .brainwave-app .bw-main { padding: 16px 14px 28px; }
+  .bw-page { padding: 18px 16px; }
+  .bw-duo, .bw-trio, .bw-cols { grid-template-columns: minmax(0, 1fr); }
+  .bw-slots { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; }
+  .bw-wide-only { display: none; }
+  .bw-league :is(th, td) { padding: 7px 5px; }
+  .brainwave-app .bw-say .bw-btn { font-size: 17px; min-height: 52px; padding: 10px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brainwave-app *, .brainwave-app *::before, .brainwave-app *::after { animation: none !important; transition: none !important; }
+}

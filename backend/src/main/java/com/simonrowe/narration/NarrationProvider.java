@@ -67,6 +67,12 @@ public interface NarrationProvider {
    */
   byte[] synthesizeImmediately(String script);
 
+  /**
+   * As {@link #synthesizeImmediately(String)}, for a script holding pause tags such as {@code
+   * [pause]}, which the plain-text input would read aloud.
+   */
+  byte[] synthesizeMarkup(String markup);
+
   StartResult start(String script, String outputObject);
 
   OperationResult poll(String operationName);

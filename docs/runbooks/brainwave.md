@@ -1,0 +1,92 @@
+# Brainwave (`brainwave.simonrowe.dev`)
+
+A learning game for children in Years 3 to 6 (spec `specs/060-brainwave/`). Part 1 is spelling.
+It has a database of its own (`brainwave`) and a volume of its own (`brainwave-media`).
+
+## Switching it on
+
+It ships switched off: every route answers 503 until `BRAINWAVE_ENABLED=true` is in the Pi's
+`.env`. In order:
+
+1. **Auth0**, the main site's application (the one Meals uses), Settings:
+   - Allowed Callback URLs: add `https://brainwave.simonrowe.dev/grown-ups`
+   - Allowed Logout URLs: add `https://brainwave.simonrowe.dev`
+   - Allowed Web Origins: add `https://brainwave.simonrowe.dev`
+2. **`.env`** on the Pi: `BRAINWAVE_ENABLED=true`, then
+   `docker compose -f docker-compose.prod.yml up -d --no-deps backend`.
+3. **nginx**, which keeps its old configuration until it is recreated, not restarted:
+   `docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps nginx`.
+4. Open `https://brainwave.simonrowe.dev/grown-ups`, sign in, add the children, and choose "Set up
+   this laptop" on each laptop they use.
+5. **Then** add the hostname to `ENDPOINTS` in `scripts/monitor-prod.sh`, to
+   `scripts/prod-heartbeat.sh` and to `dashboard.uptime.targets`. Not before step 3: until nginx
+   knows the name it answers 404, and the watchdog would restart the live site's frontend for it.
+
+## Who can do what
+
+| | Signs in with | Can reach |
+| --- | --- | --- |
+| Grown-up | Auth0, `DEV_PORTAL_ADMIN` | `/api/brainwave/family/**` |
+| A laptop that is set up | A token kept in its local storage for a year | The children's nicknames, and checking their pictures. Nothing else |
+| A child | A token for 12 hours, after three secret pictures. Gone when the tab closes | `/api/brainwave/play/**`, for that child only |
+
+Only hashes of the tokens are stored. The child's id always comes from the token, never from the
+request. Five wrong tries at the pictures pause that child's sign-in for five minutes. Removing a laptop
+in Settings signs out any child on it.
+
+**The pictures are not a password.** They stop a brother or sister playing as someone else, on a
+laptop a grown-up has already set up.
+
+**No analytics, session replay or consent bar** run on this hostname, and Auth0 is only loaded by
+the grown-ups' pages.
+
+## How the words work
+
+- `V076CreateBrainwave` loads the two National Curriculum lists (109 and 104 words) with sentences
+  written for them.
+- A round is filled in this order: this week's school words not yet right today, words missed or due
+  a two-week check, the list for the child's years, extra words, then the ones seen longest ago. So
+  there is always a round.
+- **Extra words** are picked by code from a British dictionary by spelling pattern. The model
+  (`BRAINWAVE_MODEL`) only writes a sentence and says whether the word suits a child. Code checks the
+  sentence.
+- `WordWorker` runs every 20 seconds, writing sentences, then recording. School words come first.
+- **A photo of the spelling book is read once and never stored.**
+
+### The voice
+
+It is the site's Google voice. One recording holds the word, the sentence, then the word. "Just the
+word" plays from where the last part starts, which `SpeechParts` finds from the silences. A recording without
+exactly three parts goes to **Listen** instead of to a child.
+
+Its characters come out of the same 1,000,000 a month as the site's narration: 200,000 at most,
+100,000 of them for extra words. When it runs out, or no key is set, a word with no recording is
+shown, then covered as soon as typing starts.
+
+| What you see | Why, and what to do |
+| --- | --- |
+| A word sounds wrong | **Listen**: change the sentence, which records it again, or "Show it, don't say it" |
+| "The words are still being recorded" | Only a practice test needs recordings. Look for `WordWorker` in the backend log |
+| No sentence for a school word | The model call failed. It is tried again; the word is still played |
+| No weekly email | `BRAINWAVE_EMAIL_ENABLED`, and an address in Settings. Sent at 18:00 on the child's scan day |
+
+## Points
+
+`points` is a ledger with one line for each thing that earned any, whose id is the answer that earned it, so sending an
+answer twice pays once. Totals are always added up from it. 150 a day at most. Weeks start on
+Monday in London.
+
+## Backups
+
+Everything except signed-in sessions is in the nightly backup, under `databases/brainwave/`, with
+recordings under `brainwave-media/`. After a restore each laptop is set up again.
+
+- A restore of an archive made before Brainwave existed leaves its data alone.
+- **Removed children stay removed.** `removals` keeps their ids, and a restore of an older backup
+  takes them out again. They remain inside existing archives for about a week.
+
+## Locally
+
+`http://brainwave.localhost:5173`, with `BRAINWAVE_ENABLED=true`. Set
+`BRAINWAVE_MONTHLY_VOICE_CHARACTERS` low first: a new database starts recording both lists, about
+21,000 characters.
