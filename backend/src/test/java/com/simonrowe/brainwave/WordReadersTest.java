@@ -67,12 +67,27 @@ class WordReadersTest {
   @Test
   void marksWordsToCheckInsteadOfCorrectingThem() {
     answers("""
-        {"words":[{"text":"Knight","unsure":false},{"text":"knight","unsure":false},
-         {"text":"wensday","unsure":false},{"text":"gnome","unsure":true},
-         {"text":"Week 3!","unsure":false}]}""");
+        {"words":[{"letters":"K n i g h t","text":"Knight","unsure":false},
+         {"letters":"k n i g h t","text":"knight","unsure":false},
+         {"letters":"w e n s d a y","text":"wensday","unsure":false},
+         {"letters":"g n o m e","text":"gnome","unsure":true},
+         {"letters":"w e l l - k n o w n","text":"well-known","unsure":false},
+         {"letters":"r e c i e v e","text":"receive","unsure":false},
+         {"letters":"W e e k 3","text":"Week 3!","unsure":false}]}""");
 
-    assertThat(reader.read(JPEG)).containsExactly(new ReadWord("Knight", false),
-        new ReadWord("wensday", true), new ReadWord("gnome", true));
+    assertThat(reader.read(JPEG)).startsWith(new ReadWord("Knight", false),
+        new ReadWord("wensday", true), new ReadWord("gnome", true))
+        .endsWith(new ReadWord("receive", true)).hasSize(5);
+  }
+
+  @Test
+  void pageThatIsMostlyGuessworkIsNotRead() {
+    answers("""
+        {"words":[{"letters":"s i g n","text":"sign","unsure":true},
+         {"letters":"g n o m e","text":"gnome","unsure":true},
+         {"letters":"k n i g h t","text":"knight","unsure":false}]}""");
+
+    assertThat(reader.read(JPEG)).isEmpty();
   }
 
   @Test

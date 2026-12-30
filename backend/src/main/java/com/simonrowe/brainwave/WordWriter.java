@@ -29,11 +29,15 @@ public class WordWriter {
         other form of it. Plain words, letters, commas, apostrophes and one full stop, question
         mark or exclamation mark at the end. No names of real people, brands or places of worship.
       - suitable: false if the word is rude, frightening, about violence, drugs, alcohol, sex or
-        death, a brand, mostly American, or a word a child of that age would never need.
+        death, a brand, mostly American, unkind about somebody, slang, or short for a longer
+        word. Also false unless a teacher in England could well set it as a spelling: be strict
+        with rare words and with odd forms of ordinary ones. "crumb", "wrapper" and
+        "psychologist" are suitable. "jamb", "gnus", "wryer" and "pseudo" are not.
       - fits: false if the word does not really show the spelling pattern named, if one is named.
         "uncle" does not show the prefix un-.
-      - ambiguous: true if the word can be said in two ways ("minute", "wind", "record"), or if
-        another word sounds exactly the same ("weight", "aloud").
+      - ambiguous: true if the word can be said in two ways ("minute", "wind", "record"). A
+        word that only sounds like another one ("weight", "know") is not: the sentence tells
+        them apart.
       """;
 
   private static final String SCHEMA = """

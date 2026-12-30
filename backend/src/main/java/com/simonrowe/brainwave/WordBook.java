@@ -33,6 +33,8 @@ public class WordBook {
   /** Letters, with single hyphens, apostrophes or spaces between them. Bounded, so no backtrack. */
   private static final Pattern SPELLABLE = Pattern.compile("[a-z]++(?:[ '-][a-z]++){0,3}+");
   static final int MAX_WORD = 30;
+  /** The rarest word ever offered, on the dictionary's own scale. */
+  private static final int RAREST = 50;
 
   /** A statutory word with the sentence and tricky letters written for it. */
   public record ListedWord(String text, String tricky, String sentence, String band,
@@ -48,6 +50,8 @@ public class WordBook {
   private final List<SpellingPattern> patterns;
   private final Set<String> blockedWords = new HashSet<>();
   private final List<String> blockedStems = new ArrayList<>();
+  /** What extra words are chosen from. Checked against the blocked list once, not every time. */
+  private final List<Map.Entry<String, Integer>> offered;
 
   public WordBook() {
     final List<ListedWord> listed = new ArrayList<>(list(LOWER));
@@ -62,6 +66,8 @@ public class WordBook {
         blockedWords.add(line);
       }
     }
+    offered = dictionary.entrySet().stream()
+        .filter(entry -> entry.getValue() <= RAREST && !blocked(entry.getKey())).toList();
   }
 
   public List<ListedWord> statutory() {
@@ -127,13 +133,13 @@ public class WordBook {
   public List<Candidate> candidates(final SpellingPattern pattern, final Collection<String> held,
       final int limit) {
     final boolean lower = pattern.years().equals(LOWER);
-    final int rarest = lower ? 35 : 50;
+    final int rarest = lower ? 35 : RAREST;
     final int longest = lower ? 11 : 14;
     final Set<String> stems = new HashSet<>();
     held.forEach(word -> stems.add(stem(word)));
-    return dictionary.entrySet().stream()
+    return offered.stream()
         .filter(entry -> entry.getValue() <= rarest && entry.getKey().length() <= longest)
-        .filter(entry -> !held.contains(entry.getKey()) && !blocked(entry.getKey()))
+        .filter(entry -> !held.contains(entry.getKey()))
         .filter(entry -> fits(pattern, entry.getKey()))
         .sorted(Map.Entry.<String, Integer>comparingByValue()
             .thenComparing(entry -> entry.getKey().length())

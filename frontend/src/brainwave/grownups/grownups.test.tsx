@@ -65,6 +65,18 @@ describe('scanning the week’s words', () => {
     expect(await screen.findByText('Added 2 words for Pip.')).toBeInTheDocument()
   })
 
+  it('asks for another photo when no words could be read, until one is', async () => {
+    const scan = vi.fn().mockResolvedValueOnce([]).mockResolvedValue([{ text: 'unhappy', check: false }])
+    open('/grown-ups/scan', { scan })
+    const photo = () => userEvent.upload(screen.getByLabelText('Photo of the spelling book'), new File(['x'], 'book.jpg', { type: 'image/jpeg' }))
+    await screen.findByLabelText('Photo of the spelling book')
+    await photo()
+    expect(await screen.findByRole('alert')).toHaveTextContent('No spelling words could be read')
+    await photo()
+    expect(await screen.findByLabelText('Word 1')).toHaveValue('unhappy')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('takes typed words, with Enter starting the next one', async () => {
     const { api } = open('/grown-ups/scan')
     await userEvent.click(await screen.findByRole('button', { name: 'Ziggy' }))

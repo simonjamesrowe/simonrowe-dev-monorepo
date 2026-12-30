@@ -83,3 +83,4 @@ wine
 stab
 stabbed
 stabbing
+dumb*

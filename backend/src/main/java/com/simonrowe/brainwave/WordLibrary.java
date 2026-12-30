@@ -25,7 +25,7 @@ public class WordLibrary {
 
   /** Statutory words that can be said two ways, so somebody should listen to them. */
   static final Set<String> SAID_TWO_WAYS = Set.of("minute", "separate", "increase");
-  static final String LISTEN = "Can be said two ways, or sounds like another word. Listen to it.";
+  static final String LISTEN = "Can be said two ways. Listen to it.";
   /** A set of school words is "this week's" for this many days after it is added. */
   private static final int SET_DAYS = 8;
 

@@ -39,7 +39,7 @@ function NewWords({ child }: { child: FamilyChild }) {
         URL.revokeObjectURL(url)
       }
     },
-    onSuccess: (read) => setWords(read.length ? read : [{ text: '', check: false }]),
+    onSuccess: (read) => { if (read.length) setWords(read) },
   })
   const filled = (words ?? []).map((word) => word.text.trim()).filter(Boolean)
   const add = useFamilyChange((family, list: string[]) => family.addWords(child.id, list), () => {
@@ -76,6 +76,7 @@ function NewWords({ child }: { child: FamilyChild }) {
           <button type="button" className="bw-btn bw-btn--line" disabled={scan.isPending} onClick={() => { setAdded(''); scan.reset(); another() }}>Type them in</button>
         </div>
         {scan.error && <Problem error={scan.error} />}
+        {scan.data?.length === 0 && <p role="alert">No spelling words could be read in that photo. Try again closer, in good light, with the whole list in the picture. Or type them in.</p>}
         <p role="status">{added}</p>
       </section>
     )
@@ -104,7 +105,7 @@ function NewWords({ child }: { child: FamilyChild }) {
         <button type="button" className="bw-btn" disabled={filled.length === 0 || add.isPending} onClick={() => add.mutate(filled)}>
           {add.isPending ? 'Adding…' : `Give ${child.nickname} ${plural(filled.length, 'word')}`}
         </button>
-        <button type="button" className="bw-btn bw-btn--line" onClick={() => setWords(null)}>Start again</button>
+        <button type="button" className="bw-btn bw-btn--line" onClick={() => { scan.reset(); setWords(null) }}>Start again</button>
       </div>
     </section>
   )

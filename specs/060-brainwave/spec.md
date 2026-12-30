@@ -48,7 +48,7 @@ the words before they reach a child.
 - **Practice test:** 20 words for Years 5 and 6 (10 for Years 3 and 4), one go each, marked at the end,
   as in the SATs spelling paper.
 - **Checking the voice:** nobody can listen to an unlimited list. A person listens to school words,
-  and to any word flagged as having two pronunciations ("minute", "separate") or a sound-alike.
+  and to any word flagged as having two pronunciations ("minute", "separate").
   Other words go live, with a "That sounded wrong" button that takes the word out until it is checked.
 - Practice is unlimited. Points still stop at 150 a day.
 - **One recording a word.** Each is the word, the sentence, then the word. "Just the word" is cut from
@@ -263,7 +263,3 @@ Each part is usable on its own. Spelling is first because it is needed weekly.
 6. **Grown-up tools.** Curriculum map, setting topics, download.
 
 Attempts are tagged with objectives from part 1, so the map has history when it arrives.
-
-## 10. Decisions needed
-
-1. Is a `simonrowe.dev` address fine, or should it have its own domain?
