@@ -7,6 +7,8 @@ import { createPlayApi } from './api'
 import { Home } from './Home'
 import { League } from './League'
 import { Learn } from './Learn'
+import { MathsPage } from './maths/MathsPage'
+import { MathsRoundPage } from './maths/MathsRoundPage'
 import { PlayContext, useHome, usePlay } from './play'
 import { RoundPage } from './RoundPage'
 import { childToken, laptopToken, setChildToken, setLaptopToken } from './session'
@@ -90,6 +92,7 @@ function Shell({ onLeave }: { onLeave: () => void }) {
         <Link to="/" className="bw-logo" aria-label="Brainwave, home">Brainwave</Link>
         <nav aria-label="Main" className="bw-nav">
           <NavLink to="/" end>This week</NavLink>
+          <NavLink to="/maths">Maths</NavLink>
           <NavLink to="/album">Album</NavLink>
           <NavLink to="/league">League</NavLink>
         </nav>
@@ -105,6 +108,8 @@ function Shell({ onLeave }: { onLeave: () => void }) {
           <Route path="/" element={<Home />} />
           <Route path="/words" element={<Learn />} />
           <Route path="/round" element={<RoundPage />} />
+          <Route path="/maths" element={<MathsPage />} />
+          <Route path="/maths/round" element={<MathsRoundPage />} />
           <Route path="/album" element={<Album />} />
           <Route path="/league" element={<League />} />
           <Route path="*" element={<Navigate to="/" replace />} />

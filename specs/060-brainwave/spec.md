@@ -66,7 +66,12 @@ the words before they reach a child.
 ### Maths
 - Questions come from code, not a model, so the answer is always right and practice never runs out.
 - The app recognises an unsimplified answer (2/12 for 1/6) and says so, rather than marking it wrong.
-- Wrong answers get a hint, then a film.
+- Wrong answers get a hint and a second go, then the working, set out on squared paper.
+- **Working is done in a real notepad beside the laptop** (Simon, 2026-12-30). The app says when to
+  use it, and never asks for working on screen. Those questions earn double.
+- A round is six questions, two each on three skills. A child can also choose one skill, or take the
+  arithmetic test: one go each, marked at the end.
+- Built 2026-12-30: 29 skills for Year 3 and 33 for Year 6. Films are still to come.
 
 ### Films
 - 20 to 60 seconds, one idea each, always followed by "Now you try".
@@ -104,6 +109,7 @@ Asked for by Simon on 2026-12-30: there is always something to do, reusing mater
 | Right first go | 10 |
 | Right on a second look | 5 |
 | A sticker turns shiny | 20 |
+| Maths worked out in the notepad | double |
 | Being fast | 0 |
 | Daily maximum | 150 |
 
@@ -149,7 +155,8 @@ programmes of study. Every question carries the objective it tests.
 - Years 5 and 6: -cious, -tious, -cial, -tial, -ant, -ent, -able, -ible, -fer; hyphens; ei after c;
   ough; silent letters; sound-alikes.
 
-**Secure** means 8 of 10 right on two separate days, then checked again weeks later. Objectives an
+**Secure** means four of the last five right first go, over at least two days, then checked again
+two weeks later. (This said 8 of 10. With two questions a skill in a round, that took weeks.) Objectives an
 app cannot check (drawing with a protractor, reading aloud) are shown as "do together".
 
 Three dates matter:
@@ -254,8 +261,7 @@ Each part is usable on its own. Spelling is first because it is needed weekly.
 
 1. **Spelling at home.** Family, two children, picture sign-in, statutory lists, the weekly scan, voice,
    school-first rounds, extra words, album, points, the two-child league, the "what's next" choice, and backup and restore.
-2. **Maths, with films.** Question generators and the first ten films. Year 6 arithmetic first,
-   because of May.
+2. **Maths.** Question generators for both years, done with a notepad. The first ten films follow.
 3. **Reading.** Twenty stories per year with twelve questions each, prove-it questions, read to me.
 4. **SATs grammar and punctuation.** Moved ahead of friends on 2026-12-30: it is half of Monday's
    paper and has a date, 10 May 2027.

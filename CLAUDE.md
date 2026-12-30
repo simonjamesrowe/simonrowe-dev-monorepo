@@ -281,6 +281,19 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- 060-brainwave (part 2, maths): **maths for Years 3 to 6, worked out in a real notepad**
+  (`com.simonrowe.brainwave.maths`, `Maths*` in `brainwave`, `V077CreateBrainwaveMaths`,
+  `frontend/src/brainwave/maths/`). Load-bearing bits:
+  - **Code makes every question and answer, never a model.** `SkillsTest` makes 1,500 a skill and
+    checks the sums with a separate evaluator (`Sum`). It is what catches a wrong answer.
+  - **`Dice.from` with a condition must always end**: it tries at random, then scans. A plain retry
+    loop hung for ever when no number suited.
+  - **Skill keys (`y3-add`) are stored in `maths_skills`.** Never rename or reuse one.
+  - **The round stores its questions**, and the browser gets no answer or working until a question is over.
+  - Text carries fractions as `{3/4}` and written methods as three characters a square. `Written.tsx`
+    draws both, and needs `text-align: left`: centred, a short line of carried digits is half a square out.
+  - `MathsAttempt.question` includes the picture in words, or a grown-up sees "What is angle x?" alone.
+  See `docs/runbooks/brainwave.md` ("How the maths works").
 - 060-brainwave (part 1, spelling): **`brainwave.simonrowe.dev`, a spelling game for children in
   Years 3 to 6** (`com.simonrowe.brainwave`, own database, `V076CreateBrainwave`, a fifth Vite entry).
   Off until `BRAINWAVE_ENABLED`. Load-bearing bits:

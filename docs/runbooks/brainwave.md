@@ -1,6 +1,7 @@
 # Brainwave (`brainwave.simonrowe.dev`)
 
-A learning game for children in Years 3 to 6 (spec `specs/060-brainwave/`). Part 1 is spelling.
+A learning game for children in Years 3 to 6 (spec `specs/060-brainwave/`). Parts 1 and 2 are
+spelling and maths.
 It has a database of its own (`brainwave`) and a volume of its own (`brainwave-media`).
 
 ## Switching it on
@@ -70,7 +71,27 @@ shown, then covered as soon as typing starts.
 | No sentence for a school word | The model call failed. It is tried again; the word is still played |
 | No weekly email | `BRAINWAVE_EMAIL_ENABLED`, and an address in Settings. Sent at 18:00 on the child's scan day |
 
+## How the maths works
+
+- **Every question is made by code**, in `com.simonrowe.brainwave.maths`: 29 skills for Years 3 and 4,
+  33 for Years 5 and 6. No model is involved, so nothing is paid for and no answer is guessed.
+  `SkillsTest` makes 1,500 of each and works every sum out a second way.
+- A round is two questions on each of three skills: ones to go over, ones being learnt, then new ones.
+  Those that need the notepad come last.
+- **Got** is four of the last five right first go, over at least two days. **Shiny** is still right two
+  weeks later. A skill never goes backwards.
+- **The question is stored in the round as it was asked** (`maths_rounds`), so a deploy half way
+  through a round changes nothing. The browser is not sent an answer until the question is over.
+- A right amount in the wrong form, such as 2/4 when 1/2 was asked for, says so and costs no go.
+- **To add a skill**, add it to `LowerMaths` or `UpperMaths`. **Never change or reuse a key**: a
+  child's progress is stored under it.
+- Fractions are written `{3/4}` in every text, and the browser stacks them. A written method is text,
+  three characters to a square.
+
 ## Points
+
+Questions worked out in the notepad earn double. The daily limit covers spelling and maths together.
+
 
 `points` is a ledger with one line for each thing that earned any, whose id is the answer that earned it, so sending an
 answer twice pays once. Totals are always added up from it. 150 a day at most. Weeks start on

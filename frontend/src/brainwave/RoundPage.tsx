@@ -2,13 +2,12 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate } from 'react-router-dom'
 
-import { BrainwaveError } from './api'
 import { stopSound, useClips } from './player'
-import { ALBUM, HOME, ROUND, useHome, usePlay, useStartRound } from './play'
+import { ALBUM, HOME, ROUND, useAddPoints, useHome, usePlay, useSend, useStartRound } from './play'
 import { compare, typeKey, type Piece } from './spelling'
 import { plural } from './text'
-import type { Answered, Home, Question, RoundView, Why } from './types'
-import { Loading, Problem, Sticker, Tricky } from './ui'
+import type { Answered, Question, RoundView, Why } from './types'
+import { Loading, Problem, RoundProgress, Sticker, Tricky, type Result } from './ui'
 
 const REASONS: Record<Why, string> = {
   SCHOOL: 'This week’s school words',
@@ -17,8 +16,6 @@ const REASONS: Record<Why, string> = {
   EXTRA: 'Extra words',
   KEEP: 'Keeping old words sharp',
 }
-
-type Result = 'first' | 'second' | 'missed' | 'done'
 
 export function RoundPage() {
   const api = usePlay()
@@ -42,9 +39,8 @@ function Playing({ started }: { started: RoundView }) {
   const [typed, setTyped] = useState('')
   const [answered, setAnswered] = useState<Answered | null>(null)
   const [results, setResults] = useState<Record<number, Result>>({})
-  const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(false)
-  const sending = useRef(false)
+  const addPoints = useAddPoints()
+  const { send, busy, message, setMessage } = useSend(async () => moveTo(await api.current().catch(() => null)))
 
   const question = round.question
   const finishedWord = answered !== null && !answered.again && answered.right !== null
@@ -54,7 +50,7 @@ function Playing({ started }: { started: RoundView }) {
 
   const say = useCallback((fromMs: number) => {
     if (clip) play(clip, fromMs).catch(() => setMessage('The sound didn’t load. Press the button to try again.'))
-  }, [clip, play])
+  }, [clip, play, setMessage])
 
   // Says each new word once. A second look at the same word waits to be asked.
   useEffect(() => {
@@ -71,28 +67,7 @@ function Playing({ started }: { started: RoundView }) {
       void client.invalidateQueries({ queryKey: HOME })
       void client.invalidateQueries({ queryKey: ALBUM })
     }
-  }, [client])
-
-  /** One request at a time, however many times Enter is pressed. */
-  const send = async (request: () => Promise<void>) => {
-    if (sending.current) return
-    sending.current = true
-    setBusy(true)
-    setMessage('')
-    try {
-      await request()
-    } catch (error) {
-      if (error instanceof BrainwaveError && error.status === 409) {
-        // The round moved on somewhere else, such as another tab. Show where it is now.
-        moveTo(await api.current().catch(() => null))
-      } else {
-        setMessage(error instanceof BrainwaveError ? error.message : 'That didn’t send. Press Check to try again.')
-      }
-    } finally {
-      sending.current = false
-      setBusy(false)
-    }
-  }
+  }, [client, setMessage])
 
   const check = () => {
     if (!question || !typed.trim()) return
@@ -105,10 +80,7 @@ function Playing({ started }: { started: RoundView }) {
       }
       setTyped('')
       setAnswered(answer)
-      if (answer.points) {
-        // The total at the top goes up as each word is won. It is fetched afresh when the round ends.
-        client.setQueryData<Home>(HOME, (held) => held && { ...held, week: held.week + answer.points, today: held.today + answer.points })
-      }
+      addPoints(answer.points)
       if (answer.again) {
         setRound(answer.next)
         client.setQueryData(ROUND, answer.next)
@@ -178,11 +150,7 @@ function Playing({ started }: { started: RoundView }) {
   return (
     <div className="bw-round">
       <p className="bw-round__why"><b>{why}</b> <span className="bw-soft">{question.position + 1} of {round.total}</span></p>
-      <div className="bw-progress" role="img" aria-label={`Word ${question.position + 1} of ${round.total}`}>
-        {Array.from({ length: round.total }, (_, index) => (
-          <i key={index} className={results[index] ? `bw-progress__${results[index]}` : index < question.position ? 'bw-progress__done' : index === question.position ? 'bw-progress__now' : ''} />
-        ))}
-      </div>
+      <RoundProgress of="Word" position={question.position} total={round.total} results={results} />
       {finishedWord
         ? <Outcome answered={answered!} go={question.go} onNext={() => moveTo(answered!.next)} />
         : (
@@ -347,6 +315,7 @@ function Finished({ round }: { round: RoundView }) {
       <div className="bw-row bw-row--middle">
         <button type="button" className="bw-btn" disabled={start.isPending} onClick={() => start.mutate({ focus: suggestion })}>{next}</button>
         {suggestion !== 'NEW' && <button type="button" className="bw-btn bw-btn--line" disabled={start.isPending} onClick={() => start.mutate({ focus: 'NEW' })}>New words</button>}
+        <Link className="bw-btn bw-btn--line" to="/maths">Do some maths</Link>
         <Link className="bw-btn bw-btn--line" to="/">Back to this week</Link>
       </div>
     </div>

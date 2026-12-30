@@ -109,11 +109,90 @@ export interface ChildDetails {
   scanDay: Weekday
   pictures: string[]
 }
+/** What a picture's numbers and labels mean is written on Picture.Kind in the backend. */
+export type PictureKind =
+  'BAR' | 'CLOCK' | 'RECTANGLE' | 'TRIANGLE' | 'PARALLELOGRAM' | 'CUBOID' | 'ANGLE' | 'LINE_ANGLES' |
+  'POINT_ANGLES' | 'TRIANGLE_ANGLES' | 'CROSSED_ANGLES' | 'CHART' | 'PIE' | 'GRID'
+export interface Picture { kind: PictureKind; numbers: number[]; labels: string[]; description: string }
+
+export interface MathsSkill { key: string; name: string; notepad: boolean; state: StickerState; started: boolean }
+export interface MathsOverview {
+  strands: { name: string; skills: MathsSkill[] }[]
+  got: number
+  total: number
+  testSize: number
+}
+/** Any text here can hold a fraction, written {3/4}. */
+export interface MathsQuestion {
+  position: number
+  go: number
+  skill: string
+  notepad: boolean
+  text: string
+  picture: Picture | null
+  ask: 'NUMBER' | 'FRACTION' | 'CHOICE'
+  choices: string[]
+  before: string | null
+  after: string | null
+  /** Only on a second go. */
+  hint: string | null
+}
+export interface MathsMethod {
+  answer: string
+  steps: string[]
+  /** The written method, three characters to a square. */
+  layout: string | null
+}
+export interface MathsMark {
+  key: string
+  skill: string
+  text: string
+  picture: Picture | null
+  before: string | null
+  after: string | null
+  /** Null when they asked to be shown, or skipped it. */
+  typed: string | null
+  right: boolean
+  state: StickerState
+  method: MathsMethod
+}
+export interface MathsRound {
+  roundId: string
+  kind: RoundKind
+  total: number
+  /** How many of the questions need working out on paper. */
+  notepad: number
+  question: MathsQuestion | null
+  marks: MathsMark[]
+  points: number
+}
+export interface MathsAnswered {
+  /** Null in a test, and when the answer was not marked. */
+  right: boolean | null
+  /** Why it was not marked. It has not used up a go. */
+  note: string | null
+  method: MathsMethod | null
+  points: number
+  became: StickerState | null
+  again: boolean
+  next: MathsRound
+}
+export interface MathsMistake {
+  skill: string
+  question: string
+  typed: string | null
+  answer: string
+  day: string
+  rightSince: boolean
+}
+
 export interface Progress {
   need: number
   got: number
   shiny: number
+  /** Spelling and maths together. */
   days: { day: string; answers: number; right: number; points: number }[]
   mistakes: { word: string; typed: string; day: string; rightSince: boolean }[]
+  maths: { skills: MathsOverview; mistakes: MathsMistake[] }
 }
 export interface ReadWord { text: string; check: boolean }

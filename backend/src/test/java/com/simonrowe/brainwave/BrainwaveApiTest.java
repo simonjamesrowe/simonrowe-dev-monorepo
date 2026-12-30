@@ -18,8 +18,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.simonrowe.AbstractIntegrationTest;
 import com.simonrowe.migration.changeunits.V076CreateBrainwave;
+import com.simonrowe.migration.changeunits.V077CreateBrainwaveMaths;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -201,6 +203,43 @@ class BrainwaveApiTest extends AbstractIntegrationTest {
         .andExpect(jsonPath("$.extras[*].text", contains("Knight")));
   }
 
+  @Test
+  void playsMathsAndKeepsTheAnswerBackUntilTheQuestionIsOver() throws Exception {
+    final String child = addPip("a");
+    mockMvc.perform(get(API + "/play/maths")).andExpect(status().isUnauthorized());
+    final String pip = signInPip(setUpLaptop("a"), child);
+    asChild(get(API + "/play/maths").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.got").value(0))
+        .andExpect(jsonPath("$.strands[0].skills[0].state").value("NEED"));
+
+    final String round = read(send(post(API + "/play/maths/rounds")
+        .header(PlaySessionFilter.HEADER, pip), "{\"skill\":\"y3-add\"}")
+        .andExpect(jsonPath("$.notepad").value(6))
+        .andExpect(jsonPath("$.question.notepad").value(true))
+        .andExpect(jsonPath("$.question.answer").doesNotExist())
+        .andExpect(jsonPath("$.question.steps").doesNotExist())
+        .andExpect(jsonPath("$.question.hint").isEmpty()), "$.roundId");
+    send(post(API + "/play/maths/answers").header(PlaySessionFilter.HEADER, pip), """
+        {"roundId":"%s","position":0,"go":1}""".formatted(round)).andExpect(status().isOk())
+        .andExpect(jsonPath("$.note").isNotEmpty())
+        .andExpect(jsonPath("$.next.question.position").value(0));
+    send(post(API + "/play/maths/answers").header(PlaySessionFilter.HEADER, pip),
+        answer(round, 0, 1, "7")).andExpect(status().isOk())
+        .andExpect(jsonPath("$.right").value(false)).andExpect(jsonPath("$.method").isEmpty())
+        .andExpect(jsonPath("$.next.question.hint").isNotEmpty());
+    send(post(API + "/play/maths/answers").header(PlaySessionFilter.HEADER, pip), """
+        {"roundId":"%s","position":0,"go":2,"showMe":true}""".formatted(round))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.method.layout").isNotEmpty())
+        .andExpect(jsonPath("$.next.question.position").value(1));
+
+    mockMvc.perform(get(API + "/family/children/" + child + "/progress").with(grownUp("a")))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.days[0].answers").value(1))
+        .andExpect(jsonPath("$.days[0].right").value(0))
+        .andExpect(jsonPath("$.maths.mistakes[0].skill").value("Column adding"))
+        .andExpect(jsonPath("$.maths.mistakes[0].typed").value("7"))
+        .andExpect(jsonPath("$.maths.mistakes[0].rightSince").value(false));
+  }
+
   private static String answer(final String round, final int position, final int go,
       final String typed) {
     return """
@@ -216,11 +255,16 @@ class BrainwaveApiTest extends AbstractIntegrationTest {
         .header(PlaySessionFilter.HEADER, pip), "{}"), "$.roundId");
     send(post(API + "/play/answers").header(PlaySessionFilter.HEADER, pip),
         answer(round, 0, 1, "accident")).andExpect(status().isOk());
+    final String sums = read(send(post(API + "/play/maths/rounds")
+        .header(PlaySessionFilter.HEADER, pip), "{\"skill\":\"y3-add\"}"), "$.roundId");
+    send(post(API + "/play/maths/answers").header(PlaySessionFilter.HEADER, pip),
+        answer(sums, 0, 1, "7")).andExpect(status().isOk());
 
     mockMvc.perform(delete(API + "/family/children/" + child).with(grownUp("a")))
         .andExpect(status().isOk()).andExpect(jsonPath("$.children", hasSize(0)));
 
-    V076CreateBrainwave.COLLECTIONS.stream().filter(name -> !name.equals("removals"))
+    Stream.concat(V076CreateBrainwave.COLLECTIONS.stream(),
+        V077CreateBrainwaveMaths.COLLECTIONS.stream()).filter(name -> !name.equals("removals"))
         .forEach(name -> assertThat(mongo.template().getCollection(name).find())
             .as(name).noneMatch(row -> row.toJson().contains(child)));
     assertThat(mongo.template().findById(child, Removal.class)).isNotNull();

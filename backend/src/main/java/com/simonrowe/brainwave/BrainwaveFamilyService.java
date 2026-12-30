@@ -39,11 +39,13 @@ public class BrainwaveFamilyService {
   private final VoiceAllowance allowance;
   private final WordVoice voice;
   private final BrainwaveProperties properties;
+  private final MathsService maths;
   private final Clock clock;
 
   public BrainwaveFamilyService(final BrainwaveMongo mongo, final WordLibrary words,
       final PlaySessions sessions, final SecretPictures pictures, final VoiceAllowance allowance,
-      final WordVoice voice, final BrainwaveProperties properties, final Clock clock) {
+      final WordVoice voice, final BrainwaveProperties properties, final MathsService maths,
+      final Clock clock) {
     this.mongo = mongo.template();
     this.words = words;
     this.sessions = sessions;
@@ -51,6 +53,7 @@ public class BrainwaveFamilyService {
     this.allowance = allowance;
     this.voice = voice;
     this.properties = properties;
+    this.maths = maths;
     this.clock = clock;
   }
 
@@ -88,9 +91,13 @@ public class BrainwaveFamilyService {
   public record DayPlayed(String day, int answers, int right, int points) {
   }
 
-  /** How a child is getting on. */
+  /** How a child is getting on with maths. */
+  public record MathsView(MathsService.Overview skills, List<MathsService.Mistake> mistakes) {
+  }
+
+  /** How a child is getting on. The days cover spelling and maths together. */
   public record Progress(int need, int got, int shiny, List<DayPlayed> days,
-      List<Mistake> mistakes) {
+      List<Mistake> mistakes, MathsView maths) {
   }
 
   /** A child's details. Pictures may be left out to keep the ones already set. */
@@ -191,13 +198,17 @@ public class BrainwaveFamilyService {
     final List<Attempt> attempts = mongo.find(Query.query(Criteria.where("childId")
         .is(child.id()).and("day").gt(from)).with(Sort.by(Sort.Direction.DESC, "at")),
         Attempt.class);
-    final Map<String, List<Attempt>> days = attempts.stream().filter(found -> found.go() == 1)
-        .collect(Collectors.groupingBy(Attempt::day, TreeMap::new, Collectors.toList()));
+    final MathsService.Report sums = maths.report(child, from);
+    final Map<String, List<Boolean>> days = new TreeMap<>();
+    attempts.stream().filter(found -> found.go() == 1).forEach(found ->
+        days.computeIfAbsent(found.day(), day -> new ArrayList<>()).add(found.right()));
+    sums.firstGoes().forEach(found ->
+        days.computeIfAbsent(found.day(), day -> new ArrayList<>()).add(found.right()));
     final List<PointsEntry> earned = mongo.find(Query.query(Criteria.where("childId")
         .is(child.id()).and("day").gt(from)), PointsEntry.class);
     final List<DayPlayed> played = new ArrayList<>();
     days.forEach((day, answers) -> played.addFirst(new DayPlayed(day, answers.size(),
-        (int) answers.stream().filter(Attempt::right).count(), earned.stream()
+        (int) answers.stream().filter(right -> right).count(), earned.stream()
         .filter(entry -> entry.day().equals(day)).mapToInt(PointsEntry::points).sum())));
     final List<Attempt> wrong = attempts.stream()
         .filter(found -> found.go() == 1 && !found.right()).limit(MAX_MISTAKES).toList();
@@ -210,7 +221,8 @@ public class BrainwaveFamilyService {
               && sticker.lastRightOn().compareTo(found.day()) > 0);
     }).toList();
     return new Progress(count(stickers, Sticker.State.NEED), count(stickers, Sticker.State.GOT),
-        count(stickers, Sticker.State.SHINY), played, mistakes);
+        count(stickers, Sticker.State.SHINY), played, mistakes,
+        new MathsView(sums.overview(), sums.mistakes()));
   }
 
   private static int count(final Map<String, Sticker> stickers, final Sticker.State state) {
