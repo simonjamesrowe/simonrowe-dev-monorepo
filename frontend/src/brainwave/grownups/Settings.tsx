@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 
-import { MASCOTS, PICTURE_COUNT, PICTURES } from '../pictures'
+import { MASCOTS } from '../pictures'
 import { laptopToken, setChildToken, setLaptopToken } from '../session'
 import type { ChildDetails, Family, FamilyChild, Weekday } from '../types'
 import { Mascot, Problem } from '../ui'
@@ -23,7 +23,7 @@ export function Settings({ family, onSignOut }: { family: Family; onSignOut: () 
                 {editing === child.id ? <ChildForm child={child} onDone={() => setEditing(null)} /> : (
                   <div className="bw-row">
                     <span className="bw-face"><Mascot name={child.mascot} /></span>
-                    <span className="bw-grow"><b>{child.nickname}</b><br /><span className="bw-soft">Year {child.year}</span></span>
+                    <span className="bw-grow"><b>{child.nickname}</b><br /><span className="bw-soft">Year {child.year}{child.choosing && '. Hasn’t chosen secret pictures yet'}</span></span>
                     <button type="button" className="bw-btn bw-btn--line" aria-label={`Change ${child.nickname}`} onClick={() => setEditing(child.id)}>Change</button>
                   </div>
                 )}
@@ -55,14 +55,15 @@ export function Settings({ family, onSignOut }: { family: Family; onSignOut: () 
 function ChildForm({ child, onDone }: { child?: FamilyChild; onDone: () => void }) {
   const [details, setDetails] = useState<ChildDetails>({
     nickname: child?.nickname ?? '', mascot: child?.mascot ?? MASCOTS[0], year: child?.year ?? 3,
-    scanDay: child?.scanDay ?? 'FRIDAY', pictures: [],
+    scanDay: child?.scanDay ?? 'FRIDAY',
   })
   const [removing, setRemoving] = useState(false)
   const set = (change: Partial<ChildDetails>) => setDetails((held) => ({ ...held, ...change }))
   const save = useFamilyChange((api, input: ChildDetails) => child ? api.changeChild(child.id, input) : api.addChild(input), onDone)
   const remove = useFamilyChange((api, id: string) => api.removeChild(id), onDone)
-  const { pictures } = details
-  const ready = details.nickname.trim() !== '' && (pictures.length === PICTURE_COUNT || (child !== undefined && pictures.length === 0))
+  const forget = useFamilyChange((api, id: string) => api.forgetPictures(id))
+  const failed = save.error ?? remove.error ?? forget.error
+  const ready = details.nickname.trim() !== ''
   return (
     <form className="bw-form" onSubmit={(event) => { event.preventDefault(); if (ready) save.mutate(details) }}>
       <label className="bw-field">Nickname. Not their full name
@@ -93,21 +94,14 @@ function ChildForm({ child, onDone }: { child?: FamilyChild; onDone: () => void 
           <button key={mascot} type="button" aria-label={mascot} aria-pressed={details.mascot === mascot} onClick={() => set({ mascot })}><Mascot name={mascot} /></button>
         ))}
       </fieldset>
-      <fieldset>
-        <legend>
-          Three secret pictures, in order{child && '. Leave these alone to keep the ones they have'}
-        </legend>
-        <p className="bw-form__picked" role="status">
-          {pictures.length ? `Picked: ${pictures.map((name) => PICTURES.find(([known]) => known === name)![1]).join(' ')}` : 'None picked'}
-          {pictures.length > 0 && <button type="button" className="bw-link" onClick={() => set({ pictures: [] })}>Clear</button>}
-        </p>
-        <div className="bw-pin bw-pin--small">
-          {PICTURES.map(([name, picture]) => (
-            <button key={name} type="button" aria-label={name} disabled={pictures.length === PICTURE_COUNT} onClick={() => set({ pictures: [...pictures, name] })}>{picture}</button>
-          ))}
-        </div>
-      </fieldset>
-      {(save.error ?? remove.error) && <Problem error={(save.error ?? remove.error)!} />}
+      {!child || child.choosing
+        ? <p className="bw-soft" role="status">{child ? `${child.nickname} will choose their own three secret pictures the next time they play.` : 'They choose their own three secret pictures the first time they play.'}</p>
+        : (
+          <p>
+            <button type="button" className="bw-link" disabled={forget.isPending} onClick={() => forget.mutate(child.id)}>Let {child.nickname} choose new secret pictures</button>
+          </p>
+        )}
+      {failed && <Problem error={failed} />}
       <div className="bw-row">
         <button type="submit" className="bw-btn" disabled={!ready || save.isPending}>{child ? 'Save' : 'Add child'}</button>
         <button type="button" className="bw-btn bw-btn--line" onClick={onDone}>Cancel</button>

@@ -116,6 +116,14 @@ public class PlayService {
         .with(Sort.by("createdAt")), Child.class);
   }
 
+  /** Keeps a child's first choice of secret pictures. False when some were already chosen. */
+  boolean choosePictures(final String childId, final String pictureHash) {
+    // One conditional update, so two laptops choosing together cannot both be told it worked.
+    return mongo.updateFirst(Query.query(Criteria.where("_id").is(childId)
+        .and("pictureHash").is(null)), new Update().set("pictureHash", pictureHash), Child.class)
+        .getModifiedCount() == 1;
+  }
+
   Home home(final Player player) {
     final Child child = child(player);
     final Known known = words.known(child);

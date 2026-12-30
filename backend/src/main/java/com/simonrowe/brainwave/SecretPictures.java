@@ -38,10 +38,16 @@ public class SecretPictures {
   }
 
   String hash(final List<String> pictures) {
-    if (pictures == null || pictures.size() != LENGTH || !CHOICES.containsAll(pictures)) {
+    if (pictures == null || pictures.size() != LENGTH
+        || !pictures.stream().allMatch(name -> name != null && CHOICES.contains(name))) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pick three pictures");
     }
     return encoder.encode(String.join(",", pictures));
+  }
+
+  /** Forgets wrong tries on this laptop, once the child has chosen new pictures there. */
+  void startAgain(final Player device, final Child child) {
+    tries.remove(device.deviceId() + ":" + child.id());
   }
 
   /** Throws unless these are the child's pictures. Five wrong tries in a row means a wait. */

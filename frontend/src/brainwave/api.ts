@@ -1,6 +1,6 @@
 import type {
   Album, Answered, ChildDetails, Family, FamilyWord, Focus, Home, MathsAnswered, MathsOverview,
-  MathsRound, Progress, ReadWord, RoundKind, RoundView, Who,
+  MathsRound, Player, Progress, ReadWord, RoundKind, RoundView,
 } from './types'
 
 export class BrainwaveError extends Error {
@@ -55,9 +55,12 @@ export function createPlayApi(token: string, onRefused: () => void) {
     return response.status === 204 ? null : await response.json() as T
   }
   return {
-    who: () => json<Who[]>('/play/who'),
+    who: () => json<Player[]>('/play/who'),
     signIn: (childId: string, pictures: string[]) =>
       json<{ token: string }>('/play/sign-in', 'POST', { childId, pictures }),
+    /** A child's own first choice of pictures. It signs them in too. */
+    choosePictures: (childId: string, pictures: string[]) =>
+      json<{ token: string }>('/play/pictures', 'POST', { childId, pictures }),
     signOut: async () => { await call('/play/sign-out', 'POST') },
     home: () => json<Home>('/play/home'),
     album: () => json<Album>('/play/album'),
@@ -88,6 +91,7 @@ export function createFamilyApi(getToken: () => Promise<string>) {
     addChild: (details: ChildDetails) => json<Family>('/family/children', 'POST', details),
     changeChild: (id: string, details: ChildDetails) => json<Family>(child(id), 'PUT', details),
     removeChild: (id: string) => json<Family>(child(id), 'DELETE'),
+    forgetPictures: (id: string) => json<Family>(`${child(id)}/pictures`, 'DELETE'),
     progress: (id: string) => json<Progress>(`${child(id)}/progress`),
     scan: (photo: Blob) => {
       const form = new FormData()

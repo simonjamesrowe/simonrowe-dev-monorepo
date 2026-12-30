@@ -40,7 +40,7 @@ beforeEach(() => {
   calls = []
   plays = []
   replies = {
-    'GET /who': [{ childId: 'pip', nickname: 'Pip', mascot: 'fox', year: 3 }, { childId: 'zig', nickname: 'Ziggy', mascot: 'owl', year: 6 }],
+    'GET /who': [{ childId: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, choosing: false }, { childId: 'zig', nickname: 'Ziggy', mascot: 'owl', year: 6, choosing: false }],
     'GET /home': HOME,
     'GET /clips/a.mp3': new Response('sound'),
     'POST /sign-out': new Response(null, { status: 204 }),
@@ -97,6 +97,39 @@ describe('choosing who is playing', () => {
     expect(sent('POST /sign-in')[0]).toMatchObject({ body: { childId: 'pip', pictures: ['moon', 'socks', 'pizza'] }, session: 'laptop-token' })
     expect(sent('GET /home')[0].session).toBe('new-child')
     expect(sessionStorage.getItem('brainwave.child')).toBe('new-child')
+  })
+
+  it('lets a child choose their own pictures the first time, and checks they can remember them', async () => {
+    replies['GET /who'] = [{ childId: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, choosing: true }]
+    replies['POST /pictures'] = { token: 'new-child' }
+    open('/', { child: false })
+    await userEvent.click(await screen.findByRole('button', { name: 'Pip' }))
+    const tap = async (...names: string[]) => {
+      for (const name of names) await userEvent.click(screen.getByRole('button', { name }))
+    }
+    await tap('moon', 'socks', 'pizza')
+    expect(screen.getByRole('img', { name: 'Chosen: moon, socks, pizza' })).toHaveTextContent('🌙🧦🍕')
+    await tap('Yes, I’ll remember', 'moon', 'pizza', 'socks')
+    expect(screen.getByText('Those weren’t the same three. Choose again.')).toBeInTheDocument()
+    expect(sent('POST /pictures')).toHaveLength(0)
+
+    await tap('ball', 'ball', 'moon', 'Choose different ones', 'moon', 'socks', 'pizza', 'Yes, I’ll remember')
+    expect(screen.queryByText('🌙🧦🍕')).not.toBeInTheDocument()
+    await tap('moon', 'socks', 'pizza')
+    expect(await screen.findByRole('heading', { name: 'Got 1. Need 1.' })).toBeInTheDocument()
+    expect(sent('POST /pictures')).toMatchObject([{ body: { childId: 'pip', pictures: ['moon', 'socks', 'pizza'] }, session: 'laptop-token' }])
+  })
+
+  it('moves to choosing when a grown-up has just let the child choose again', async () => {
+    replies['POST /sign-in'] = () => {
+      replies['GET /who'] = [{ childId: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, choosing: true }]
+      return refused(409, 'It’s time to choose new secret pictures.')
+    }
+    open('/', { child: false })
+    await userEvent.click(await screen.findByRole('button', { name: 'Pip' }))
+    for (const picture of ['moon', 'moon', 'moon']) await userEvent.click(screen.getByRole('button', { name: picture }))
+    expect(await screen.findByRole('heading', { name: 'Choose three secret pictures' })).toBeInTheDocument()
+    expect(screen.getByText('It’s time to choose new secret pictures.')).toBeInTheDocument()
   })
 
   it('says why the pictures were refused and starts them again', async () => {

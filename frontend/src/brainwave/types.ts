@@ -4,6 +4,8 @@ export type RoundKind = 'PRACTICE' | 'TEST'
 export type Why = 'SCHOOL' | 'AGAIN' | 'LIST' | 'EXTRA' | 'KEEP'
 
 export interface Who { childId: string; nickname: string; mascot: string; year: number }
+/** A child on the sign-in screen. `choosing` is true until they have chosen their secret pictures. */
+export interface Player extends Who { choosing: boolean }
 
 export interface WeekWord {
   text: string
@@ -92,6 +94,8 @@ export interface FamilyChild {
   scanDay: Weekday
   words: FamilyWord[]
   wordsAddedOn: string | null
+  /** They still have to choose their secret pictures. */
+  choosing: boolean
 }
 export interface Family {
   reminderEmail: string | null
@@ -107,7 +111,6 @@ export interface ChildDetails {
   mascot: string
   year: number
   scanDay: Weekday
-  pictures: string[]
 }
 /** What a picture's numbers and labels mean is written on Picture.Kind in the backend. */
 export type PictureKind =

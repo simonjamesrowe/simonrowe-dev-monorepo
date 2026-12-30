@@ -60,7 +60,8 @@ public class SecurityConfig {
             // Brainwave (spec 060): a laptop's own session can only list the family's children and
             // sign one in, and a child's can only play. Everything else is for the owner until
             // friends are invited. Order matters: the narrower play paths come first.
-            .requestMatchers("/api/brainwave/play/who", "/api/brainwave/play/sign-in")
+            .requestMatchers("/api/brainwave/play/who", "/api/brainwave/play/sign-in",
+                "/api/brainwave/play/pictures")
             .hasRole(BRAINWAVE_DEVICE_ROLE)
             .requestMatchers("/api/brainwave/play/**").hasRole(BRAINWAVE_CHILD_ROLE)
             .requestMatchers("/api/brainwave/**").hasRole(ADMIN_ROLE)
