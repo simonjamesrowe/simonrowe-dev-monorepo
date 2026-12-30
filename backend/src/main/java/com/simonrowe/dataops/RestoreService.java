@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import com.simonrowe.aggregation.newsletter.NewsletterCandidate;
+import com.simonrowe.coparent.assistant.AssistantProposalBatch;
 import com.simonrowe.homepage.HomePage;
 import com.simonrowe.meals.MealFavourite;
 import com.simonrowe.meals.MealIngredient;
@@ -171,7 +172,8 @@ public class RestoreService {
       V072CreateCoparentContacts.CONTACTS,
       V073CreateCoparentViewers.VIEWERS,
       V074CreateCoparentPasskeys.PASSKEYS,
-      V075CreateCoparentConcerns.CONCERNS);
+      V075CreateCoparentConcerns.CONCERNS,
+      AssistantProposalBatch.COLLECTION);
 
   private static final List<String> IMPORT_ORDER_DEPENDENT = List.of(
       "skill_groups", "jobs", "blogs", "code_examples", "narrations"
@@ -227,6 +229,9 @@ public class RestoreService {
   public void performRestore(final String backupFileId) {
     Path tempZip = null;
     Path localBackup = null;
+    // True from the first change to live data until the restore finishes. While it is, the
+    // safety copy is the only record of what was there before, so it must not be deleted.
+    boolean halfRestored = false;
     try {
       operationsService.updateProgress("Creating safety backup...", 5);
       localBackup = backupService.createLocalBackup();
@@ -241,6 +246,7 @@ public class RestoreService {
       validateArchive(tempZip);
 
       operationsService.updateProgress("Restoring database collections...", 30);
+      halfRestored = true;
       restoreCollections(tempZip);
 
       operationsService.updateProgress("Restoring media files...", 70);
@@ -271,17 +277,25 @@ public class RestoreService {
       // worth warning about — hence the quieter branch.
       restoreIndex(tempZip, esBackupService.schoolIndexName(), false);
 
+      halfRestored = false;
       operationsService.completeOperation(
           "Data restored successfully. Search index and vector embeddings restored.");
 
     } catch (Exception ex) {
       LOG.error("Restore failed", ex);
-      operationsService.failOperation(
-          "Restore failed: %s. A safety backup was created before the restore attempt."
-              .formatted(ex.getMessage()));
+      operationsService.failOperation(halfRestored
+          ? """
+              Restore failed part way: %s. The data as it was before is saved on the server \
+              at %s. Copy it somewhere safe before the backend container is replaced."""
+              .formatted(ex.getMessage(), localBackup)
+          : "Restore failed: %s. Nothing was changed.".formatted(ex.getMessage()));
     } finally {
       deleteTempFile(tempZip);
-      deleteTempFile(localBackup);
+      if (halfRestored) {
+        LOG.warn("Keeping the pre-restore safety copy at {}", localBackup);
+      } else {
+        deleteTempFile(localBackup);
+      }
     }
   }
 

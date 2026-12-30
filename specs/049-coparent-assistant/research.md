@@ -34,7 +34,7 @@
 
 ## Seven-day ephemeral aggregate
 
-**Decision**: Store one batch document containing its actions in `assistantproposalbatches`, indexed by family/subject/created time and by expiry. Use a TTL index on `expiresAt` and omit the collection from backup allowlists while recreating it after restore.
+**Decision**: Store one batch document containing its actions in `assistantproposalbatches`, indexed by family/subject/created time and by expiry. Use a TTL index on `expiresAt` and recreate it after a restore. (Since 2026-12-30 the collection is in the backup too; see FR-021.)
 
 **Rationale**: Actions are always loaded and authorised through their owning batch, so one aggregate supports atomic claims and revision checks with a simple ownership query.
 

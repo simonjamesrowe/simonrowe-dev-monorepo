@@ -111,7 +111,7 @@ A parent can launch Quick add from the desktop shell or mobile header, understan
 - **FR-018**: Successful actions MUST refresh the corresponding calendar, category, schedule-request, or conversation view without closing the remaining batch review.
 - **FR-019**: Proposal batches MUST be visible only to the submitting authenticated subject within the submitted family, even to another parent in that family.
 - **FR-020**: The system MUST retain normalized proposal data for seven days and MUST NOT retain raw submitted text, image bytes, or prior message bodies.
-- **FR-021**: The system MUST intentionally exclude ephemeral proposal batches from backups while recreating their collection and indexes after restore.
+- **FR-021**: The system MUST include proposal batches in backups, and recreate their collection and expiry index after a restore so that expired ones are removed. (Changed 2026-12-30: they were first left out as temporary; all CoParent data is now backed up.)
 - **FR-022**: AI telemetry MUST exclude prompts, images, proposal payloads, and message text even when global content capture is enabled; only operational metadata such as model, token counts, latency, outcome, and action counts may be exported.
 - **FR-023**: The model context MUST contain only the current family time, active parent/child identifiers and names, categories, pending requests, conversation metadata without bodies, and at most the nearest 500 events from 90 days before through 18 months after the current day.
 - **FR-024**: The model MUST NOT receive medical notes, invitations, audits, historical message bodies, or unrelated family data.
