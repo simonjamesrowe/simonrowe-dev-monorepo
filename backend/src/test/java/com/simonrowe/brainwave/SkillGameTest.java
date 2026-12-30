@@ -75,6 +75,17 @@ class SkillGameTest extends AbstractIntegrationTest {
   }
 
   @Test
+  void skillIsNewUntilOneQuestionOnItHasBeenAnswered() {
+    assertThat(maths.start(PIP, Kind.TEST, null).question().fresh()).as("in a test").isFalse();
+    final RoundView round = maths.start(PIP, Kind.PRACTICE, HEAD);
+    assertThat(round.question().key()).isEqualTo(HEAD);
+    assertThat(round.question().fresh()).isTrue();
+
+    assertThat(right(PIP, round, 0).next().question().fresh()).isFalse();
+    assertThat(maths.start(PIP, Kind.PRACTICE, HEAD).question().fresh()).isFalse();
+  }
+
+  @Test
   void questionForTheNotepadEarnsDouble() {
     right(PIP, maths.start(PIP, Kind.PRACTICE, HEAD), 0);
     assertThat(points.today("pip")).isEqualTo(10);

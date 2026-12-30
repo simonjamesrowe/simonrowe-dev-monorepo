@@ -146,7 +146,10 @@ export interface SkillsOverview {
 export interface SkillQuestion {
   position: number
   go: number
+  key: string
   skill: string
+  /** The first they have ever been asked on this skill, so it is explained first. */
+  fresh: boolean
   notepad: boolean
   text: string
   picture: Picture | null

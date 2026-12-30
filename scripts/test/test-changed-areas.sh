@@ -66,6 +66,8 @@ expect "backend source" "backend shell image_backend" \
   backend/src/main/java/com/simonrowe/Application.java
 expect "markdown inside a module is shipped content, not docs" "backend shell image_backend" \
   backend/src/main/resources/seed/portfolio/term-time/page.md
+expect "the learning game's grammar questions are read by a frontend test too" "backend frontend shell image_backend" \
+  backend/src/main/resources/brainwave/grammar/3-4.txt
 expect "software-factory source" "factory shell image_factory" \
   software-factory/src/main/java/com/simonrowe/factory/FactoryApplication.java
 

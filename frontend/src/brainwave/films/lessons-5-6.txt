@@ -1,0 +1,705 @@
+== g6-classes | Which kind of word is it?
+! A noun names something, a verb says what’s done, an adjective describes a noun, and an adverb tells you more about a verb, an adjective or another adverb.
+? Don’t just look at the word. Look at the job it does in this sentence, because the same word can do different jobs.
+* The [a:sudden] [n:storm] [d:completely] [v:flattened] our tent.
+* I [v:ring] my gran on Fridays. She lost her gold [n:ring].
+* It was a [a:late] train. The train came [d:late].
+* That was a [a:lovely] surprise. (Lovely describes the surprise, so it isn’t an adverb.)
+
+Four kinds of word do most of the work. {1}A noun names something. {2}A verb says what’s done. {3}An adjective describes a noun. {4}An adverb tells you more, such as how, when or where.
+- The [a:fierce|adjective]{3} [n:wind|noun]{1} [v:howled|verb]{2} [d:loudly|adverb]{4}.
+
+The same word can do different jobs. {1}Ring my bell. That’s something you do, so {2}here “ring” is a verb. {3}She wore a gold ring. That’s a thing, so {4}here “ring” is a noun.
+:: 🔔>shake{1} | 💍
+- {1}[v:Ring|verb]{2} my bell.
+- {3}She wore a gold [n:ring|noun]{4}.
+
+So test the word in its sentence. {1}Can you put “the” in front? It’s a noun. {2}Can you put it in the past? It’s a verb. {3}Does it say what something’s like? Adjective. {4}Does it say how, when, where or how often? Adverb.
+- {1}“the” in front? [n:noun]{1}
+- {2}goes in the past? [v:verb]{2}
+- {3}what it’s like? [a:adjective]{3}
+- {4}how, when, where, how often? [d:adverb]{4}
+
+And don’t trust L Y. {1}It was a lonely road. {2}“Lonely” describes the road, and road is a noun. So it’s an adjective.
+:: 🛣️
+- {1}It was a [a:lonely|adjective]{2} [n:road]{2}.
+
+== g6-determiners | What is a determiner?
+! A determiner comes before a noun and tells you which one, whose, or how many.
+? Find a noun and go back to the first word that goes with it. That’s usually the determiner. There may be adjectives in between.
+* [n:That] seat is taken.
+* [n:Their] car won’t start.
+* I ate [n:both] sandwiches.
+* [n:An] old man waved at [n:the] train.
+* [n:No] visitors came.
+
+A determiner comes before a noun. It can tell you which one. {1}That bus. Whose it is. {2}Our bus. Or how many. {3}Six buses.
+:: 🚌>run{1}
+- {1}[n:that|which one]{1} bus
+- {2}[n:our|whose]{2} bus
+- {3}[n:six|how many]{3} buses
+
+The ones you’ll see most are {1}“the”, {2}“a” and {3}“an”.
+# {1}[n:the]{1}
+# {2}[n:a]{2}
+# {3}[n:an]{3}
+
+There can be adjectives in between. {1}Her old red bike. {2}“Her” is the determiner. {3}“Old” and “red” are adjectives.
+:: 🚲
+- {1}[n:her|determiner]{2} [a:old|adjective]{3} [a:red|adjective]{3} bike
+
+To find one, start at a noun and work backwards. {1}Both dogs chased my ball. {2}Dogs. Which dogs? {3}Both dogs. {4}Ball. Whose ball? {5}My ball.
+:: 🐕>run{1} | 🐕>run{1} | 🎾>run{1}
+- {1}[n:Both|determiner]{3} [v:dogs]{2} chased [n:my|determiner]{5} [v:ball]{4}.
+
+Watch what comes next. {1}This soup is cold. {2}“This” is in front of a noun, so it’s a determiner. {3}This is cold. There’s no noun after it, {4}so now it’s a pronoun.
+:: 🍲
+- {1}[n:This|determiner]{2} soup is cold.
+- {3}[a:This|pronoun]{4} is cold.
+
+== g6-prepositions | Preposition or conjunction?
+! Before, after, until and since can be either. If a clause with a verb comes next, it’s a conjunction. If it’s only a noun phrase, it’s a preposition.
+? Read what comes straight after the word. Is somebody doing something? Then it’s a conjunction.
+* I read [n:until] bedtime. (preposition)
+* I read [v:until] I fell asleep. (conjunction)
+* We’ve been friends [n:since] nursery. (preposition)
+* We’ve been friends [v:since] we met at nursery. (conjunction)
+
+Some words can do two jobs. {1}“After” can be a preposition, {2}or it can be a conjunction. What comes next tells you which.
+# after
+- {1}[n:preposition]{1} or [v:conjunction]{2}?
+
+{1}We swam after breakfast. What comes next? {2}Just “breakfast”. It’s a noun, and there’s no verb. {3}So “after” is a preposition.
+:: 🏊 | 🥣
+- {1}We swam [n:after|preposition]{3} [a:breakfast|noun]{2}.
+
+& {4}We swam after we ate breakfast. What comes next? {5}“We ate breakfast” has a verb, so it’s a clause. {6}Now “after” is a subordinating conjunction.
+- {4}We swam [v:after|conjunction]{6} [a:we ate breakfast|clause]{5}.
+
+{1}Before, {2}until {3}and since can do both jobs, too.
+# {1}before lunch / before we ate
+# {2}until noon / until he left
+# {3}since May / since you came
+
+Others only ever do one of them. {1}Although, {2}if {3}and unless always bring a clause with them, so they’re always conjunctions.
+# {1}[v:although]{1}
+# {2}[v:if]{2}
+# {3}[v:unless]{3}
+
+== g6-pronouns | Three kinds of pronoun
+! A personal pronoun stands in for a noun (he, them). A possessive pronoun shows who owns something (mine). A relative pronoun starts a relative clause (who, which, that).
+? If it means a person or a thing, it’s personal. If it means “my one” or “their one”, it’s possessive. If it comes after a noun and tells you more, it’s relative.
+* [n:She] beat [n:me] at chess. (personal)
+* The blue towel is [a:ours]. (possessive)
+* Here’s the key [d:that] opens the shed. (relative)
+* I have a friend [d:whose] dad is a clown. (relative)
+
+A personal pronoun stands in for a person or a thing. {1}We saw him on the bridge. {2}“We” and “him” are both personal pronouns.
+:: 🌉
+- {1}[n:We|personal]{2} saw [n:him|personal]{2} on the bridge.
+
+A possessive pronoun shows who something belongs to. {1}That seat is mine. {2}“Mine” means my seat.
+:: 💺
+- {1}That seat is [a:mine|possessive]{2}.
+
+& Be careful, though. {3}That is my seat. {4}“My” comes before a noun, so it’s a determiner. A possessive pronoun works by itself.
+- {3}That is [n:my|determiner]{4} seat.
+
+A relative pronoun starts a clause that tells you more about a noun. {1}The boy who found the map is lost. {2}“Who” means the boy.
+:: 👦 | 🗺️
+- {1}The boy [d:who|relative]{2} found the map is lost.
+
+And make sure your reader knows who you mean. {1}Dan told Ali that he was late. {2}Who was late? If you can’t tell, use the name.
+:: 🤷
+- {1}Dan told Ali that [x:he]{2} was late.
+- {3}Dan told Ali that [n:Ali]{3} was late.
+
+& {3}Dan told Ali that Ali was late. Now it’s clear.
+
+== g6-modal | What is a modal verb?
+! A modal verb comes before another verb, and shows how likely something is, or whether you have to do it.
+? Learn the list, because there aren’t many: can, could, may, might, must, shall, should, will, would.
+* I [v:can] whistle.
+* It [v:may] be too late.
+* You [v:should] drink more water.
+* [d:Maybe] the shop is shut. (an adverb)
+* He [v:would] help if you asked.
+
+How sure are you? {1}It might rain. You’re not certain. {2}It will rain. Now you are. {3}“Might” and “will” are modal verbs.
+:: 🌧️
+- {1}It [v:might|modal verb]{3} rain. 🤔
+- {2}It [v:will|modal verb]{3} rain. 😎
+
+They also tell you if something’s needed. {1}You must stop. You have no choice. {2}You should stop. It’s a good idea. {3}You may stop. You’re allowed to.
+:: 🛑
+- {1}You [v:must|no choice]{1} stop.
+- {2}You [v:should|good idea]{2} stop.
+- {3}You [v:may|allowed]{3} stop.
+
+There aren’t many, so it’s worth learning them. {1}Can, could, {2}may, might, {3}shall, should, {4}will, would {5}and must.
+# {1}[v:can] [v:could]
+# {2}[v:may] [v:might]
+# {3}[v:shall] [v:should]
+# {4}[v:will] [v:would] [v:must]{5}
+
+An adverb can show how sure you are, as well. {1}Maybe she’s lost. {2}She’s certainly lost. {3}Those are adverbs, not modal verbs.
+:: 🧭
+- {1}[d:Maybe|adverb]{3} she’s lost.
+- {2}She’s [d:certainly|adverb]{3} lost.
+
+== g6-sentence-kinds | How to tell the four kinds of sentence
+! A statement tells, a question asks, a command tells someone what to do, and an exclamation starts with What or How and has a verb.
+? With What or How, look at the order. “What time is it” has the verb first, so it’s a question. “What a time we had” has the person first, so it’s an exclamation.
+* [n:Statement:] I asked him where he lived.
+* [d:Question:] Why are the lights off?
+* [v:Command:] When you finish, line up by the door.
+* [a:Exclamation:] How brave you were!
+
+In a test, the mark at the end might be left off. So you have to look at how the sentence is made.
+# statement or question?
+# command or exclamation?
+
+{1}The bridge was closed. {2}It tells you something, so it’s a statement. {3}Why was the bridge closed? {4}It wants an answer, so it’s a question.
+:: 🌉 | 🚧
+- {1}The bridge was closed [n:statement]{2}
+- {3}Why was the bridge closed [d:question]{4}
+
+{1}Close the bridge. {2}It starts with a verb and tells someone what to do. It’s a command. {3}How narrow the bridge is. {4}It starts with “how”, and it isn’t asking. It’s an exclamation.
+:: 🌉
+- {1}[v:Close]{2} the bridge [v:command]{2}
+- {3}[a:How]{4} narrow the bridge is [a:exclamation]{4}
+
+What if two of them start with “what”? {1}What time is it? {2}The verb comes first, so it’s a question. {3}What a time we had! {4}The person comes first, so it’s an exclamation.
+- {1}What time [v:is|verb first]{2} it
+- {3}What a time [n:we|person first]{4} had
+
+A command doesn’t have to start with its verb. {1}After lunch, wash the plates. {2}Someone’s still being told what to do.
+:: 🍽️
+- {1}After lunch, [v:wash|command]{2} the plates.
+
+== g6-clauses | Main and subordinate clauses
+! A main clause makes sense on its own. A subordinate clause has a verb too, but it needs a main clause to lean on.
+? Read each part by itself, with its joining word. If you’re left waiting for more, it’s the subordinate clause.
+* [n:The match stopped] [a:when the fog came down].
+* [a:Even though I was scared], [n:I went in].
+* [n:I made the tea] and [n:Dad cut the cake]. (two main clauses)
+* [n:You can’t come in] [a:unless you know the password].
+
+A clause has a verb in it. {1}The lights went out. {2}This one makes sense on its own, so it’s a main clause.
+:: 💡
+- {1}[n:The lights went out|main clause]{2}
+
+Now put “when” in front of it. {1}When the lights went out. {2}You’re left waiting for more. It’s turned into a subordinate clause.
+:: 💡 | ⏳
+- {1}[a:When the lights went out|subordinate clause]{2} …
+
+So it has to lean on a main clause. {1}When the lights went out, {2}everybody screamed. {3}“When” is a subordinating conjunction.
+:: 😱>shake{2}
+- {1}[a:When the lights went out,|subordinate clause]{1} [n:everybody screamed|main clause]{2}.
+~ {3}subordinating conjunctions: when, because, if, although, unless, while
+
+You can join two main clauses, too. {1}The lights went out {2}and everybody screamed. {3}Neither one leans on the other. “And”, “but” and “or” are co-ordinating conjunctions.
+- {1}[n:The lights went out|main clause]{1} and [n:everybody screamed|main clause]{2}.
+~ {3}co-ordinating conjunctions: and, but, or
+
+== g6-relative | What is a relative clause?
+! A relative clause tells you more about a noun. It comes after the noun, and usually starts with who, which, that, whose, where or when.
+? Find the noun, then ask “Which one?” or “What about it?” The words that answer, with their own verb, are the relative clause.
+* The man [d:who fixed our roof] has a parrot.
+* This is the park [d:where I learnt to skate].
+* Our car, [d:which is older than me], broke down.
+* The shoes [d:I wanted] had sold out. (“that” is left out)
+
+{1}The knight fell off his horse. Which knight? {2}The knight who had lost his helmet. {3}That’s a relative clause. It tells you more about the knight.
+:: 🏇>run{1} | 🪖
+- {1}The [n:knight]{1} fell off his horse.
+- {2}The [n:knight]{2} [d:who had lost his helmet|relative clause]{3} fell off his horse.
+
+It starts with a word that points back at the noun. {1}“Who” is for people. {2}“Which” is for things. {3}“That” can be either. {4}“Whose” is for owning, {5}and “where” is for places.
+# {1}[d:who]{1} people
+# {2}[d:which]{2} things
+# {3}[d:that]{3} people or things
+# {4}[d:whose]{4} owning
+# {5}[d:where]{5} places
+
+Sometimes it’s just extra information, so it has a comma on each side. {1}My bike, which is bright orange, was stolen. {2}Take it out, and the sentence still works.
+:: 🚲
+- {1}My bike[~:, which is bright orange,]{2} was stolen.
+
+And sometimes the first word gets left out. {1}The song that she wrote. {2}The song she wrote. It’s still a relative clause.
+:: 🎵
+- {1}the song [d:that she wrote]{1}
+- {2}the song [d:she wrote]{2}
+
+== g6-noun-phrases | Longer noun phrases
+! An expanded noun phrase is a noun with detail added before it, after it, or both. It’s still just the name of something.
+? Swap the whole phrase for “it” or “they”. If the sentence still works, you’ve found all of it.
+* [n:the last bus to Leeds]
+* [n:a jar of sticky golden honey]
+* [n:her brilliant idea for a new game]
+* [n:Several tired runners at the back] gave up.
+
+Start with a noun. {1}A door. {2}Now add detail before it. A heavy wooden door.
+:: 🚪
+- {1}a [n:door]{1}
+- {2}a [a:heavy wooden]{2} [n:door]{2}
+
+& You can add detail after it, too. {3}A heavy wooden door with rusty hinges. {4}That’s an expanded noun phrase.
+- {3}[n:a heavy wooden door with rusty hinges|expanded noun phrase]{4}
+
+But where does it stop? {1}A heavy wooden door with rusty hinges blocked the tunnel. {2}Look for the main verb. “Blocked”. {3}The noun phrase is everything before it.
+:: 🚪
+- {1}[n:A heavy wooden door with rusty hinges]{3} [v:blocked|verb]{2} the tunnel.
+
+& Here’s how to check. Swap it for “it”. {4}It blocked the tunnel. That works, so you’ve got the whole phrase.
+- {4}[n:It]{4} blocked the tunnel.
+
+A noun phrase never tells you what happened. {1}“The boat in the harbour” is a noun phrase. {2}“The boat was in the harbour” is a whole sentence, because it’s got a verb.
+:: ⛵
+✓ {1}[n:the boat in the harbour]
+✗ {2}the boat [v:was]{2} in the harbour
+
+== g6-subject-object | Subject and object
+! The subject does the verb. The object has the verb done to it.
+? Find the verb first. Ask “Who or what did it?” for the subject, then “Did it to who or what?” for the object.
+* [n:My aunt] [v:drives] [a:a taxi].
+* [n:The wind] [v:slammed] [a:the door].
+* After school, [n:Zoe] [v:lost] [a:her phone].
+* [n:He] [v:tickled] [a:me].
+
+{1}The goat ate my homework. Start with the verb. {2}Ate.
+:: 🐐>shake{2} | 📄
+- {1}[n:The goat|subject]{3} [v:ate|verb]{2} [a:my homework|object]{4}.
+
+& Who ate? {3}The goat. It does the verb, so it’s the subject. Ate what? {4}My homework. It has the verb done to it, so it’s the object.
+
+Swap them over, and you get something very different. {1}My homework ate the goat. {2}Now the homework is the subject.
+:: 📄>shake{1} | 🐐
+- {1}[n:My homework|subject]{2} [v:ate] [a:the goat|object]{2}.
+
+The subject isn’t always at the start. {1}At lunchtime, the goat ate my hat. Who ate? {2}Not lunchtime. {3}The goat.
+:: 🐐>shake{1} | 👒
+- {1}At lunchtime, [n:the goat|subject]{3} [v:ate] [a:my hat|object]{4}.
+
+& Ate what? {4}My hat.
+
+And not every sentence has an object. {1}The goat burped. {2}It didn’t burp anything.
+:: 🐐>jump{1}
+- {1}[n:The goat|subject]{1} [v:burped|verb]{1}.
+
+== g6-passive | Active and passive
+! In an active sentence, the subject does the verb. In a passive one, the subject has the verb done to it.
+? Add “by zombies” after the verb. If it makes sense, the sentence is passive: “The village was burnt by zombies.”
+* Active: [n:My sister] [v:made] the cake.
+* Passive: [n:The cake] [v:was made] by my sister.
+* Active: [n:Someone] [v:has eaten] the pie.
+* Passive: [n:The pie] [v:has been eaten].
+
+{1}The dragon burnt the village. {2}The dragon is the subject, and it does the burning. {3}That’s an active sentence.
+:: 🐉 | 🔥 | 🏘️
+- {1}[n:The dragon|subject]{2} [v:burnt]{2} the village. [a:active]{3}
+
+& Now turn it round. {4}The village was burnt by the dragon. {5}The subject is the village now, but it isn’t doing anything. It’s having something done to it. {6}That’s passive.
+- {4}[n:The village|subject]{5} [v:was burnt]{5} by the dragon. [d:passive]{6}
+
+A passive verb has two parts. There’s a form of “be”, {1}like was, {2}were {3}or is. And then comes another verb.
+- {1}The door [v:was locked]{1}.
+- {2}The shoes [v:were stolen]{2}.
+- {3}Cheese [v:is made]{3} from milk.
+
+You can leave out who did it. {1}The village was burnt. That’s useful if you don’t know, or if you’d rather not say.
+:: 🏘️ | 🔥 | 🤷
+- {1}The village [v:was burnt]{1}.
+
+Here’s a trick. Add “by zombies” after the verb. {1}The village was burnt by zombies. It works, {2}so it’s passive. {3}The dragon burnt by zombies the village. That’s nonsense, {4}so it’s active.
+:: 🧟>bob{1} | 🧟>bob{1} | 🧟>bob{1}
+✓ {1}The village was burnt [a:by zombies]{1}. [d:passive]{2}
+✗ {3}The dragon burnt [a:by zombies]{3} the village. [a:active]{4}
+
+== g6-progressive | Was doing, have done, had done
+! The progressive is a form of “be” and an -ing verb. The present perfect is has or have and a verb. The past perfect is had and a verb.
+? Look at the first word. Was or were with -ing is past progressive. Has or have is present perfect. Had is past perfect.
+* I [v:was dreaming] about pizza. (past progressive)
+* He [n:has broken] the record. (present perfect)
+* The shop [a:had shut] by the time we came. (past perfect)
+* They [v:are building] a new gym. (present progressive)
+
+These verbs have two parts, and the first part tells you which kind it is. {1}I was eating. {2}“Was”, and then a verb with I N G. It was still going on. That’s the past progressive.
+- {1}I [v:was eating|past progressive]{2}.
+
+& {3}I have eaten. {4}Has or have, and then a verb. It’s already happened, and it matters now. That’s the present perfect.
+- {3}I [n:have eaten|present perfect]{4}.
+
+& {5}I had eaten. {6}Had, and then a verb. That’s the past perfect.
+- {5}I [a:had eaten|past perfect]{6}.
+
+When do you need “had”? When one thing happened before another. {1}The film had started when we sat down. What came first? {2}The film started. {3}Then we sat down.
+:: 🎬 | 🍿
+- {1}The film [a:had started|first]{2} when we [v:sat|second]{3} down.
+
+The progressive can be in the present, too. {1}I am singing. It’s going on now. {2}I was singing. It was going on then.
+:: 🎤>bob{1}
+- {1}I [v:am singing|present progressive]{1}.
+- {2}I [v:was singing|past progressive]{2}.
+
+== g6-tense | Keep the tense the same
+! If you start in the past, stay in the past. If you start in the present, stay in the present.
+? When there’s a gap to fill, find the other verb in the sentence. Whatever tense that’s in, use the same one.
+* The bell [v:rang] and we all [v:cheered]. (past)
+* Every night he [n:brushes] his teeth and [n:reads]. (present)
+* I [v:slipped], [v:fell] and [v:tore] my jeans. (past)
+* She [n:swims] on Mondays and [n:runs] on Fridays. (present)
+
+Something’s wrong here. {1}The giant woke up and stretches. {2}“Woke” is in the past. {3}But “stretches” is in the present. The story has jumped in time.
+:: 🥱
+✗ {1}The giant [v:woke|past]{2} up and [n:stretches|present]{3}.
+
+So choose one, and stay in it. {1}The giant woke up and stretched. They’re both in the past. {2}The giant wakes up and stretches. They’re both in the present.
+:: 🥱
+✓ {1}The giant [v:woke|past]{1} up and [v:stretched|past]{1}.
+✓ {2}The giant [n:wakes|present]{2} up and [n:stretches|present]{2}.
+
+If there’s a gap, look at the other verb first. {1}He opened his mouth and… {2}“Opened” is in the past. {3}So it’s “roared”.
+:: 🦁>shake{3}
+- {1}He [v:opened|past]{2} his mouth and [_:roared]{3}.
+
+Look for time words as well. {1}“Yesterday” and “last week” go with the past. {2}“Every day” and “each morning” often go with the present.
+- {1}[v:Yesterday]{1}, we [v:walked]{1} home.
+- {2}[n:Every day]{2}, we [n:walk]{2} home.
+
+== g6-subjunctive | If I were you
+! The subjunctive is very formal. Use “were” for something imagined. After words like demand, insist and vital, use the plain verb with no s.
+? Look for “if” with something that isn’t true, or for “that” after an order. Those are the two places you’ll find it.
+* If he [v:were] a dog, he’d be a poodle. (He isn’t a dog.)
+* I wish I [v:were] on holiday.
+* We ask that everybody [n:be] quiet.
+* She insisted that he [n:pay] for it.
+
+{1}If I were a bird, I’d fly home. But I’m not a bird. {2}When you imagine something that isn’t true, use “were”, even with I, he, she or it. That’s the subjunctive.
+:: 🐦>bob{1}
+- {1}If I [v:were|subjunctive]{2} a bird, I’d fly home.
+
+It’s the same after “I wish”. {1}I wish he were here. {2}He isn’t here, so it’s “were”.
+:: 💭
+- {1}I wish he [v:were|subjunctive]{2} here.
+
+There’s another kind, for very formal orders. {1}The king demands that she leave. {2}Not “leaves”. There’s no S on the verb.
+:: 👑
+- {1}The king demands that she [n:leave|subjunctive]{2}.
+
+& And it’s “be”, not “is” or “are”. {3}The king demands that the gates be shut.
+- {3}The king demands that the gates [n:be]{3} shut.
+
+So look out for words like {1}demand, insist, request and vital, {2}with “that” after them. {3}Then use the plain verb.
+# {1}demand, insist, request, vital
+# {2}+ that
+# {3}+ [n:go] [n:be] [n:leave] [n:wear]
+
+== g6-standard | What is standard English?
+! Standard English is the kind used in formal writing, and in tests. It isn’t better than how you talk at home. It’s for a different job.
+? Check three things. Does the verb match who’s doing it? Do done, seen and gone have a helper? Is there only one “no”?
+* My friends [v:were] waiting outside.
+* I [v:have done] my homework, or I [v:did] my homework.
+* You [v:should have] told me.
+* She doesn’t know [v:anything] about it.
+* Can I have [v:those] crisps?
+
+Everybody talks in their own way. Standard English is the kind we use for formal writing. Here’s what to check.
+:: 💬 at home | 📝 formal
+
+First, the verb has to match. {1}“They was late” isn’t standard. {2}“They were late” is.
+✗ {1}They [x:was]{1} late.
+✓ {2}They [v:were]{2} late.
+
+Done, seen, gone and written need a helper. {1}Not “I seen it”. {2}It’s “I saw it”, {3}or “I have seen it”.
+✗ {1}I [x:seen]{1} it.
+✓ {2}I [v:saw]{2} it.
+✓ {3}I [v:have seen]{3} it.
+
+It’s “have”, and never “of”. {1}She could of won. {2}She could have won. When you say it quickly, it only sounds like “of”.
+:: 🏆
+✗ {1}She could [x:of]{1} won.
+✓ {2}She could [v:have]{2} won.
+
+Is it “me” or “I”? Take the other person away. {1}“Me went to the park” sounds wrong. {2}“I went to the park” sounds right. {3}So it’s “Ben and I went to the park”.
+✗ {1}[x:Me]{1} went to the park.
+✓ {2}[v:I]{2} went to the park.
+✓ {3}[v:Ben and I]{3} went to the park.
+
+And one negative is enough. {1}I didn’t do nothing. {2}I didn’t do anything.
+✗ {1}I didn’t do [x:nothing]{1}.
+✓ {2}I didn’t do [v:anything]{2}.
+
+== g6-commas | Where commas go
+! Use commas in a list, after an opening that comes before the main clause, and wherever a sentence could be misread.
+? Find the main clause. If anything comes before it, the comma goes just before the main clause starts.
+* We need nails[v:,] glue and string.
+* In the corner of the room[v:,] something moved.
+* If you’re hungry[v:,] have some toast.
+* Stop kicking[v:,] Ellie! (You’re talking to Ellie.)
+
+Commas have three main jobs. The first is a list. {1}The pie has leeks, {2}peas and cheese in it.
+:: 🥧
+- {1}The pie has leeks[+:,]{2} peas and cheese in it.
+
+The second is after an opening. {1}Before the race, I felt sick. {2}“I felt sick” is the main clause, {3}so the comma goes just before it.
+:: 🏁
+- {1}Before the race[+:,]{3} [n:I felt sick|main clause]{2}.
+
+& It’s the same after a subordinate clause. {4}When it started, I felt fine.
+- {4}When it started[v:,]{4} [n:I felt fine|main clause]{4}.
+
+The third is to stop a muddle. {1}Let’s cook, Dad. You’re talking to Dad. {2}Let’s cook Dad. Oh dear.
+:: 👨‍🍳 | 🍳
+✓ {1}Let’s cook[v:,]{1} Dad.
+✗ {2}Let’s cook Dad. 😱
+
+And one thing a comma can’t do is join two sentences by itself. {1}It was late, we went home. {2}Use a conjunction, {3}or a full stop.
+✗ {1}It was late[x:,]{1} we went home.
+✓ {2}It was late, [v:so]{2} we went home.
+✓ {3}It was late[v:.]{3} We went home.
+
+== g6-apostrophes | Two jobs for an apostrophe
+! An apostrophe shows that letters are missing, or that something belongs to someone. It never just means more than one.
+? Write who owns it first. If that’s more than one and ends in s, just add the apostrophe. If not, add ’s.
+* You[v:’]ll be fine. (you will)
+* The robin[v:’s] nest was empty. (one robin)
+* The robins[v:’] nests were empty. (lots of robins)
+* It[v:’]s raining. The bird shook its feathers.
+
+The first job is to show that letters are missing. {1}They have {2}turns into they’ve.
+# {1}they [x:ha]{2}ve
+# {2}they[v:’]{2}ve
+
+The second is to show who owns something. {1}One pilot. Add apostrophe S. The pilot’s hat. {2}Lots of pilots. It ends in S already, so just add the apostrophe. The pilots’ hats.
+:: 👩‍✈️ | 🧢
+- {1}the pilot[v:’s]{1} hat [d:one pilot]{1}
+- {2}the pilots[v:’]{2} hats [d:lots of pilots]{2}
+
+& And if it’s more than one, but doesn’t end in S, {3}add apostrophe S. The people’s hats.
+- {3}the people[v:’s]{3} hats
+
+Now the tricky one. {1}“It’s”, with an apostrophe, always means “it is” or “it has”. {2}“Its”, without one, means belonging to it.
+:: 🤖
+- {1}It[v:’]{1}s a robot. [n:it is]{1}
+- {2}The robot lost [v:its]{2} arm. [n:belonging to it]{2}
+
+& So say “it is” out loud. {3}The robot lost “it is” arm. That’s nonsense, so there’s no apostrophe.
+✗ {3}The robot lost [x:it is] arm.
+
+And don’t use one just because there’s more than one. {1}Two robots. Nothing’s missing, and nobody owns anything.
+:: 🤖 | 🤖
+✗ {1}two robot[x:’]{1}s
+✓ {1}two robots
+
+== g6-speech | How to set out speech
+! Speech marks go round the exact words spoken. There’s always a punctuation mark just before they close.
+? If the speech comes second, remember three things: comma, open speech marks, capital letter.
+* [v:“]I’m not scared[v:,”] said Josh.
+* [v:“]Who’s there[v:?”] called the guard.
+* Meera replied[v:,] [v:“I]t’s only me[v:.”]
+* [v:“]Tomorrow[v:,”] said Gran[v:, “w]e’ll go to the beach[v:.”]
+
+Speech marks go round the exact words that are spoken. {1}I can smell smoke, said Nia.
+:: 👧 | 💨
+- [+:“]{1}I can smell smoke[+:,]{2}[+:”]{1} said Nia.
+
+& And just before they close, there’s always a punctuation mark. {2}Here, it’s a comma. It could be a question mark or an exclamation mark.
+
+If the speech comes second, you need three things. {1}A comma. {2}Then the speech marks open. {3}Then a capital letter.
+:: 👧 | 🍞
+- Nia said[+:,]{1} [+:“]{2}[v:T]{3}he toast is burning[+:.]{4}[+:”]{4}
+
+& {4}The full stop goes inside, at the end.
+
+Sometimes the speech is split in two. {1}“Run,” said Nia, “before it spreads.” {2}It’s all one sentence, so the second part doesn’t start with a capital.
+:: 🏃‍♀️>run{1}
+- {1}“Run[v:,]{1}” said Nia[v:,]{1} “[v:b]{2}efore it spreads.”
+
+And when somebody new speaks, start a new line.
+:: 👧 | 👦
+- “Is it out?” asked Nia.
+- “Nearly,” said Sam.
+
+== g6-parenthesis | What is parenthesis?
+! Parenthesis is extra information dropped into a sentence, with brackets, dashes or commas on both sides of it.
+? Lift the words out. If the sentence still makes sense without them, that’s where the marks go, one on each side.
+* Mr Hill [v:(]my teacher[v:)] plays the banjo.
+* The cave [v:–] dark, cold and damp [v:–] was empty.
+* Our dog[v:,] a greedy beagle[v:,] ate the lot.
+* Queen Victoria [v:(]1819–1901[v:)] had nine children.
+
+{1}My gran (aged ninety) still surfs. {2}The words in the middle are extra. That’s called parenthesis.
+:: 🏄‍♀️>bob{1}
+- {1}My gran [~:(aged ninety)]{3} still surfs.
+
+& How do you know they’re extra? Take them out. {3}My gran still surfs. It still makes sense.
+
+There are three ways to do it. {1}Brackets. {2}Dashes. {3}Or commas.
+- {1}My gran [v:(]{1}aged ninety[v:)]{1} still surfs.
+- {2}My gran [v:–]{2} aged ninety [v:–]{2} still surfs.
+- {3}My gran[v:,]{3} aged ninety[v:,]{3} still surfs.
+
+& Whichever you choose, you need one on each side, like bookends.
+
+To find where they go, look for words you could lift out. {1}The Severn a long river floods every winter. {2}“A long river” is extra. {3}So the brackets go round it.
+:: 🌊
+- {1}The Severn [+:(]{3}[d:a long river]{2}[+:)]{3} floods every winter.
+
+== g6-semicolons | Semicolons, colons and dashes
+! A semicolon joins two sentences that belong together. A colon comes after a whole sentence, and starts a list or explains what you’ve just said.
+? For a semicolon, check that both sides could be sentences. For a colon, check that the words before it could be.
+* The door was open[v:;] nobody was home.
+* Dad cooks[v:;] Mum washes up.
+* I’ll need some things[v::] flour, eggs and milk.
+* She knew what it was[v::] a trap.
+* We ran [v:–] it was behind us!
+
+A semicolon joins two sentences that belong together. {1}The cat slept; {2}the mice danced.
+:: 🐱 | 🐭>jump{2} | 🐭>jump{2}
+- {1}[n:The cat slept]{3}[+:;]{1} [n:the mice danced]{4}.
+
+& Check both sides. {3}The cat slept. That could be a sentence. {4}The mice danced. So could that. If they both could, a semicolon works.
+
+You don’t need a joining word as well. {1}The cat slept; and the mice danced. {2}Take out the “and”.
+✗ {1}The cat slept; [x:and]{1} the mice danced.
+✓ {2}The cat slept[v:;]{2} the mice danced.
+
+A colon says “here it comes”. {1}It can start a list. {2}Or it can explain what you’ve just said.
+- {1}Pack these things[v::]{1} a map, a coat and a snack.
+- {2}I was late[v::]{2} the bus broke down.
+
+& The words before a colon have to make a whole sentence. {3}“Pack these things” does.
+
+A dash can do either job, when you’re writing to a friend. {1}I was late – the bus broke down.
+:: 🚌>shake{1}
+- {1}I was late [v:–]{1} the bus broke down.
+
+== g6-hyphens | Why hyphens matter
+! A hyphen joins words that work together as one description, so nobody gets the wrong idea.
+? Ask which words belong together. In “a blue-eyed cat”, the cat isn’t blue. Its eyes are. So blue and eyed need a hyphen.
+* a left[v:-]handed drummer
+* a two[v:-]headed snake
+* a ten[v:-]minute walk
+* my old[v:-]fashioned uncle
+* I re[v:-]sent the letter. (sent it again)
+
+{1}Here’s a heavy metal detector. Is it very heavy? {2}Or does it find heavy metal? {3}Put in a hyphen, and now we know. It finds heavy metal.
+:: 🤔
+- {1}a heavy metal detector
+- {3}a heavy[+:-]{3}metal detector
+
+A hyphen joins two words into one description. {1}A blue-eyed cat. {2}The cat isn’t blue. Its eyes are.
+:: 🐈
+- {1}a [n:blue-eyed]{2} cat
+
+You use one when the description comes before the noun. {1}A well-known singer. {2}After the noun, you don’t usually need it. The singer is well known.
+:: 🎤
+- {1}a well[v:-]{1}known singer
+- {2}The singer is well known.
+
+It can change the meaning of a word, too. {1}I re-sent the email. I sent it again. {2}I resent the email. I’m cross about it.
+:: 📧
+- {1}I re[v:-]{1}sent the email. 🔁
+- {2}I resent the email. 😠
+
+Don’t mix it up with a dash. {1}A hyphen is short, with no spaces. {2}A dash is longer, with a space on each side.
+- {1}a two[v:-]{1}hour film
+- {2}I waited [v:–]{2} nobody came.
+
+== g6-synonyms | Synonyms and antonyms
+! Synonyms mean the same, or nearly the same. Antonyms mean the opposite.
+? Put the new word into the sentence. If it means the same, it’s a synonym. If it’s turned upside down, it’s an antonym.
+* [n:tired] and [n:weary] (synonyms)
+* [n:begin] and [n:start] (synonyms)
+* [a:strong] and [a:weak] (antonyms)
+* [a:increase] and [a:decrease] (antonyms)
+
+Synonyms are words that mean the same, or nearly the same. {1}Cold. {2}Chilly. {3}Freezing.
+:: 🧥 cold{1} | 🍃 chilly{2} | 🥶 freezing{3}
+# {4}[n:synonyms]{4}
+
+& {4}Nearly matters, though. Freezing is much colder than chilly. So choose the one that fits.
+
+Antonyms are opposites. {1}Cold and hot. {2}Early and late. {3}Arrive and leave.
+# {1}[n:cold] and [v:hot]
+# {2}[n:early] and [v:late]
+# {3}[n:arrive] and [v:leave]
+
+Which is which? {1}“Synonym” starts with S, and so does “same”. {2}The “ant” in “antonym” means against.
+# {1}[n:s]ynonym = [n:s]ame
+# {2}[v:ant]onym = against
+
+In a test, try the word in the sentence. {1}She was exhausted after the race. {2}She was worn out after the race. {3}It means the same, so it’s a synonym.
+:: 🏃‍♀️ | 😮‍💨
+- {1}She was [n:exhausted]{1} after the race.
+- {2}She was [n:worn out]{2} after the race.
+
+And don’t be fooled by words that look alike. {1}“Adapt” means change to fit. {2}“Adopt” means take as your own. They’re not synonyms at all.
+- {1}adapt: change to fit
+- {2}adopt: take as your own
+
+== g6-parts | Prefixes, suffixes and roots
+! A root is the main part of a word. A prefix goes in front and changes the meaning. A suffix goes on the end, and often changes what kind of word it is.
+? Meet a long word? Break it up. Find the part you know, then look at what’s been added in front and behind.
+* [d:im][n:patient] (not patient)
+* [n:enjoy][a:ment] (a noun, from the verb enjoy)
+* [d:mis][n:understand]
+* [n:help][a:less][a:ness]
+* tele[n:phone], micro[n:phone], [n:phon]ics (sound)
+
+Long words are made of parts. {1}Unbreakable. {2}“Break” is the root. {3}“Un” is the prefix. {4}“Able” is the suffix.
+- {1}[d:un|prefix]{3}[n:break|root]{2}[a:able|suffix]{4}
+
+A prefix changes the meaning. {1}Irregular. {2}Immature. {3}Dissatisfied. {4}These all mean “not”.
+# {1}[d:ir]{4}regular
+# {2}[d:im]{4}mature
+# {3}[d:dis]{4}satisfied
+
+A suffix often changes the kind of word. {1}“Sad” is an adjective. {2}“Sadness” is a noun. {3}And “sadly” is an adverb.
+:: 😢
+- {1}sad [a:adjective]{1}
+- {2}sad[v:ness]{2} [n:noun]{2}
+- {3}sad[v:ly]{3} [d:adverb]{3}
+
+Watch the spelling, though. {1}Happy {2}turns into happiness. {3}The Y has changed to an I.
+:: 😀
+# {1}happ[v:y]{3}
+# {2}happ[v:i]{3}ness
+
+Words with the same root are a family. {1}“Tele” means far away. {2}Telescope. {3}Television. {4}So if you meet a new word, look for a part you know.
+:: 🔭 | 📺
+# {1}[n:tele] = far away
+# {2}[n:tele]scope
+# {3}[n:tele]vision
+
+== g6-formal | Formal or informal?
+! Formal writing is for someone you don’t know well, or something serious. It uses whole words, exact words and no slang.
+? Ask who’s going to read it. Would you say it to a friend at the bus stop? Then it’s informal.
+* Informal: [v:Can’t] make it, sorry! → Formal: I am [n:unable to attend].
+* Informal: [v:Give us a shout.] → Formal: [n:Please contact us.]
+* Informal: a [v:bunch] of people → Formal: a [n:group] of people
+* Informal: [v:Thanks a million!] → Formal: [n:Thank you very much.]
+
+How would you invite a friend? {1}Hiya! Wanna come round? How would you invite the King? {2}I would like to invite you to visit us.
+:: 👋 | 👑
+- {1}Hiya! Wanna come round? [v:informal]{1}
+- {2}I would like to invite you to visit us. [n:formal]{2}
+
+Formal writing uses whole words. {1}We can’t come {2}turns into “we cannot come”.
+- {1}We [v:can’t]{1} come.
+- {2}We [n:cannot]{2} come.
+
+It uses more exact words. {1}“Get” turns into “obtain”. {2}“Need” turns into “require”. {3}“Help” turns into “assist”.
+# {1}[v:get] → [n:obtain]
+# {2}[v:need] → [n:require]
+# {3}[v:help] → [n:assist]
+
+And it leaves out slang and chatty bits. {1}It’s well good, isn’t it? {2}The film is excellent.
+:: 🎬
+- {1}It’s [v:well good]{1}, [v:isn’t it]{1}?
+- {2}The film is [n:excellent]{2}.
+
+So before you choose, ask who’s going to read it. {1}Someone you know? Informal is fine. {2}Someone you don’t, or something serious? Be formal.
+- {1}📱 a text to a friend [v:informal]{1}
+- {2}✉️ a letter to the council [n:formal]{2}

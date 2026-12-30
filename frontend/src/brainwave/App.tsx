@@ -18,6 +18,7 @@ import { SatsPage } from './sats/SatsPage'
 import { childToken, laptopToken, setChildToken, setLaptopToken } from './session'
 import { SkillRoundPage } from './skills/SkillRoundPage'
 import { SkillsPage } from './skills/SkillsPage'
+import { setSoundsOn, soundsOn } from './sounds'
 import { Loading, Mascot } from './ui'
 import { WhoIsPlaying } from './WhoIsPlaying'
 
@@ -86,6 +87,17 @@ function Signed({ token, onLeave }: { token: string; onLeave: (to?: string) => v
   )
 }
 
+/** The tunes for right and wrong only: a spelling still has to be heard. Remembered on this laptop. */
+function Sounds() {
+  const [on, setOn] = useState(soundsOn)
+  const change = () => {
+    setSoundsOn(!on)
+    setOn(!on)
+  }
+  const label = on ? 'Turn the tunes off' : 'Turn the tunes on'
+  return <button type="button" className="bw-tunes" aria-label={label} title={label} onClick={change}><span aria-hidden="true">{on ? '🔔' : '🔕'}</span></button>
+}
+
 function Shell({ onLeave }: { onLeave: (to?: string) => void }) {
   const api = usePlay()
   const home = useHome()
@@ -119,6 +131,7 @@ function Shell({ onLeave }: { onLeave: (to?: string) => void }) {
           <NavLink to="/album">Album</NavLink>
           <NavLink to="/league">League</NavLink>
         </nav>
+        <Sounds />
         {home.data && !trying && (
           <button type="button" className="bw-me" onClick={leave} aria-label={`${home.data.nickname}, change player`}>
             <span className="bw-me__points">{home.data.week} pts</span>

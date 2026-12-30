@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
+import { filmOf } from '../films/films'
 import type { Curriculum, Family, FamilyChild, SkillsOverview, Subject, Topic } from '../types'
 import { Loading, Problem } from '../ui'
 import { useChildTabs, useFamilyApi, useFamilyChange } from './family'
@@ -30,6 +32,7 @@ function Covered({ child, curriculum: { spelling, maths, grammar, reading } }: {
     return (
       <li key={key}>
         <span className="bw-grow">{name}</span>
+        {filmOf(key) && <Link className="bw-film-link" to={`/grown-ups/films/${key}`} aria-label={`Watch a film about ${name}`}>▶ Film</Link>}
         {how}
         {chosen ? <span className="bw-chip bw-chip--look">Next</span> : (
           <button type="button" className="bw-link" disabled={choose.isPending} aria-label={`Set ${name} as next`} onClick={() => choose.mutate({ subject, key })}>Set as next</button>
@@ -54,7 +57,7 @@ function Covered({ child, curriculum: { spelling, maths, grammar, reading } }: {
   )
   return (
     <>
-      <p className="bw-lead">Everything here is from the National Curriculum for {YEARS(child.year)}. Set one thing as next, and it’s the first thing {child.nickname} sees until they’ve played a round of it.</p>
+      <p className="bw-lead">Everything here is from the National Curriculum for {YEARS(child.year)}. Set one thing as next, and it’s the first thing {child.nickname} sees until they’ve played a round of it. The films are the ones they see, if you’d like a reminder of what something is.</p>
       <div className="bw-note bw-map__next" role="status">
         {topic
           ? <div className="bw-row"><span className="bw-grow">Next for {child.nickname}: <b>{topic.name}</b></span><button type="button" className="bw-btn bw-btn--line" disabled={choose.isPending} onClick={() => choose.mutate(null)}>Let the game choose</button></div>

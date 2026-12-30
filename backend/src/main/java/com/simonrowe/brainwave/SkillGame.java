@@ -74,19 +74,21 @@ public abstract class SkillGame {
    * The question being asked.
    *
    * @param go 1, or 2 for the second go, which comes with a hint
+   * @param fresh whether this is the first they have been asked on the skill, so that it is
+   *     explained before it is asked
    * @param passage the sentence being asked about, or null
    * @param picks how many of its words to click on
    */
-  public record Question(int position, int go, String skill, boolean notepad, String text,
-      Picture picture, SkillQuestion.Ask ask, List<String> choices, String before, String after,
-      String passage, int picks, String hint) {
+  public record Question(int position, int go, String key, String skill, boolean fresh,
+      boolean notepad, String text, Picture picture, SkillQuestion.Ask ask, List<String> choices,
+      String before, String after, String passage, int picks, String hint) {
 
-    static Question of(final int position, final int go, final Item item) {
+    static Question of(final int position, final int go, final boolean fresh, final Item item) {
       final Skill skill = Skills.named(item.skill());
       final SkillQuestion asked = item.question();
-      return new Question(position, go, skill.name(), skill.notepad(), asked.text(),
-          asked.picture(), asked.ask(), asked.choices(), asked.before(), asked.after(),
-          asked.passage(), asked.spots().size(), go == 1 ? null : asked.hint());
+      return new Question(position, go, skill.key(), skill.name(), fresh, skill.notepad(),
+          asked.text(), asked.picture(), asked.ask(), asked.choices(), asked.before(),
+          asked.after(), asked.passage(), asked.spots().size(), go == 1 ? null : asked.hint());
     }
   }
 
@@ -322,6 +324,11 @@ public abstract class SkillGame {
         SkillAttempt.class, course.attempts()) ? 2 : 1;
   }
 
+  private boolean met(final String childId, final String skill) {
+    return mongo.exists(WordLibrary.byId(SkillProgress.id(childId, skill)), SkillProgress.class,
+        course.progress());
+  }
+
   private Map<String, SkillProgress> known(final String childId) {
     return mongo.find(Query.query(Criteria.where("childId").is(childId)), SkillProgress.class,
         course.progress()).stream()
@@ -342,8 +349,10 @@ public abstract class SkillGame {
       return new RoundView(round.roundId(), round.kind(), round.items().size(), notepad, null,
           marks(round, attempts), attempts.stream().mapToInt(SkillAttempt::points).sum());
     }
+    final Item item = round.items().get(round.position());
     return new RoundView(round.roundId(), round.kind(), round.items().size(), notepad,
-        Question.of(round.position(), nextGo(round), round.items().get(round.position())),
+        Question.of(round.position(), nextGo(round),
+            round.kind() == Kind.PRACTICE && !met(round.childId(), item.skill()), item),
         List.of(), 0);
   }
 
