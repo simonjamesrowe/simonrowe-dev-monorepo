@@ -284,11 +284,14 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
 - learning-game-rename: **Brainwave is now called "Not Learning is Concerning", at `notlearningisconcerning.simonrowe.dev`.**
   Only what people see changed. The package, `/api/brainwave`, `BRAINWAVE_*`, the database, the
   volume and the `bw-` styles keep the old name: the children's progress is stored under it. Load-bearing bits:
-  - **Recreate nginx by hand after the deploy** (single-file mount). Until then the new address
-    gives an empty reply and the old one still works; after it, the old one forwards with a 302.
+  - **A deploy that changes the proxy config needs nothing by hand**: the `recreate` phase ends with
+    `compose restart nginx`, and starting the container mounts the new file (seen on this deploy,
+    in a container created on 2026-11-20). A checkout changed any other way still needs that restart.
+  - The old address forwards with a 302.
   - **Laptops are set up again at the new address**, because a browser keeps the sign-in per address.
   - The name is one constant, `APP_NAME` in `frontend/src/brainwave/name.ts`, plus the page title.
-  - Watchdog, heartbeat and uptime entries still wait until nginx has been recreated.
+  - The watchdog, heartbeat and uptime probes request the new address, added only once it was
+    serving: before that the watchdog would have restarted a healthy frontend.
 - 060-brainwave (part 2, maths): **maths for Years 3 to 6, worked out in a real notepad**
   (`com.simonrowe.brainwave.maths`, `Maths*` in `brainwave`, `V077CreateBrainwaveMaths`,
   `frontend/src/brainwave/maths/`). Load-bearing bits:
@@ -315,8 +318,6 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   - **A word with no recording is shown, then covered**, so nothing stops when the voice does.
   - **The round screen keeps the round in its own state**, not only in the query cache, which
     reports a change a moment late: long enough to say the last word again.
-  - **Watchdog, heartbeat and uptime entries wait until nginx has been recreated**, or the watchdog
-    restarts the live frontend over a hostname nginx does not know yet.
   - Everything but sessions is backed up; `removals` keeps a removed child removed after a restore.
   See `docs/runbooks/brainwave.md`.
 - coparent-backup-gaps: **Every CoParent collection is in the backup, and the copy made before a

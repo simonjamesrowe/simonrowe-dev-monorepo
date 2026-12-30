@@ -86,7 +86,7 @@ class AdminDashboardControllerTest extends AbstractIntegrationTest {
         .andExpect(jsonPath("$.probing").value(false))
         .andExpect(jsonPath("$.timeZone").value("Europe/London"))
         .andExpect(jsonPath("$.days.length()").value(7))
-        .andExpect(jsonPath("$.targets.length()").value(9))
+        .andExpect(jsonPath("$.targets.length()").value(10))
         .andExpect(jsonPath("$.targets[2].name").value("term-time"))
         .andExpect(jsonPath("$.targets[0].days[6].status").value("NO_DATA"))
         // The 2025 issue closed before the window and is left out.

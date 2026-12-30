@@ -788,6 +788,8 @@ dashboard:
         url: https://coparents.simonrowe.dev/
       - name: meals
         url: https://meals.simonrowe.dev/
+      - name: learning-game
+        url: https://notlearningisconcerning.simonrowe.dev/
       - name: console
         url: https://console.simonrowe.dev/
       - name: langfuse
