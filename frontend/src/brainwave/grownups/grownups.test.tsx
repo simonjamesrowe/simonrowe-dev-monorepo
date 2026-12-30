@@ -18,11 +18,11 @@ const word = (over: Partial<FamilyWord> = {}): FamilyWord => ({
 })
 const child = (over: Partial<FamilyChild> = {}): FamilyChild => ({
   id: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, scanDay: 'FRIDAY', words: [], wordsAddedOn: null, choosing: false,
-  storyWeeks: 5, storiesWaiting: 0, ...over,
+  storyWeeks: 5, ...over,
 })
 const FAMILY: Family = {
   reminderEmail: null, children: [child(), child({ id: 'zig', nickname: 'Ziggy', mascot: 'owl', year: 6, scanDay: 'MONDAY' })],
-  devices: [], toCheck: 0, voiceReady: true, voiceCharacters: 1200, voiceLimit: 200000,
+  devices: [], voiceReady: true, voiceCharacters: 1200, voiceLimit: 200000,
 }
 
 function open(path: string, over: Partial<Record<keyof FamilyApi, unknown>> = {}, family = FAMILY, onSignOut = vi.fn()) {
@@ -50,31 +50,68 @@ afterEach(() => {
 })
 
 describe('scanning the week’s words', () => {
-  it('shows what was read, points at the doubtful one, and adds only what is confirmed', async () => {
+  const photo = async () => userEvent.upload(await screen.findByLabelText('Photo of the spelling book'), new File(['x'], 'book.jpg', { type: 'image/jpeg' }))
+
+  it('adds clear words without asking anything', async () => {
+    const { api } = open('/grown-ups/scan', { scan: vi.fn().mockResolvedValue([{ text: 'unhappy', check: false }, { text: 'disappear', check: false }]) })
+    await photo()
+    expect(await screen.findByText('Added 2 words for Pip.')).toBeInTheDocument()
+    expect(api.addWords).toHaveBeenCalledWith('pip', ['unhappy', 'disappear'])
+    expect(screen.queryByLabelText('Word 1')).not.toBeInTheDocument()
+  })
+
+  it('asks only about the doubtful ones, then keeps the order of the page', async () => {
     const { api } = open('/grown-ups/scan', {
-      scan: vi.fn().mockResolvedValue([{ text: 'unhappy', check: false }, { text: 'disapear', check: true }]),
+      scan: vi.fn().mockResolvedValue([{ text: 'disapear', check: true }, { text: 'unhappy', check: false }, { text: 'xyz', check: true }]),
     })
-    await userEvent.upload(await screen.findByLabelText('Photo of the spelling book'), new File(['x'], 'book.jpg', { type: 'image/jpeg' }))
-    expect(await screen.findByText('Not sure about this one. Is it right?')).toBeInTheDocument()
-    expect(api.addWords).not.toHaveBeenCalled()
-    const doubtful = screen.getByLabelText('Word 2')
+    await photo()
+    expect(await screen.findByRole('heading', { name: 'Just 2 words to check' })).toBeInTheDocument()
+    await waitFor(() => expect(api.addWords).toHaveBeenCalledWith('pip', ['unhappy']))
+    expect(screen.getAllByText('Not sure about this one. Is it right?')).toHaveLength(2)
+    const doubtful = screen.getByLabelText('Word 1')
     await userEvent.clear(doubtful)
     await userEvent.type(doubtful, 'disappear')
-    expect(screen.queryByText(/Not sure about this one/)).not.toBeInTheDocument()
+    expect(screen.getAllByText(/Not sure about this one/)).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Remove word 2' }))
     await userEvent.click(screen.getByRole('button', { name: 'Give Pip 2 words' }))
-    await waitFor(() => expect(api.addWords).toHaveBeenCalledWith('pip', ['unhappy', 'disappear']))
+    await waitFor(() => expect(api.addWords).toHaveBeenLastCalledWith('pip', ['disappear', 'unhappy']))
     expect(await screen.findByText('Added 2 words for Pip.')).toBeInTheDocument()
   })
 
+  it('leaves the doubtful ones out when asked, keeping the rest', async () => {
+    const { api } = open('/grown-ups/scan', { scan: vi.fn().mockResolvedValue([{ text: 'unhappy', check: false }, { text: 'xyz', check: true }]) })
+    await photo()
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave this out' }))
+    expect(api.addWords).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('Added 1 word for Pip.')).toBeInTheDocument()
+  })
+
+  it('puts the words in the form when they could not be added', async () => {
+    const addWords = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue(FAMILY)
+    open('/grown-ups/scan', { addWords, scan: vi.fn().mockResolvedValue([{ text: 'unhappy', check: false }]) })
+    await photo()
+    expect(await screen.findByLabelText('Word 1')).toHaveValue('unhappy')
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Give Pip 1 word' }))
+    await waitFor(() => expect(addWords).toHaveBeenLastCalledWith('pip', ['unhappy']))
+    expect(await screen.findByText('Added 1 word for Pip.')).toBeInTheDocument()
+  })
+
+  it('changes the words a child already has', async () => {
+    const { api } = open('/grown-ups/scan', {}, { ...FAMILY, children: [child({ words: [word(), word({ id: 'yacht', text: 'yacht' })], wordsAddedOn: '2027-01-08' })] })
+    await userEvent.click(await screen.findByRole('button', { name: 'Change these words' }))
+    expect(screen.getByLabelText('Word 1')).toHaveValue('minute')
+    await userEvent.click(screen.getByRole('button', { name: 'Remove word 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Give Pip 1 word' }))
+    await waitFor(() => expect(api.addWords).toHaveBeenCalledWith('pip', ['yacht']))
+  })
+
   it('asks for another photo when no words could be read, until one is', async () => {
-    const scan = vi.fn().mockResolvedValueOnce([]).mockResolvedValue([{ text: 'unhappy', check: false }])
-    open('/grown-ups/scan', { scan })
-    const photo = () => userEvent.upload(screen.getByLabelText('Photo of the spelling book'), new File(['x'], 'book.jpg', { type: 'image/jpeg' }))
-    await screen.findByLabelText('Photo of the spelling book')
+    open('/grown-ups/scan', { scan: vi.fn().mockResolvedValueOnce([]).mockResolvedValue([{ text: 'unhappy', check: false }]) })
     await photo()
     expect(await screen.findByRole('alert')).toHaveTextContent('No spelling words could be read')
     await photo()
-    expect(await screen.findByLabelText('Word 1')).toHaveValue('unhappy')
+    expect(await screen.findByText('Added 1 word for Pip.')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -88,9 +125,12 @@ describe('scanning the week’s words', () => {
     await waitFor(() => expect(api.addWords).toHaveBeenCalledWith('zig', ['yacht', 'rhythm']))
   })
 
-  it('drops words read for one child when switching to the other', async () => {
-    open('/grown-ups/scan', { scan: vi.fn().mockResolvedValue([{ text: 'unhappy', check: false }]) })
-    await userEvent.upload(await screen.findByLabelText('Photo of the spelling book'), new File(['x'], 'book.jpg', { type: 'image/jpeg' }))
+  it('stays on one child while their photo is read, and never carries words to the other', async () => {
+    let answer: (words: unknown) => void = () => undefined
+    open('/grown-ups/scan', { scan: vi.fn(() => new Promise((resolve) => { answer = resolve })) })
+    await photo()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Ziggy' })).toBeDisabled())
+    answer([{ text: 'xyz', check: true }])
     await screen.findByLabelText('Word 1')
     await userEvent.click(screen.getByRole('button', { name: 'Ziggy' }))
     expect(screen.queryByLabelText('Word 1')).not.toBeInTheDocument()
@@ -200,52 +240,53 @@ describe('signing in', () => {
   })
 })
 
-describe('reading stories first', () => {
+describe('stories', () => {
   const listed = (over: Partial<ListedStory> = {}): ListedStory => ({
-    id: 'kite', band: '3-4', title: 'The Kite', about: 'A kite that will not fly.', from: 'A new story', status: 'WAITING', ...over,
+    id: 'kite', band: '3-4', title: 'The Kite', about: 'A kite that will not fly.', from: 'A new story', status: 'APPROVED', ...over,
   })
-  const whole = (story: ListedStory, leftOut = false): WholeStory => ({
-    story, verse: false, paragraphs: [['The kite fell.', 'Up it went.']],
+  const whole = (story: ListedStory, leftOut = false, note: string | null = null): WholeStory => ({
+    story, note, verse: false, paragraphs: [['The kite fell.', 'Up it went.']],
     questions: [
       { number: 1, skill: 'Find it', ask: 'CHOICE', text: 'What fell?', choices: ['the kite', 'the hat'], answers: ['the kite'], evidence: [0], because: 'It says so.', leftOut },
       { number: 2, skill: 'Prove it', ask: 'SENTENCE', text: 'Which sentence shows it flew?', choices: [], answers: [], evidence: [1], because: 'It went up.', leftOut: false },
     ],
   })
-  const gate = listed({ id: 'gate', title: 'The Gate' })
-  const calls = () => ({
-    stories: vi.fn().mockResolvedValue([listed(), gate, listed({ id: 'old', title: 'The Old One', status: 'APPROVED' })]),
-    story: vi.fn(async (id: string) => whole(id === 'kite' ? listed() : gate)),
-    decideStory: vi.fn(async (_: string, status: ListedStory['status']) => whole(listed({ status }))),
-    takeOutQuestion: vi.fn(async (_: string, _number: number, leftOut: boolean) => whole(listed(), leftOut)),
-  })
-  const short: Family = { ...FAMILY, children: [child({ storyWeeks: 1, storiesWaiting: 2 }), FAMILY.children[1]] }
-
-  it('points at the page only while a child is short of stories and there are some to read', async () => {
-    open('/grown-ups/stories', calls(), short)
-    expect(await screen.findByRole('link', { name: 'Stories some need reading' })).toBeInTheDocument()
-    expect(await screen.findByText(/has 1 week of new stories\. Approve some more/)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Waiting for you (2)' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open The Old One' })).toBeInTheDocument()
+  const calls = (story = listed(), note: string | null = null) => ({
+    stories: vi.fn().mockResolvedValue([listed(), listed({ id: 'gate', title: 'The Gate', status: 'WAITING' }), listed({ id: 'old', title: 'The Old One', status: 'LEFT_OUT' })]),
+    story: vi.fn().mockResolvedValue(whole(story, false, note)),
+    decideStory: vi.fn(async (_: string, status: ListedStory['status']) => whole({ ...story, status })),
+    takeOutQuestion: vi.fn(async (_: string, _number: number, leftOut: boolean) => whole(story, leftOut)),
   })
 
-  it('stays quiet when nothing is left to approve', async () => {
-    open('/grown-ups/stories', calls(), { ...FAMILY, children: [child({ storyWeeks: 0, storiesWaiting: 0 })] })
-    expect(await screen.findByRole('link', { name: 'Stories' })).toBeInTheDocument()
-    expect(screen.queryByText(/Approve some more/)).not.toBeInTheDocument()
+  it('lists them by what the check decided, and asks for nothing', async () => {
+    open('/grown-ups/stories', calls())
+    expect(await screen.findByRole('heading', { name: 'In the game (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Being checked (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Left out (1)' })).toBeInTheDocument()
+    expect(screen.getByText(/there’s nothing you need to do/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Stories' })).toBeInTheDocument()
   })
 
-  it('shows the answers and where they are, then approves it and opens the next', async () => {
-    const { api } = open('/grown-ups/stories/kite', calls(), short)
+  it('shows the answers and where they are, and leaves a story out', async () => {
+    const { api } = open('/grown-ups/stories/kite', calls())
     expect(await screen.findByText('the kite')).toHaveProperty('tagName', 'B')
     await userEvent.click(screen.getAllByRole('button', { name: 'Show where' })[0])
     expect(screen.getByText('The kite fell.')).toHaveClass('bw-story__evidence')
-    await userEvent.click(await screen.findByRole('button', { name: 'Approve, then the next one' }))
+    expect(screen.queryByRole('button', { name: 'Put it in the game' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Leave it out' }))
+    expect(api.decideStory).toHaveBeenCalledWith('kite', 'LEFT_OUT')
+    expect(await screen.findByRole('button', { name: 'Put it in the game' })).toBeInTheDocument()
+  })
+
+  it('says why the check left one out, and lets a grown-up disagree', async () => {
+    const { api } = open('/grown-ups/stories/kite', calls(listed({ status: 'LEFT_OUT' }), 'It is too sad.'))
+    expect(await screen.findByText('It is too sad.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Put it in the game' }))
     expect(api.decideStory).toHaveBeenCalledWith('kite', 'APPROVED')
-    expect(await screen.findByRole('heading', { name: 'The Gate' })).toBeInTheDocument()
   })
 
   it('takes a question out and puts it back', async () => {
-    const { api } = open('/grown-ups/stories/kite', calls(), short)
+    const { api } = open('/grown-ups/stories/kite', calls())
     await userEvent.click((await screen.findAllByRole('button', { name: 'Take this question out' }))[0])
     expect(api.takeOutQuestion).toHaveBeenCalledWith('kite', 1, true)
     await userEvent.click(await screen.findByRole('button', { name: 'Put this question back' }))

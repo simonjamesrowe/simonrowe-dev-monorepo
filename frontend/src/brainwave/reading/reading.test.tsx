@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,7 +23,7 @@ const question = (over: Partial<StoryQuestion> = {}): StoryQuestion => ({
 const round = (over: Partial<ReadingRound> = {}): ReadingRound => ({
   roundId: 'r1', total: 4, question: question(), marks: [], points: 0,
   story: {
-    id: 'kite', title: 'The Kite', from: 'A new story', verse: false, clip: 'kite.mp3', startsMs: [0, 2000, 5000],
+    id: 'kite', title: 'The Kite', from: 'A new story', verse: false,
     paragraphs: [['The kite fell.', 'Mia sighed.'], ['Up it went.']],
   }, ...over,
 })
@@ -35,43 +35,19 @@ const answered = (over: Partial<ReadingAnswered> = {}): ReadingAnswered => ({
 
 let replies: Record<string, unknown>
 let calls: { route: string; body: unknown }[]
-let audio: HTMLAudioElement | null
-let paused: boolean
 
 beforeEach(() => {
   localStorage.setItem('brainwave.laptop', 'laptop-token')
   sessionStorage.setItem('brainwave.child', 'child-token')
   calls = []
-  audio = null
-  paused = true
-  replies = { 'GET /home': HOME, 'GET /maths': { strands: [], got: 0, total: 1, testSize: 8 }, 'GET /reading': SHELF, 'GET /clips/kite.mp3': new Response('sound') }
+  replies = { 'GET /home': HOME, 'GET /maths': { strands: [], got: 0, total: 1, testSize: 8 }, 'GET /reading': SHELF }
   vi.stubGlobal('fetch', vi.fn(async (path: string, init: RequestInit = {}) => {
     const route = `${init.method ?? 'GET'} ${path.replace('/api/brainwave/play', '')}`
     calls.push({ route, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined })
     const reply = replies[route]
-    if (reply instanceof Response) return reply.clone()
     if (reply === undefined) throw new Error(`Unexpected ${route}`)
     return new Response(JSON.stringify(reply))
   }))
-  vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:story', revokeObjectURL: () => undefined }))
-  // jsdom plays nothing, so these say what a browser would.
-  const media = HTMLMediaElement.prototype
-  vi.spyOn(media, 'paused', 'get').mockImplementation(() => paused)
-  vi.spyOn(media, 'pause').mockImplementation(function (this: HTMLMediaElement) {
-    if (!paused) {
-      paused = true
-      this.dispatchEvent(new Event('pause'))
-    }
-  })
-  vi.spyOn(media, 'play').mockImplementation(function (this: HTMLMediaElement) {
-    audio = this as HTMLAudioElement
-    paused = false
-    this.dispatchEvent(new Event('play'))
-    return Promise.resolve()
-  })
-  vi.spyOn(media, 'src', 'set').mockImplementation(function (this: HTMLMediaElement) {
-    queueMicrotask(() => this.onloadedmetadata?.(new Event('loadedmetadata')))
-  })
 })
 afterEach(() => {
   vi.restoreAllMocks()
@@ -109,43 +85,13 @@ describe('choosing a story', () => {
     expect(sent('POST /reading/rounds')[0].body).toEqual({ story: 'fox' })
   })
 
-  it('says so when no grown-up has approved one, and offers none from home', async () => {
+  it('says so while none has been checked yet, and offers none from home', async () => {
     replies['GET /reading'] = { next: null, fresh: [], read: [], finished: 0 }
     open('/reading')
     expect(await screen.findByRole('heading', { name: 'Stories are on their way' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'This week' }))
     expect(await screen.findByRole('button', { name: 'Start maths' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Reading' })).not.toBeInTheDocument()
-  })
-})
-
-describe('listening', () => {
-  it('marks the sentence being read, keeps the place when paused, and starts from a clicked one', async () => {
-    replies['GET /reading/rounds/current'] = round()
-    open('/reading/round')
-    await userEvent.click(await screen.findByRole('button', { name: 'Read it to me' }))
-    await screen.findByRole('button', { name: 'Pause' })
-    act(() => {
-      audio!.currentTime = 2.5
-      audio!.dispatchEvent(new Event('timeupdate'))
-    })
-    expect(screen.getByText('Mia sighed.')).toHaveClass('bw-story__saying')
-    expect(screen.getByText('The kite fell.')).not.toHaveClass('bw-story__saying')
-    await userEvent.click(screen.getByRole('button', { name: 'Pause' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Carry on reading' }))
-    await waitFor(() => expect(audio!.currentTime).toBe(2))
-    await userEvent.click(screen.getByText('Up it went.'))
-    await waitFor(() => expect(audio!.currentTime).toBe(5))
-    act(() => { audio!.dispatchEvent(new Event('ended')) })
-    expect(screen.getByRole('button', { name: 'Read it to me' })).toBeInTheDocument()
-    expect(screen.getByText('Up it went.')).not.toHaveClass('bw-story__saying')
-  })
-
-  it('leaves the buttons out until it has been recorded', async () => {
-    replies['GET /reading/rounds/current'] = round({ story: { ...round().story, clip: null, startsMs: [] } })
-    open('/reading/round')
-    await screen.findByRole('button', { name: 'I’ve read it' })
-    expect(screen.queryByRole('button', { name: 'Read it to me' })).not.toBeInTheDocument()
   })
 })
 

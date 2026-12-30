@@ -64,16 +64,16 @@ public class ReadingService {
   /**
    * The reading page.
    *
-   * @param next the story to read next, or null when no grown-up has approved one yet
+   * @param next the story to read next, or null when none has been checked yet
    * @param fresh the new stories left for this week
    * @param read the ones already read, the latest first
    */
   public record Overview(Cover next, List<Cover> fresh, List<Cover> read, int finished) {
   }
 
-  /** The story itself. {@code clip} is null until it has been recorded. */
+  /** The story itself. */
   public record Text(String id, String title, String from, boolean verse,
-      List<List<String>> paragraphs, String clip, List<Integer> startsMs) {
+      List<List<String>> paragraphs) {
   }
 
   /**
@@ -162,7 +162,7 @@ public class ReadingService {
     if (storyId == null) {
       chosen = StoryPlanner.next(stories, past, today).orElseThrow(() ->
           new ResponseStatusException(HttpStatus.CONFLICT,
-              "The stories are still being checked by a grown-up."));
+              "The stories are still being checked."));
     } else {
       // Only what the page offers: a story already read, or one of this week's new ones.
       chosen = stories.stream().filter(story -> story.id().equals(storyId))
@@ -294,8 +294,7 @@ public class ReadingService {
   private RoundView view(final ReadingRound round) {
     final Story story = shelf.get(round.storyId());
     final Text text = new Text(story.id(), story.title(), story.from(), story.verse(),
-        story.paragraphs(), story.recording() == null ? null : story.recording().file(),
-        story.recording() == null ? List.of() : story.recording().startsMs());
+        story.paragraphs());
     if (round.finished()) {
       final Map<Integer, List<ReadingAttempt>> goes = mongo.find(Query.query(
           Criteria.where("childId").is(round.childId()).and("roundId").is(round.roundId())),

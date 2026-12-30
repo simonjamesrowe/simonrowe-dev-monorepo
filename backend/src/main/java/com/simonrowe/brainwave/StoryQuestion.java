@@ -12,7 +12,7 @@ import java.util.List;
  *     for, because then the evidence is the answer
  * @param evidence the numbers of the sentences that show it
  * @param because why, in a sentence, shown once the question is over
- * @param leftOut whether a grown-up has taken it out
+ * @param leftOut whether the check or a grown-up has taken it out
  */
 public record StoryQuestion(int number, Type type, Ask ask, String text, List<String> choices,
     List<String> answers, List<Integer> evidence, String because, boolean leftOut) {

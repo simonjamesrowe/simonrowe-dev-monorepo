@@ -15,8 +15,8 @@ import org.springframework.data.mongodb.core.index.Index;
 
 /**
  * Creates the collections and indexes for reading in Brainwave and loads the first stories, all
- * waiting for a grown-up to read them. A restore calls {@link #createIndexes} too, for the reason
- * given in {@link V076CreateBrainwave}.
+ * waiting for {@link com.simonrowe.brainwave.StoryJudge} to check them. A restore calls {@link
+ * #createIndexes} too, for the reason given in {@link V076CreateBrainwave}.
  */
 @ChangeUnit(id = "create-brainwave-reading", order = "078", author = "simonrowe")
 public class V078CreateBrainwaveReading {

@@ -20611,16 +20611,14 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .brainwave-app .bw-answer--word input { width: 100%; min-height: 66px; border-color: var(--bw-plum); font-size: 28px; }
 .brainwave-app .bw-chosen { padding: 14px 16px; border-radius: 14px; border: 2.5px dashed var(--bw-soft); color: var(--bw-soft); }
 .brainwave-app .bw-chosen--in { border: 2.5px solid var(--bw-ink); background: var(--bw-card); color: var(--bw-ink); }
-.bw-aloud { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 14px 0 4px; }
 .bw-story { font-size: 20px; line-height: 1.7; text-align: left; }
 .bw-story__para { position: relative; margin: 14px -10px 0; padding: 2px 10px 2px 40px; border-radius: 10px; }
 .bw-story__number { position: absolute; left: 10px; top: 7px; color: var(--bw-soft); font-size: 14px; user-select: none; }
 .bw-story [data-sentence] { padding: 2px 0; border-radius: 4px; scroll-margin-block: 25vh; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .bw-story--verse p > span { display: block; padding-left: 1.4em; text-indent: -1.4em; }
-.bw-story--pick [data-sentence], .bw-story--hear [data-sentence] { cursor: pointer; }
-.bw-story--pick [data-sentence]:hover, .bw-story--hear [data-sentence]:hover { background: var(--bw-back); }
+.bw-story--pick [data-sentence] { cursor: pointer; }
+.bw-story--pick [data-sentence]:hover { background: var(--bw-back); }
 .brainwave-app .bw-story .bw-story__look { background: #fff0b8; }
-.brainwave-app .bw-story .bw-story__saying { background: #cfe0ff; }
 .brainwave-app .bw-story .bw-story__evidence { background: #b9ebce; }
 .brainwave-app .bw-story .bw-story__chosen { background: var(--bw-ink); color: #fff; }
 .bw-finished__book { width: 150px; }
@@ -20676,7 +20674,6 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .bw-check li:first-child { border-top: 0; }
 .bw-check li:not(.bw-row) > * + * { margin-top: 10px; }
 .bw-check__word { font-size: 20px; }
-.bw-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #d1431b; }
 .brainwave-app .bw-supply { margin-bottom: 16px; padding: 13px 22px; }
 .brainwave-app .bw-grownups .bw-story { font-size: 17px; line-height: 1.6; }
 /* Beside its questions, so that "Show where" has somewhere to show. */

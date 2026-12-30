@@ -58,14 +58,14 @@ INFER Why did the other animals tell the Elephant’s Child to go away?
 @ everybody told him to go away
 > He was “full of questions”, and none of them wanted to answer.
 
-FIND What did the Elephant’s Child tread on by mistake?
+FIND The Elephant’s Child trod on a “log”. What was it really?
 + the Crocodile
-- a log
+- a hippopotamus
 - a melon
 - the Kolokolo Bird
 @ he trod on what he thought was a log
 @ “for I am the Crocodile.”
-> He thought it was a log, but then it winked and spoke to him.
+> It winked, and then it said, “I am the Crocodile.”
 
 PROVE Which sentence shows that the Crocodile was planning to eat him?
 @ “I think I’ll begin with you!”

@@ -101,14 +101,11 @@ export interface FamilyChild {
   choosing: boolean
   /** Weeks of new stories left for them. */
   storyWeeks: number
-  /** Stories for their years that nobody has read yet. */
-  storiesWaiting: number
 }
 export interface Family {
   reminderEmail: string | null
   children: FamilyChild[]
   devices: { id: string; label: string; addedOn: string }[]
-  toCheck: number
   voiceReady: boolean
   voiceCharacters: number
   voiceLimit: number
@@ -198,7 +195,7 @@ export interface MathsMistake {
 
 export interface Cover { id: string; title: string; about: string; from: string; got: number; questions: number }
 export interface ReadingOverview {
-  /** Null until a grown-up has approved a story. */
+  /** Null until a story has been checked. */
   next: Cover | null
   /** The new ones left for this week. */
   fresh: Cover[]
@@ -214,8 +211,6 @@ export interface StoryText {
   /** Each sentence is a line of a poem. */
   verse: boolean
   paragraphs: string[][]
-  clip: string | null
-  startsMs: number[]
 }
 export interface StoryQuestion {
   position: number
@@ -264,7 +259,8 @@ export interface CheckedQuestion {
   because: string
   leftOut: boolean
 }
-export interface WholeStory { story: ListedStory; verse: boolean; paragraphs: string[][]; questions: CheckedQuestion[] }
+/** `note` is what the check said about it. */
+export interface WholeStory { story: ListedStory; note: string | null; verse: boolean; paragraphs: string[][]; questions: CheckedQuestion[] }
 
 export interface ReadingMistake {
   story: string

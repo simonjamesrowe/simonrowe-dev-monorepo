@@ -53,7 +53,7 @@ public class BrainwaveFamilyController {
   public record Reminder(String email) {
   }
 
-  /** This week's words, as the grown-up confirmed them. */
+  /** This week's words. */
   public record WordList(List<String> words) {
   }
 
@@ -122,7 +122,7 @@ public class BrainwaveFamilyController {
     return families.progress(jwt.getSubject(), id);
   }
 
-  /** Reads a photo of the spelling book. Neither the photo nor the words are kept. */
+  /** Reads a photo of the spelling book. It is not kept, and adding the words is separate. */
   @PostMapping("/scan")
   public List<ReadWord> scan(@RequestParam final MultipartFile photo) {
     if (photo.isEmpty() || photo.getSize() > MAX_PHOTO_BYTES) {
@@ -145,7 +145,7 @@ public class BrainwaveFamilyController {
 
   @GetMapping("/words")
   public List<WordView> wordsToCheck(@AuthenticationPrincipal final Jwt jwt) {
-    return words.toCheck(families.family(jwt.getSubject()).id()).stream().map(WordView::of)
+    return words.toHear(families.family(jwt.getSubject()).id()).stream().map(WordView::of)
         .toList();
   }
 

@@ -64,16 +64,20 @@ the grown-ups' pages.
   (`BRAINWAVE_MODEL`) only writes a sentence and says whether the word suits a child. Code checks the
   sentence.
 - `WordWorker` runs every 20 seconds, writing sentences, then recording. School words come first.
-- **A photo of the spelling book is read once and never stored.**
+- **A photo of the spelling book is read twice, separately, and never stored.** A word both readings
+  found, that at least one was sure of, and that is in the dictionary, goes straight to the child.
+  A grown-up is asked only about the rest. If one reading fails, they are asked about every word.
 
 ### The voice
 
 It is the site's Google voice. One recording holds the word, the sentence, then the word. "Just the
-word" plays from where the last part starts, which `SpeechParts` finds from the silences. A recording without
-exactly three parts goes to **Listen** instead of to a child.
+word" plays from where the last part starts, which `SpeechParts` finds from the silences. A comma splits
+the sentence, so there may be more than three parts: what marks the last word is the pause before it. If
+that can't be told, "Just the word" plays the whole recording. **Nobody has to listen to anything.** The
+**Listen** page shows words a child said sounded wrong, which they are shown instead of hearing.
 
-Its characters come out of the same 1,000,000 a month as the site's narration: 300,000 at most,
-200,000 of them for extra words and stories. When it runs out, or no key is set, a word with no recording is
+Its characters come out of the same 1,000,000 a month as the site's narration: 200,000 at most,
+100,000 of them for extra words. When it runs out, or no key is set, a word with no recording is
 shown, then covered as soon as typing starts.
 
 | What you see | Why, and what to do |
@@ -102,23 +106,23 @@ shown, then covered as soon as typing starts.
 
 ## How the reading works
 
-- **No child sees a story until a grown-up has approved it.** Open `/grown-ups/stories`, read it and
-  its questions (about three minutes), then **Approve** or **Leave it out**. A question you don't like
-  can be taken out by itself, as long as four are left.
+- **`StoryJudge` checks every story before a child sees it, so nobody has to approve them.** A model
+  says whether it suits the age, and answers all twelve questions without being told the answers. Code
+  marks it. A question it gets wrong twice is taken out, because a child could fairly get it wrong too.
+  A story that is unsuitable, or has fewer than eight questions left, is left out, with the reason.
+- `WordWorker` checks one story at a time, about three seconds each, so all forty are ready within
+  half an hour of the deploy that adds them. One that fails five times stays "Being checked".
+- **`/grown-ups/stories` is there to disagree with the check**: read any story, leave it out or put it
+  in, or take out a question, as long as four are left. What a grown-up decides is never checked again.
 - There are forty stories, twenty for Years 3 and 4 and twenty for Years 5 and 6, in
-  `backend/src/main/resources/brainwave/stories/`. `V078CreateBrainwaveReading` loads them as waiting.
+  `backend/src/main/resources/brainwave/stories/`. `V078CreateBrainwaveReading` loads them, to be checked.
   They are fables, myths and folk tales told again, four Just So stories, two poems out of copyright,
   true facts, and new stories. The format is described on `StoryBook`.
 - **Each child gets three new stories a week.** After that, old ones come round again: each has twelve
-  questions and four are asked at a time, so a story lasts three readings. So reading never stops
-  once one story is approved, even if nobody approves any more.
-- **A child is short of stories below three weeks' worth.** The Stories link then has a red dot, and
-  the reminder address is emailed on Saturday at 10:00, but only while there are some left to approve.
+  questions and four are asked at a time, so a story lasts three readings. So reading never stops.
 - **"Prove it"** is answered by clicking a sentence in the story. For the other questions, a wrong
   first answer marks the paragraph to read again, and the sentences that show the answer turn green
   at the end.
-- **A story is recorded once it is approved**, by `WordWorker`, after any words that are waiting. Until
-  then it can be read, with no "Read it to me" button. All forty take about 75,000 characters, once.
 - A story's questions all right first go, over any number of readings, turn its book shiny.
 - **To add a story**, add a file. It is only loaded by a new Mongock change unit that calls
   `StoryBook.seed`, which skips the ones already there. **Never rename a file or reorder questions**: a

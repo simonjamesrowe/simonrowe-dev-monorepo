@@ -12,9 +12,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.simonrowe.AbstractIntegrationTest;
+import com.simonrowe.brainwave.Story.Status;
+import com.simonrowe.brainwave.StoryJudge.Verdict;
 import com.simonrowe.brainwave.Word.Clip;
 import com.simonrowe.brainwave.Word.Source;
-import com.simonrowe.brainwave.WordVoice.Recording;
 import com.simonrowe.brainwave.WordWriter.Written;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -26,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -52,7 +54,7 @@ class WordWorkerTest extends AbstractIntegrationTest {
   private final MutableClock clock = new MutableClock();
   private final WordWriter writer = mock(WordWriter.class);
   private final WordVoice voice = mock(WordVoice.class);
-  private final StoryVoice storyVoice = mock(StoryVoice.class);
+  private final StoryJudge judge = mock(StoryJudge.class);
   private MongoTemplate mongo;
   private WordLibrary words;
   private WordWorker worker;
@@ -62,11 +64,10 @@ class WordWorkerTest extends AbstractIntegrationTest {
     mongo = brainwave.template();
     BrainwaveTestData.empty(mongo);
     words = new WordLibrary(brainwave, book, clock);
-    worker = new WordWorker(brainwave, words, book, writer, voice, storyVoice,
+    worker = new WordWorker(brainwave, words, book, writer, voice, judge,
         properties(100, 60), clock);
     when(voice.configured()).thenReturn(true);
-    when(voice.record(any())).thenReturn(
-        Optional.of(new Recording(new Clip("c.mp3", 1, 2, NOW), null)));
+    when(voice.record(any())).thenReturn(Optional.of(new Clip("c.mp3", 1, 2, NOW)));
     mongo.insert(new Child("ziggy", "family", "Ziggy", "owl", 6, "x", DayOfWeek.MONDAY, NOW));
     mongo.insert(new Family("family", "owner", "parent@example.com", NOW));
   }
@@ -90,14 +91,11 @@ class WordWorkerTest extends AbstractIntegrationTest {
     assertThat(worker.run()).isTrue();
     assertThat(word("knight").sentence()).isEqualTo("The knight rode home.");
     assertThat(word("knight").problem()).isNull();
-    assertThat(word("wind").problem()).isEqualTo(WordLibrary.LISTEN);
-    assertThat(word("wind").needsSomebody()).as("nothing to listen to yet").isFalse();
+    assertThat(word("wind").problem()).as("the sentence says which is meant").isNull();
 
     assertThat(worker.run()).isTrue();
     assertThat(word("knight").clip()).isNotNull();
-    assertThat(word("wind").problem()).as("still needs hearing").isEqualTo(WordLibrary.LISTEN);
-    assertThat(words.toCheck("family")).filteredOn(Word::needsSomebody).extracting(Word::id)
-        .containsExactly("wind");
+    assertThat(word("wind").playable()).as("without anybody listening to it").isTrue();
     assertThat(word("knight").failures()).isZero();
   }
 
@@ -157,29 +155,58 @@ class WordWorkerTest extends AbstractIntegrationTest {
     assertThat(word("knight").failures()).isZero();
   }
 
+  private Story seedStory() {
+    // Without a voice there is nothing else for the worker to do.
+    when(voice.configured()).thenReturn(false);
+    return mongo.insert(StoryBook.read(NOW).getFirst());
+  }
+
+  private Story story(final String id) {
+    return mongo.findById(id, Story.class);
+  }
+
   @Test
-  void storyIsRecordedOnceGrownUpHasApprovedIt() {
-    when(voice.configured()).thenReturn(true);
-    when(storyVoice.record(any())).thenReturn(Optional.empty())
-        .thenReturn(Optional.of(new Story.Recording("s.mp3", List.of(0), 900)));
-    final Story story = StoryBook.read(NOW).getFirst();
-    mongo.insert(story);
-    for (int id = 0; id < WordWorker.KEEP_READY; id++) {
-      insert("extra" + id, Source.EXTRA);
-    }
-    mongo.updateMulti(new Query(), new Update().set("clip", new Clip("c", 1, 2, NOW)),
-        Word.class);
-
-    assertThat(worker.run()).as("nobody has read it yet").isFalse();
-    verify(storyVoice, never()).record(any());
-
-    new StoryShelf(brainwave).decide(story.id(), Story.Status.APPROVED);
-    assertThat(worker.run()).as("the allowance had run out").isFalse();
-    assertThat(mongo.findById(story.id(), Story.class).failures()).isZero();
+  void storyThatPassesTheCheckGoesInWithoutItsBadQuestions() {
+    final String id = seedStory().id();
+    when(judge.judge(any())).thenReturn(new Verdict(Status.APPROVED, Set.of(3), "Not 3."));
 
     assertThat(worker.run()).isTrue();
-    assertThat(mongo.findById(story.id(), Story.class).recording().file()).isEqualTo("s.mp3");
+
+    assertThat(story(id).status()).isEqualTo(Status.APPROVED);
+    assertThat(story(id).note()).isEqualTo("Not 3.");
+    assertThat(story(id).failures()).isZero();
+    assertThat(story(id).questions()).filteredOn(StoryQuestion::leftOut)
+        .extracting(StoryQuestion::number).containsExactly(3);
     assertThat(worker.run()).as("once is enough").isFalse();
+  }
+
+  @Test
+  void whatGrownUpDecidesDuringTheCheckStands() {
+    final String id = seedStory().id();
+    when(judge.judge(any())).thenAnswer(call -> {
+      new StoryShelf(brainwave).decide(id, Status.LEFT_OUT);
+      return new Verdict(Status.APPROVED, Set.of(1), null);
+    });
+
+    worker.run();
+
+    assertThat(story(id).status()).isEqualTo(Status.LEFT_OUT);
+    assertThat(story(id).asked()).hasSameSizeAs(story(id).questions());
+  }
+
+  @Test
+  void storyThatCannotBeCheckedWaitsAndIsNotTriedForEver() {
+    final String id = seedStory().id();
+    when(judge.judge(any())).thenThrow(new IllegalStateException("no model"));
+
+    for (int run = 0; run < WordWorker.MAX_FAILURES + 1; run++) {
+      assertThat(worker.run()).isFalse();
+      assertThat(worker.run()).as("rests before trying again").isFalse();
+      clock.now = clock.now.plus(Duration.ofHours(3));
+    }
+
+    verify(judge, times(WordWorker.MAX_FAILURES)).judge(any());
+    assertThat(story(id).status()).isEqualTo(Status.WAITING);
   }
 
   @Test

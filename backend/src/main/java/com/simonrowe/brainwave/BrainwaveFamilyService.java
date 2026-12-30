@@ -64,11 +64,10 @@ public class BrainwaveFamilyService {
    *
    * @param choosing whether the child still has to choose their secret pictures
    * @param storyWeeks how many weeks of new stories they have left
-   * @param storiesWaiting how many stories for their years a grown-up has still to read
    */
   public record ChildView(String id, String nickname, String mascot, int year, DayOfWeek scanDay,
       List<WordView> words, String wordsAddedOn, boolean choosing,
-      int storyWeeks, long storiesWaiting) {
+      int storyWeeks) {
   }
 
   /** A laptop that is set up. */
@@ -77,7 +76,7 @@ public class BrainwaveFamilyService {
 
   /** The family page. */
   public record FamilyView(String reminderEmail, List<ChildView> children,
-      List<DeviceView> devices, int toCheck, boolean voiceReady, long voiceCharacters,
+      List<DeviceView> devices, boolean voiceReady, long voiceCharacters,
       long voiceLimit) {
   }
 
@@ -87,8 +86,7 @@ public class BrainwaveFamilyService {
 
     static WordView of(final Word word) {
       return new WordView(word.id(), word.text(), word.source(), word.sentence(),
-          word.clip() == null ? null : word.clip().file(),
-          word.needsSomebody() ? word.problem() : null);
+          word.clip() == null ? null : word.clip().file(), word.problem());
     }
   }
 
@@ -135,14 +133,12 @@ public class BrainwaveFamilyService {
       return new ChildView(child.id(), child.nickname(), child.mascot(), child.year(),
           child.scanDay(), set == null ? List.of() : set.words().stream()
               .filter(held::containsKey).map(id -> WordView.of(held.get(id))).toList(),
-          set == null ? null : set.addedOn(), child.choosing(), shelf.weeksLeft(child),
-          shelf.waitingFor(child));
+          set == null ? null : set.addedOn(), child.choosing(), shelf.weeksLeft(child));
     }).toList();
     final List<DeviceView> devices = sessions.devices(family.id()).stream()
         .map(device -> new DeviceView(device.sessionId(), device.label(),
             device.createdAt().atZone(SchoolDay.LONDON).toLocalDate().toString())).toList();
     return new FamilyView(family.reminderEmail(), children, devices,
-        (int) words.toCheck(family.id()).stream().filter(Word::needsSomebody).count(),
         voice.configured(), allowance.charactersThisMonth(clock.instant()),
         properties.monthlyVoiceCharacters());
   }

@@ -12,10 +12,10 @@ import java.util.List;
  * field: the loudness of its loudest sample step. Reading it needs no audio decoder.
  *
  * <p>Checked on fourteen real recordings: at {@link #LOUD} each splits into exactly three parts,
- * within 0.06 s of where ffmpeg hears them start.
+ * within 0.06 s of where ffmpeg hears them start. A comma in the sentence can add a part.
  *
  * <p>Only the shape Google returns is accepted: MPEG-2 Layer III, 24 kHz, mono, one granule of
- * 24 ms a frame. Anything else is an empty list, which sends the recording to a person.
+ * 24 ms a frame. Anything else is an empty list, and the recording is not used.
  */
 final class SpeechParts {
 

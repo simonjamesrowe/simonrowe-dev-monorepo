@@ -55,7 +55,7 @@ MEANING Find one word that means “a deep sleep that lasts all winter”, and c
 @ a deep sleep called hibernation
 > The text says it is “a deep sleep called hibernation”.
 
-PROVE Which sentence tells you what a hedgehog does when it is scared?
+PROVE Which sentence tells you what shape a hedgehog makes when it is scared?
 @ It curls into a tight ball
 > “It curls into a tight ball with its soft face and tummy tucked inside.”
 

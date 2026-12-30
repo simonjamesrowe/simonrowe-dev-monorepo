@@ -281,19 +281,24 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
-- 060-brainwave (part 3, reading): **forty stories with questions, read aloud, for Years 3 to 6**
-  (`Story*` and `Reading*` in `com.simonrowe.brainwave`, `V078CreateBrainwaveReading`,
-  `frontend/src/brainwave/reading/`). Load-bearing bits:
-  - **No child sees a story until a grown-up approves it** at `/grown-ups/stories`; every story is
-    seeded `WAITING`. Children get three new ones a week, then old ones with other questions.
-  - **Sentences are stored apart and numbered from 0 through the whole story.** "Prove it" answers,
-    the evidence and the voice's start times all point at those numbers, so a stored story's text is
-    never edited in place.
+- 060-brainwave (part 3, reading): **forty stories with questions for Years 3 to 6, and nothing in
+  the game waits for a grown-up any more** (`Story*` and `Reading*` in `com.simonrowe.brainwave`,
+  `V078CreateBrainwaveReading`, `V079SettleBrainwaveWords`, `frontend/src/brainwave/reading/`).
+  Load-bearing bits:
+  - **`StoryJudge` decides what a child sees, not a person.** The model answers every question without
+    being told the answers, and code marks it. Wrong twice takes the question out; unsuitable, or
+    fewer than eight questions left, leaves the story out with a reason. A grown-up can overrule it.
+  - **An unsuitable story often comes back with no answers.** That is a verdict, not a failure. No
+    answers for a suitable one is a failure, and is tried again.
+  - **A scanned photo is read twice, at once.** Words both readings agree on, that are in the
+    dictionary, go straight to the child. Only the rest are asked about (`ReadWord.check`).
+  - **`WordVoice.wordStart` finds the last word by the pause before it**, measured on 97 recordings.
+    Counting parts flagged every sentence with a comma for somebody to listen to. V079 lets those go.
+  - **Sentences are stored apart and numbered from 0 through the whole story.** "Prove it" answers
+    and the evidence point at those numbers, so a stored story's text is never edited in place.
   - **A question's number and a story's id are stored with a child's answers.** Never reorder
     questions or rename a story file. `StoryBook.seed` only inserts what is absent.
   - The page is never sent an answer, or where it is, until the question is over.
-  - `StoryVoice` uses the narration's per-sentence timings. The voice limits are now 300,000
-    characters a month, 200,000 of them for extra words and stories.
   - `NextUp` ends every round by offering the other subject played least that day.
   See `docs/runbooks/brainwave.md` ("How the reading works").
 - children-choose-own-pictures: **In the learning game each child chooses their own three secret

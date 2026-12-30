@@ -58,7 +58,7 @@ public final class StoryBook {
   private StoryBook() {
   }
 
-  /** Adds the stories not already held. One that is held is never changed: it has been read. */
+  /** Adds the stories not already held. One that is held is never changed. */
   public static void seed(final MongoTemplate mongo, final Instant now) {
     final Set<String> held = new HashSet<>(
         mongo.findDistinct(new Query(), "_id", Story.class, String.class));

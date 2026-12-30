@@ -309,7 +309,7 @@ class BrainwaveApiTest extends AbstractIntegrationTest {
   }
 
   @Test
-  void storyReachesChildOnlyOnceApprovedAndWithoutItsAnswers() throws Exception {
+  void storyReachesChildOnlyOnceCheckedAndWithoutItsAnswers() throws Exception {
     StoryBook.seed(mongo.template(), Instant.now());
     final String child = addPip("a");
     final String pip = signInPip(setUpLaptop("a"), child);
@@ -323,16 +323,17 @@ class BrainwaveApiTest extends AbstractIntegrationTest {
     asChild(get(API + "/play/reading/rounds/current").header(PlaySessionFilter.HEADER, pip))
         .andExpect(status().isNoContent());
     mockMvc.perform(get(API + "/family").with(grownUp("a"))).andExpect(status().isOk())
-        .andExpect(jsonPath("$.children[0].storyWeeks").value(0))
-        .andExpect(jsonPath("$.children[0].storiesWaiting").value(20));
+        .andExpect(jsonPath("$.children[0].storyWeeks").value(0));
 
     mockMvc.perform(get(API + "/family/stories").with(grownUp("a"))).andExpect(status().isOk())
         .andExpect(jsonPath("$", hasSize(40))).andExpect(jsonPath("$[0].band").value("3-4"));
     mockMvc.perform(get(API + "/family/stories/the-lion-and-the-mouse").with(grownUp("a")))
         .andExpect(status().isOk()).andExpect(jsonPath("$.questions", hasSize(12)))
         .andExpect(jsonPath("$.questions[0].because").isNotEmpty());
-    send(put(API + "/family/stories/the-lion-and-the-mouse").with(grownUp("a")), "{}")
-        .andExpect(status().isBadRequest());
+    for (final String undecided : List.of("{}", "{\"status\":\"WAITING\"}")) {
+      send(put(API + "/family/stories/the-lion-and-the-mouse").with(grownUp("a")), undecided)
+          .andExpect(status().isBadRequest());
+    }
     approveLion();
     send(put(API + "/family/stories/the-lion-and-the-mouse/questions/2").with(grownUp("a")),
         "{\"leftOut\":true}").andExpect(status().isOk())

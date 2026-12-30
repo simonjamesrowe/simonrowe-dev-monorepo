@@ -12,7 +12,7 @@ export function ReadingPage() {
     return (
       <section className="bw-page bw-page--read">
         <h1 className="bw-h1">Stories are on their way</h1>
-        <p className="bw-lead">A grown-up reads every story first. Ask yours to have a look at them.</p>
+        <p className="bw-lead">They’re being checked, and the first will be here soon. Try some spelling or maths while you wait.</p>
       </section>
     )
   }

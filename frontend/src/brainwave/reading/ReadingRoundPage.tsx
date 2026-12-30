@@ -3,10 +3,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate } from 'react-router-dom'
 
 import { NextUp } from '../NextUp'
-import { useReadAloud } from '../player'
 import { HOME, READING, READING_ROUND, useAddPoints, useHome, usePlay, useReading, useSend, useStartReading } from '../play'
 import { plural } from '../text'
-import type { ReadingAnswered, ReadingMark, ReadingRound, StoryQuestion, StoryText as Story } from '../types'
+import type { ReadingAnswered, ReadingMark, ReadingRound, StoryQuestion } from '../types'
 import { Loading, Problem, RoundProgress, type Result } from '../ui'
 import { Book } from './ReadingPage'
 import { StoryText } from './StoryText'
@@ -38,7 +37,6 @@ function Playing({ started }: { started: ReadingRound }) {
   const [results, setResults] = useState<Record<number, Result>>({})
   // The story never changes during a round, so the first copy is the one used throughout.
   const { story } = started
-  const aloud = useReadAloud(api.clip, story.clip, story.startsMs)
 
   const keep = useCallback((next: ReadingRound | null) => {
     if (next) setRound(next)
@@ -51,7 +49,6 @@ function Playing({ started }: { started: ReadingRound }) {
     setMessage('')
     keep(next)
     if (!next?.question) {
-      aloud.pause()
       void client.invalidateQueries({ queryKey: HOME })
       void client.invalidateQueries({ queryKey: READING })
     }
@@ -64,15 +61,13 @@ function Playing({ started }: { started: ReadingRound }) {
   const title = <><h1 className="bw-h1 bw-h1--small">{story.title}</h1><p className="bw-soft">{story.from}</p></>
   if (reading) {
     const done = () => {
-      aloud.pause()
       setReading(false)
       window.scrollTo?.({ top: 0 })
     }
     return (
       <article className="bw-reading bw-reading--alone">
         <header>{title}</header>
-        <ReadAloud story={story} aloud={aloud} clickable />
-        <StoryText story={story} saying={aloud.sentence} onHear={story.clip ? aloud.readFrom : undefined} />
+        <StoryText story={story} />
         <footer className="bw-centre">
           <p>Next: {plural(round.total, 'question')} about it. You can look back at the {story.verse ? 'poem' : 'story'} whenever you like.</p>
           <button type="button" className="bw-btn" onClick={done}>I’ve read it</button>
@@ -122,34 +117,14 @@ function Playing({ started }: { started: ReadingRound }) {
       </section>
       <article>
         <header>{title}</header>
-        <ReadAloud story={story} aloud={aloud} />
         <StoryText
-          // Paused, the mark would look like part of the question.
-          story={story} saying={aloud.playing ? aloud.sentence : null}
-          evidence={answered?.answer?.evidence ?? NONE} look={answered ? NONE : question.look}
+          story={story} evidence={answered?.answer?.evidence ?? NONE} look={answered ? NONE : question.look}
           picking={picking ? {
             chosen: typed === '' ? null : Number(typed), onPick: (sentence) => setTyped(String(sentence)),
             label: story.verse ? 'Lines of the poem' : 'Sentences in the story',
           } : undefined}
         />
       </article>
-    </div>
-  )
-}
-
-function ReadAloud({ story, aloud, clickable = false }: {
-  story: Story; aloud: ReturnType<typeof useReadAloud>; clickable?: boolean
-}) {
-  if (!story.clip) return null
-  const { sentence, playing, failed, readFrom, pause } = aloud
-  return (
-    <div className="bw-aloud">
-      <button type="button" className="bw-btn bw-btn--line" onClick={() => playing ? pause() : readFrom(sentence ?? 0)}>
-        <span aria-hidden="true">{playing ? '❚❚' : '🔊'}</span>{playing ? 'Pause' : sentence === null ? 'Read it to me' : 'Carry on reading'}
-      </button>
-      {!playing && sentence !== null && <button type="button" className="bw-link" onClick={() => readFrom(0)}>Start again</button>}
-      {failed ? <span role="alert">The sound didn’t load. Press the button to try again.</span>
-        : clickable && <span className="bw-soft">Or click a {story.verse ? 'line' : 'sentence'} to hear it from there.</span>}
     </div>
   )
 }

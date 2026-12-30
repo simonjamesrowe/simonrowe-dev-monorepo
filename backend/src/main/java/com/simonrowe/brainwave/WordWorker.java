@@ -1,9 +1,10 @@
 package com.simonrowe.brainwave;
 
 import com.simonrowe.brainwave.Story.Status;
+import com.simonrowe.brainwave.StoryJudge.Verdict;
+import com.simonrowe.brainwave.Word.Clip;
 import com.simonrowe.brainwave.Word.Source;
 import com.simonrowe.brainwave.WordWriter.Written;
-import com.simonrowe.brainwave.WordVoice.Recording;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,9 +28,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Gets words and stories ready before they are needed: sentences for school words, recordings for
- * everything, and new extra words before any child runs out. One small piece of work each time it
- * runs, so a restart loses almost nothing and it never holds a thread for long.
+ * Gets words and stories ready before they are needed: sentences for school words, recordings, new
+ * extra words before any child runs out, and the check each story has to pass. One small piece of
+ * work each time it runs, so a restart loses almost nothing and it never holds a thread for long.
  */
 @Component
 public class WordWorker {
@@ -50,21 +51,22 @@ public class WordWorker {
   private final WordBook book;
   private final WordWriter writer;
   private final WordVoice voice;
-  private final StoryVoice storyVoice;
+  private final StoryJudge judge;
   private final BrainwaveProperties properties;
   private final Clock clock;
   private final Rest writing = new Rest("writing sentences");
   private final Rest speaking = new Rest("recording");
+  private final Rest checking = new Rest("checking stories");
 
   public WordWorker(final BrainwaveMongo mongo, final WordLibrary words, final WordBook book,
-      final WordWriter writer, final WordVoice voice, final StoryVoice storyVoice,
+      final WordWriter writer, final WordVoice voice, final StoryJudge judge,
       final BrainwaveProperties properties, final Clock clock) {
     this.mongo = mongo.template();
     this.words = words;
     this.book = book;
     this.writer = writer;
     this.voice = voice;
-    this.storyVoice = storyVoice;
+    this.judge = judge;
     this.properties = properties;
     this.clock = clock;
   }
@@ -80,15 +82,16 @@ public class WordWorker {
   /** Does the most pressing piece of work and says whether there was any. */
   boolean run() {
     return attempt(writing, this::writeSchoolSentences)
+        || attempt(checking, this::checkStory)
         || attempt(speaking, this::recordClips)
-        || attempt(speaking, this::recordStory)
         || attempt(writing, this::addExtraWords);
   }
 
   /**
-   * Does one kind of work, unless what it depends on failed a moment ago. The model and the voice
-   * rest separately, so words that already have a sentence are still recorded while the model is
-   * down. Each rest in a row is longer, so a word's few tries are not all spent on one outage.
+   * Does one kind of work, unless what it depends on failed a moment ago. Writing, checking and
+   * recording rest separately, so words that already have a sentence are still recorded while the
+   * model is down. Each rest in a row is longer, so a word's few tries are not all spent on one
+   * outage.
    */
   private boolean attempt(final Rest rest, final BooleanSupplier work) {
     if (clock.instant().isBefore(rest.until)) {
@@ -138,7 +141,7 @@ public class WordWorker {
       final Update update = new Update();
       if (result != null && result.sentence() != null) {
         update.set("sentence", result.sentence()).set("failures", 0)
-            .set("problem", result.ambiguous() ? WordLibrary.LISTEN : null);
+            .set("problem", null);
       } else if (word.failures() + 1 >= MAX_FAILURES) {
         update.set("problem", NO_SENTENCE);
       } else {
@@ -175,39 +178,44 @@ public class WordWorker {
   /** Records one word, or returns false when the month's allowance is used up. */
   private boolean record(final Word word) {
     countFailure(word);
-    final Optional<Recording> recording = voice.record(word);
-    if (recording.isEmpty()) {
+    final Optional<Clip> clip = voice.record(word);
+    if (clip.isEmpty()) {
       mongo.updateFirst(WordLibrary.byId(word.id()),
           new Update().set("failures", word.failures()), Word.class);
       return false;
     }
-    final Update update = new Update().set("clip", recording.get().clip()).set("failures", 0);
-    if (recording.get().problem() != null) {
-      update.set("problem", recording.get().problem());
-    }
     // Only onto the sentence that was spoken: a grown-up may have changed it meanwhile.
     mongo.updateFirst(Query.query(Criteria.where("_id").is(word.id())
-        .and("sentence").is(word.sentence())), update, Word.class);
+        .and("sentence").is(word.sentence())),
+        new Update().set("clip", clip.get()).set("failures", 0), Word.class);
     return true;
   }
 
-  /** Records one story that a grown-up has approved. Until then a child reads it for themselves. */
-  private boolean recordStory() {
-    if (!voice.configured()) {
-      return false;
-    }
-    final Story story = mongo.findOne(Query.query(Criteria.where("status").is(Status.APPROVED)
-        .and("recording").is(null).and("failures").lt(MAX_FAILURES))
-        .with(Sort.by("failures", "position")), Story.class);
+  /**
+   * Checks one story. One that cannot be checked is left waiting after a few tries, where a
+   * grown-up can still let it in.
+   */
+  private boolean checkStory() {
+    final Story story = mongo.findOne(Query.query(Criteria.where("status").is(Status.WAITING)
+        .and("failures").lt(MAX_FAILURES)).with(Sort.by("failures", "position", "band")),
+        Story.class);
     if (story == null) {
       return false;
     }
     mongo.updateFirst(WordLibrary.byId(story.id()), new Update().inc("failures", 1), Story.class);
-    final Optional<Story.Recording> recording = storyVoice.record(story);
-    final Update update = new Update().set("failures", recording.isEmpty() ? story.failures() : 0);
-    recording.ifPresent(made -> update.set("recording", made));
-    mongo.updateFirst(WordLibrary.byId(story.id()), update, Story.class);
-    return recording.isPresent();
+    final Verdict verdict = judge.judge(story);
+    final Update update = new Update().set("status", verdict.status()).set("note", verdict.note())
+        .set("failures", 0);
+    for (int place = 0; place < story.questions().size(); place++) {
+      if (verdict.wrong().contains(story.questions().get(place).number())) {
+        update.set("questions." + place + ".leftOut", true);
+      }
+    }
+    // Only while it is still waiting: what a grown-up decides meanwhile stands.
+    mongo.updateFirst(Query.query(Criteria.where("_id").is(story.id())
+        .and("status").is(Status.WAITING)), update, Story.class);
+    LOG.info("Checked the story {}: {}", story.id(), verdict);
+    return true;
   }
 
   private void countFailure(final Word word) {

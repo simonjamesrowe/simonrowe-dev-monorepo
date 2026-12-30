@@ -9,33 +9,25 @@ const besideQuestion = () => window.matchMedia?.('(min-width: 961px)').matches
 
 /**
  * A story, with its paragraphs numbered as they are in the SATs reading paper. Sentences are
- * separate, so that one can be chosen as an answer, marked as the reason for one, or followed as
- * it is read aloud.
+ * separate, so that one can be chosen as an answer or marked as the reason for one.
  */
-export function StoryText({ story, saying = null, evidence = [], look = [], picking, onHear }: {
+export function StoryText({ story, evidence = [], look = [], picking }: {
   story: Pick<Text, 'paragraphs' | 'verse'>
-  /** The sentence being read aloud. */
-  saying?: number | null
   /** Sentences that show the answer. */
   evidence?: number[]
   /** Paragraphs to read again. */
   look?: number[]
   /** Given while the answer is a sentence. */
   picking?: { chosen: number | null; onPick: (sentence: number) => void; label: string }
-  onHear?: (sentence: number) => void
 }) {
   const box = useRef<HTMLDivElement>(null)
   const firstEvidence = evidence[0]
   const firstLook = look[0]
 
   useEffect(() => {
-    if (saying === null) return
-    show(box.current?.querySelector(`[data-sentence="${saying}"]`), 'nearest')
-  }, [saying])
-  useEffect(() => {
     if (!besideQuestion()) return
-    if (firstEvidence !== undefined) show(box.current?.querySelector(`[data-sentence="${firstEvidence}"]`), 'center')
-    else if (firstLook !== undefined) show(box.current?.querySelectorAll('.bw-story__para')[firstLook], 'center')
+    if (firstEvidence !== undefined) show(box.current?.querySelector(`[data-sentence="${firstEvidence}"]`))
+    else if (firstLook !== undefined) show(box.current?.querySelectorAll('.bw-story__para')[firstLook])
   }, [firstEvidence, firstLook])
 
   const count = story.paragraphs.flat().length
@@ -52,7 +44,7 @@ export function StoryText({ story, saying = null, evidence = [], look = [], pick
   let first = 0
   return (
     <div
-      ref={box} className={`bw-story ${story.verse ? 'bw-story--verse' : ''} ${picking ? 'bw-story--pick' : onHear ? 'bw-story--hear' : ''}`}
+      ref={box} className={`bw-story ${story.verse ? 'bw-story--verse' : ''} ${picking ? 'bw-story--pick' : ''}`}
       role={picking ? 'radiogroup' : undefined} aria-label={picking?.label}
     >
       {story.paragraphs.map((sentences, paragraph) => {
@@ -65,14 +57,13 @@ export function StoryText({ story, saying = null, evidence = [], look = [], pick
               {sentences.map((text, index) => {
                 const sentence = from + index
                 const chosen = picking?.chosen === sentence
-                const marks = [saying === sentence && 'bw-story__saying', evidence.includes(sentence) && 'bw-story__evidence', chosen && 'bw-story__chosen']
+                const marks = [evidence.includes(sentence) && 'bw-story__evidence', chosen && 'bw-story__chosen']
                 const props = picking
                   ? {
                     role: 'radio', 'aria-checked': chosen, tabIndex: sentence === (picking.chosen ?? 0) ? 0 : -1,
                     onClick: () => picking.onPick(sentence), onKeyDown: (event: KeyboardEvent) => onKey(event, sentence),
                   }
-                  // A mouse's way to start from here. The button that reads the story is the keyboard's.
-                  : onHear ? { onClick: () => onHear(sentence) } : {}
+                  : {}
                 return <span key={sentence}><span data-sentence={sentence} className={marks.filter(Boolean).join(' ')} {...props}>{text}</span>{' '}</span>
               })}
             </p>
@@ -83,6 +74,6 @@ export function StoryText({ story, saying = null, evidence = [], look = [], pick
   )
 }
 
-function show(found: Element | null | undefined, block: ScrollLogicalPosition) {
-  found?.scrollIntoView?.({ block, behavior: reducedMotion() ? 'auto' : 'smooth' })
+function show(found: Element | null | undefined) {
+  found?.scrollIntoView?.({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' })
 }

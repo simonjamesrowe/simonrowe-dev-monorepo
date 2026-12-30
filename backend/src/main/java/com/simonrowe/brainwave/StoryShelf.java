@@ -14,12 +14,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Every story the game holds: which suit which child, and what a grown-up has said of each. */
+/** Every story the game holds: which suit which child, and what was decided about each. */
 @Service
 public class StoryShelf {
-
-  /** Below this many weeks of new stories, a grown-up is asked to read some more. */
-  static final int LOW_WEEKS = 3;
 
   private final MongoTemplate mongo;
 
@@ -64,10 +61,7 @@ public class StoryShelf {
         / StoryPlanner.NEW_A_WEEK;
   }
 
-  /**
-   * Every story without its text: the ones for the children's own years first, taking turns
-   * between the years so that approving them in order keeps every child supplied.
-   */
+  /** Every story without its text, with the ones for the children's own years first. */
   List<Story> all(final List<Child> children) {
     final Set<String> bands = new HashSet<>();
     children.forEach(child -> bands.add(child.band()));
@@ -79,14 +73,10 @@ public class StoryShelf {
             .thenComparing(Story::band, Comparator.reverseOrder())).toList();
   }
 
-  long waitingFor(final Child child) {
-    return mongo.count(Query.query(Criteria.where("status").is(Status.WAITING)
-        .and("band").is(child.band())), Story.class);
-  }
-
+  /** Puts a story in the game or takes it out, whatever the check said. */
   Story decide(final String id, final Status status) {
-    mongo.updateFirst(WordLibrary.byId(get(id).id()),
-        new Update().set("status", status).set("failures", 0), Story.class);
+    mongo.updateFirst(WordLibrary.byId(get(id).id()), new Update().set("status", status),
+        Story.class);
     return get(id);
   }
 

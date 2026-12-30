@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Where a grown-up reads each story before any child does. */
+/** Where a grown-up can read any story, and overrule the check that let it in or kept it out. */
 @RestController
 @RequestMapping("/api/brainwave/family/stories")
 public class StoryReviewController {
@@ -40,12 +40,16 @@ public class StoryReviewController {
       List<String> answers, List<Integer> evidence, String because, boolean leftOut) {
   }
 
-  /** A story to read, with everything a child would ever be asked or told about it. */
-  public record Whole(Listed story, boolean verse, List<List<String>> paragraphs,
+  /**
+   * A story to read, with everything a child would ever be asked or told about it.
+   *
+   * @param note what the check said about it, or null
+   */
+  public record Whole(Listed story, String note, boolean verse, List<List<String>> paragraphs,
       List<Checked> questions) {
 
     static Whole of(final Story story) {
-      return new Whole(Listed.of(story), story.verse(), story.paragraphs(),
+      return new Whole(Listed.of(story), story.note(), story.verse(), story.paragraphs(),
           story.questions().stream().map(each -> new Checked(each.number(), each.type().label(),
               each.ask(), each.text(), each.choices(), each.answers(), each.evidence(),
               each.because(), each.leftOut())).toList());
@@ -72,7 +76,7 @@ public class StoryReviewController {
 
   @PutMapping("/{id}")
   public Whole decide(@PathVariable final String id, @RequestBody final Decision request) {
-    if (request.status() == null) {
+    if (request.status() == null || request.status() == Status.WAITING) {
       throw BrainwaveFamilyService.bad("Say what to do with the story");
     }
     return Whole.of(shelf.decide(id, request.status()));

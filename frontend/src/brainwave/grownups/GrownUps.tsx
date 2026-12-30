@@ -8,7 +8,7 @@ import { createFamilyApi } from '../api'
 import { APP_NAME } from '../name'
 import { Loading, Problem } from '../ui'
 import { CheckWords } from './CheckWords'
-import { FamilyContext, shortOfStories, useFamily } from './family'
+import { FamilyContext, useFamily } from './family'
 import { ProgressPage } from './ProgressPage'
 import { ScanWords } from './ScanWords'
 import { Settings } from './Settings'
@@ -106,7 +106,6 @@ export function Pages({ onSignOut }: { onSignOut: () => void }) {
       </Routes>
     )
   }
-  const toCheck = family.data?.toCheck ?? 0
   return (
     <>
       <header className="bw-top">
@@ -114,8 +113,8 @@ export function Pages({ onSignOut }: { onSignOut: () => void }) {
         <nav aria-label="Main" className="bw-nav">
           <NavLink to={BASE} end>Progress</NavLink>
           <NavLink to={`${BASE}/scan`}>Scan words</NavLink>
-          <NavLink to={`${BASE}/check`}>Listen{toCheck > 0 && ` (${toCheck})`}</NavLink>
-          <NavLink to={`${BASE}/stories`}>Stories{family.data && shortOfStories(family.data).length > 0 && <> <span className="bw-dot" role="img" aria-label="some need reading" /></>}</NavLink>
+          <NavLink to={`${BASE}/check`}>Listen</NavLink>
+          <NavLink to={`${BASE}/stories`}>Stories</NavLink>
           <NavLink to={`${BASE}/settings`}>Settings</NavLink>
         </nav>
       </header>

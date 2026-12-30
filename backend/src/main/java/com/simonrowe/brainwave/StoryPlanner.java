@@ -10,9 +10,9 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Chooses what to read and what to ask about it. A person reads every story first, so new ones can
- * run short: they are rationed, and then stories come round again with different questions. There
- * is always something to read once one story has been approved.
+ * Chooses what to read and what to ask about it. New stories can run short, so they are rationed,
+ * and then stories come round again with different questions. There is always something to read
+ * once one story has passed its check.
  */
 final class StoryPlanner {
 
