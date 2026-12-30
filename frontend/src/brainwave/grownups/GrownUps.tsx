@@ -5,6 +5,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from
 
 import { AUTH0_AUDIENCE, AUTH0_CLIENT_ID, AUTH0_DOMAIN } from '../../config/auth'
 import { createFamilyApi } from '../api'
+import { APP_NAME } from '../name'
 import { Loading, Problem } from '../ui'
 import { CheckWords } from './CheckWords'
 import { FamilyContext, useFamily } from './family'
@@ -61,10 +62,10 @@ export function Gate() {
   if (!isAuthenticated || !Array.isArray(roles) || !roles.includes(ADMIN_ROLE)) {
     return (
       <main className="bw-main bw-centre">
-        <p className="bw-logo bw-logo--big">Brainwave</p>
+        <p className="bw-logo bw-logo--big">{APP_NAME}</p>
         <h1 className="bw-h1">Grown-ups</h1>
         <p className="bw-lead" role={error ? 'alert' : undefined}>
-          {error ? `Sign-in didn’t work: ${error.message}` : isAuthenticated ? 'This account can’t open Brainwave.' : 'Sign in to scan words, see how they’re getting on, and set up a laptop.'}
+          {error ? `Sign-in didn’t work: ${error.message}` : isAuthenticated ? 'This account can’t open this game.' : 'Sign in to scan words, see how they’re getting on, and set up a laptop.'}
         </p>
         <div className="bw-row bw-row--middle">
           {isAuthenticated
@@ -106,7 +107,7 @@ export function Pages({ onSignOut }: { onSignOut: () => void }) {
   return (
     <>
       <header className="bw-top">
-        <Link to="/" className="bw-logo" aria-label="Brainwave, back to the game">Brainwave</Link>
+        <Link to="/" className="bw-logo" aria-label={`${APP_NAME}, back to the game`}>{APP_NAME}</Link>
         <nav aria-label="Main" className="bw-nav">
           <NavLink to={BASE} end>Progress</NavLink>
           <NavLink to={`${BASE}/scan`}>Scan words</NavLink>

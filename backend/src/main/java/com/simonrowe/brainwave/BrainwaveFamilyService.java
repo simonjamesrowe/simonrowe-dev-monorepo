@@ -243,7 +243,7 @@ public class BrainwaveFamilyService {
       throw bad("Pick an animal");
     }
     if (details.year() < 3 || details.year() > 6) {
-      throw bad("Brainwave covers Years 3 to 6");
+      throw bad("This game covers Years 3 to 6");
     }
   }
 

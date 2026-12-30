@@ -174,9 +174,9 @@ describe('signing in', () => {
     expect(loginWithRedirect).toHaveBeenCalledWith({ appState: { returnTo: '/grown-ups/scan' } })
   })
 
-  it('tells an account without the role that it cannot open Brainwave', () => {
+  it('tells an account without the role that it cannot open the game', () => {
     auth.current = { isLoading: false, isAuthenticated: true, user: { 'https://simonrowe.dev/roles': ['MEALS_USER'] } }
     gate()
-    expect(screen.getByText('This account can’t open Brainwave.')).toBeInTheDocument()
+    expect(screen.getByText('This account can’t open this game.')).toBeInTheDocument()
   })
 })

@@ -20296,7 +20296,8 @@ label.meals-button { position: relative; }
 }
 
 /* ==========================================================================
-   Brainwave (brainwave.simonrowe.dev, spec 060). Scoped under .brainwave-app, BEM bw-*.
+   Not Learning is Concerning (notlearningisconcerning.simonrowe.dev, spec 060, once called
+   Brainwave). Scoped under .brainwave-app, BEM bw-*.
    The Seaside colours, in light only: the stickers are pastel in every theme, and the site's
    own tokens are not used, so a visitor's dark preference elsewhere changes nothing here.
    ========================================================================== */
@@ -20352,10 +20353,10 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 /* top bar */
 .bw-top { display: flex; align-items: center; gap: 12px; padding: 12px 24px; background: var(--bw-card); }
 .brainwave-app .bw-logo {
-  font: 400 21px/1 var(--bw-big); letter-spacing: 0.2px; padding-bottom: 9px; text-decoration: none; color: var(--bw-ink);
+  font: 400 19px/1.15 var(--bw-big); letter-spacing: 0.2px; padding-bottom: 10px; text-decoration: none; color: var(--bw-ink); text-wrap: balance;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='8'%3E%3Cpath d='M0 4Q6.5 -2 13 4T26 4' fill='none' stroke='%231f62d6' stroke-width='3'/%3E%3C/svg%3E") 0 100% / 26px 8px repeat-x;
 }
-.brainwave-app .bw-logo--big { font-size: 30px; padding-bottom: 13px; margin-bottom: 10px; }
+.brainwave-app .bw-logo--big { font-size: clamp(24px, 6vw, 30px); padding-bottom: 13px; margin-bottom: 10px; }
 .bw-nav { display: flex; gap: 4px; margin-left: 10px; }
 .brainwave-app .bw-nav a { padding: 7px 14px; border-radius: 9px; font-weight: 700; text-decoration: none; }
 .brainwave-app .bw-nav a:hover { background: var(--bw-back); }
@@ -20617,9 +20618,12 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .bw-check li:not(.bw-row) > * + * { margin-top: 10px; }
 .bw-check__word { font-size: 20px; }
 
-@media (max-width: 760px) {
-  .bw-top { flex-wrap: wrap; padding: 10px 14px; }
+@media (max-width: 960px) {
+  .bw-top { flex-wrap: wrap; }
   .bw-nav { order: 3; width: 100%; margin: 0; }
+}
+@media (max-width: 760px) {
+  .bw-top { padding: 10px 14px; }
   .brainwave-app .bw-nav a { flex: 1 1 auto; padding: 8px 4px; text-align: center; }
   .brainwave-app .bw-main { padding: 16px 14px 28px; }
   .bw-page { padding: 18px 16px; }
@@ -20628,6 +20632,10 @@ main.bw-centre { padding-top: max(24px, 6vh); }
   .bw-wide-only { display: none; }
   .bw-league :is(th, td) { padding: 7px 5px; }
   .brainwave-app .bw-say .bw-btn { font-size: 17px; min-height: 52px; padding: 10px 18px; }
+}
+/* On a phone the name takes two lines, so the points stay beside it. */
+@media (max-width: 480px) {
+  .brainwave-app .bw-top .bw-logo { max-width: 8.8em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .brainwave-app *, .brainwave-app *::before, .brainwave-app *::after { animation: none !important; transition: none !important; }

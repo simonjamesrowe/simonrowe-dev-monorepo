@@ -36,6 +36,6 @@ public class BrainwaveFeatureFilter extends OncePerRequestFilter {
     }
     response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-    response.getWriter().write("{\"message\":\"Brainwave is switched off\"}");
+    response.getWriter().write("{\"message\":\"The game is switched off\"}");
   }
 }

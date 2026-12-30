@@ -1,4 +1,8 @@
-# Brainwave (`brainwave.simonrowe.dev`)
+# Not Learning is Concerning (`notlearningisconcerning.simonrowe.dev`)
+
+**It was called Brainwave until 2026-12-30.** Only what people see changed: the name, the address,
+and the link in the reminder email. The package, API paths, settings, database and volume are
+still `brainwave`, because the children's progress is stored under it. The old address forwards here.
 
 A learning game for children in Years 3 to 6 (spec `specs/060-brainwave/`). Parts 1 and 2 are
 spelling and maths.
@@ -10,14 +14,14 @@ It ships switched off: every route answers 503 until `BRAINWAVE_ENABLED=true` is
 `.env`. In order:
 
 1. **Auth0**, the main site's application (the one Meals uses), Settings:
-   - Allowed Callback URLs: add `https://brainwave.simonrowe.dev/grown-ups`
-   - Allowed Logout URLs: add `https://brainwave.simonrowe.dev`
-   - Allowed Web Origins: add `https://brainwave.simonrowe.dev`
+   - Allowed Callback URLs: add `https://notlearningisconcerning.simonrowe.dev/grown-ups`
+   - Allowed Logout URLs: add `https://notlearningisconcerning.simonrowe.dev`
+   - Allowed Web Origins: add `https://notlearningisconcerning.simonrowe.dev`
 2. **`.env`** on the Pi: `BRAINWAVE_ENABLED=true`, then
    `docker compose -f docker-compose.prod.yml up -d --no-deps backend`.
 3. **nginx**, which keeps its old configuration until it is recreated, not restarted:
    `docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps nginx`.
-4. Open `https://brainwave.simonrowe.dev/grown-ups`, sign in, add the children, and choose "Set up
+4. Open `https://notlearningisconcerning.simonrowe.dev/grown-ups`, sign in, add the children, and choose "Set up
    this laptop" on each laptop they use.
 5. **Then** add the hostname to `ENDPOINTS` in `scripts/monitor-prod.sh`, to
    `scripts/prod-heartbeat.sh` and to `dashboard.uptime.targets`. Not before step 3: until nginx
@@ -108,6 +112,6 @@ recordings under `brainwave-media/`. After a restore each laptop is set up again
 
 ## Locally
 
-`http://brainwave.localhost:5173`, with `BRAINWAVE_ENABLED=true`. Set
+`http://notlearningisconcerning.localhost:5173`, with `BRAINWAVE_ENABLED=true`. Set
 `BRAINWAVE_MONTHLY_VOICE_CHARACTERS` low first: a new database starts recording both lists, about
 21,000 characters.

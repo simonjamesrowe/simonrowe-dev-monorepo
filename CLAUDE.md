@@ -281,6 +281,14 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- learning-game-rename: **Brainwave is now called "Not Learning is Concerning", at `notlearningisconcerning.simonrowe.dev`.**
+  Only what people see changed. The package, `/api/brainwave`, `BRAINWAVE_*`, the database, the
+  volume and the `bw-` styles keep the old name: the children's progress is stored under it. Load-bearing bits:
+  - **Recreate nginx by hand after the deploy** (single-file mount). Until then the new address
+    gives an empty reply and the old one still works; after it, the old one forwards with a 302.
+  - **Laptops are set up again at the new address**, because a browser keeps the sign-in per address.
+  - The name is one constant, `APP_NAME` in `frontend/src/brainwave/name.ts`, plus the page title.
+  - Watchdog, heartbeat and uptime entries still wait until nginx has been recreated.
 - 060-brainwave (part 2, maths): **maths for Years 3 to 6, worked out in a real notepad**
   (`com.simonrowe.brainwave.maths`, `Maths*` in `brainwave`, `V077CreateBrainwaveMaths`,
   `frontend/src/brainwave/maths/`). Load-bearing bits:

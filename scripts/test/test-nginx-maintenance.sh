@@ -213,10 +213,10 @@ check "meals returns 503 for a deep link while the flag is set" "[[ '$code' == '
 code="$(req meals.simonrowe.dev /api/meals/recipes)"
 check "meals' API is behind the flag too" "[[ '$code' == '503' ]]"
 
-code="$(req brainwave.simonrowe.dev /album)"
-check "brainwave returns 503 for a deep link while the flag is set" "[[ '$code' == '503' ]]"
-code="$(req brainwave.simonrowe.dev /api/brainwave/play/home)"
-check "brainwave's API is behind the flag too" "[[ '$code' == '503' ]]"
+code="$(req notlearningisconcerning.simonrowe.dev /album)"
+check "the learning game returns 503 for a deep link while the flag is set" "[[ '$code' == '503' ]]"
+code="$(req notlearningisconcerning.simonrowe.dev /api/brainwave/play/home)"
+check "the learning game's API is behind the flag too" "[[ '$code' == '503' ]]"
 
 # /ws/ was split out of api's `location /` to give the STOMP socket a longer
 # proxy_read_timeout than nginx's 60s default. The flag check had to be copied across with

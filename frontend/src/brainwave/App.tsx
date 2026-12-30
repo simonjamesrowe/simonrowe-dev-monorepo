@@ -9,6 +9,7 @@ import { League } from './League'
 import { Learn } from './Learn'
 import { MathsPage } from './maths/MathsPage'
 import { MathsRoundPage } from './maths/MathsRoundPage'
+import { APP_NAME } from './name'
 import { PlayContext, useHome, usePlay } from './play'
 import { RoundPage } from './RoundPage'
 import { childToken, laptopToken, setChildToken, setLaptopToken } from './session'
@@ -52,7 +53,7 @@ function Play() {
 function NotSetUp() {
   return (
     <main className="bw-main bw-centre">
-      <p className="bw-logo bw-logo--big">Brainwave</p>
+      <p className="bw-logo bw-logo--big">{APP_NAME}</p>
       <h1 className="bw-h1">This laptop isn’t set up yet</h1>
       <p className="bw-lead">A grown-up signs in once and sets it up. After that you just choose who’s playing.</p>
       <Link className="bw-btn" to="/grown-ups/settings">I’m a grown-up</Link>
@@ -89,7 +90,7 @@ function Shell({ onLeave }: { onLeave: () => void }) {
   return (
     <>
       <header className="bw-top">
-        <Link to="/" className="bw-logo" aria-label="Brainwave, home">Brainwave</Link>
+        <Link to="/" className="bw-logo" aria-label={`${APP_NAME}, home`}>{APP_NAME}</Link>
         <nav aria-label="Main" className="bw-nav">
           <NavLink to="/" end>This week</NavLink>
           <NavLink to="/maths">Maths</NavLink>

@@ -22,17 +22,19 @@ check() {
 
 echo "  Brainwave host routing"
 check "the edge proxy declares the canonical hostname" \
-  "grep -qF 'server_name brainwave.simonrowe.dev;' '$PROXY'"
+  "grep -qF 'server_name notlearningisconcerning.simonrowe.dev;' '$PROXY'"
 check "same-origin brainwave API calls route to the backend" \
   "grep -qF 'location /api/brainwave/' '$PROXY'"
 check "the frontend maps the hostname to the brainwave entry" \
-  "grep -qF 'brainwave.simonrowe.dev /brainwave/index.html;' '$FRONTEND'"
+  "grep -qF 'notlearningisconcerning.simonrowe.dev /brainwave/index.html;' '$FRONTEND'"
+check "the first address is forwarded, not served" \
+  "awk '/server_name brainwave.simonrowe.dev;/,/^}/' '$PROXY' | grep -qF 'return 302 https://notlearningisconcerning.simonrowe.dev\$request_uri;'"
 check "photos fit through the proxy" \
-  "awk '/server_name brainwave.simonrowe.dev;/,/^}/' '$PROXY' | grep -qF 'client_max_body_size 12m;'"
+  "awk '/server_name notlearningisconcerning.simonrowe.dev;/,/^}/' '$PROXY' | grep -qF 'client_max_body_size 12m;'"
 check "reading a photo outlasts nginx's read timeout" \
-  "awk '/server_name brainwave.simonrowe.dev;/,/^}/' '$PROXY' | grep -qF 'proxy_read_timeout 120s;'"
+  "awk '/server_name notlearningisconcerning.simonrowe.dev;/,/^}/' '$PROXY' | grep -qF 'proxy_read_timeout 120s;'"
 check "the brainwave hostname reaches no other backend path" \
-  "! awk '/server_name brainwave.simonrowe.dev;/,/^}/' '$PROXY' | grep -E 'location /api/[^b]'"
+  "! awk '/server_name notlearningisconcerning.simonrowe.dev;/,/^}/' '$PROXY' | grep -E 'location /api/[^b]'"
 
 if docker version >/dev/null 2>&1; then
   check "the edge proxy configuration is valid nginx syntax" \

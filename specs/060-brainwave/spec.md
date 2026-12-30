@@ -1,4 +1,6 @@
-# 060: Brainwave, a learning game for Year 3 and Year 6
+# 060: Not Learning is Concerning, a learning game for Year 3 and Year 6
+
+(Called Brainwave until 2026-12-30, and still `brainwave` in the code.)
 
 Status: **part 1 (spelling) built, not yet switched on.** How it runs: `docs/runbooks/brainwave.md`.
 The name (Brainwave) and the Seaside colours were chosen by Simon on 2026-12-30. "Shiny" stays as the word
@@ -193,7 +195,7 @@ note of what a child gets wrong, to hand to a teacher or tutor.
 
 | Piece | Approach |
 | --- | --- |
-| Address | `brainwave.simonrowe.dev`. The wildcard DNS already works; a separate domain can point at it later |
+| Address | `notlearningisconcerning.simonrowe.dev`. The wildcard DNS already works; a separate domain can point at it later |
 | Frontend | A new Vite entry, `frontend/brainwave/` and `src/brainwave/`, as Meals and CoParent are |
 | Backend | `com.simonrowe.brainwave`, under `/api/brainwave/**`, with its own Mongo database, as CoParent has |
 | Admin | A Brainwave section in the existing `/admin`, behind the same admin role |
