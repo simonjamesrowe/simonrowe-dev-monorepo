@@ -1,5 +1,12 @@
 <!--
-  Sync Impact Report: 3.0.0 → 4.0.0 (MAJOR), 2026-10-23.
+  Sync Impact Report: 4.0.0 → 4.1.0 (MINOR), 2026-12-30.
+  Principle II gains one exception to "Auth0 MUST be the sole authentication
+  provider": Brainwave's child sessions. A child under 13 has no email address
+  or account to sign in with, and giving one to them is what the exception
+  avoids. It is bounded: a grown-up signed in through Auth0 must set up the
+  device first, and the session reaches only that child's own play routes.
+  Related: docs/runbooks/brainwave.md, specs/060-brainwave/.
+  Previous: 3.0.0 → 4.0.0 (MAJOR), 2026-10-23.
   Principle III redefines where SonarQube runs: on every push to `main`
   instead of on every pull request, with new-code findings filed into Linear
   nightly by the software factory's `staticanalysis` module. Rationale: the
@@ -58,7 +65,11 @@ code and MongoDB persistence.
 - Kafka MUST be used for asynchronous messaging.
 - Elasticsearch MUST be used for search functionality.
 - Auth0 MUST be the sole authentication provider; no self-service
-  registration — users are provisioned directly in Auth0.
+  registration — users are provisioned directly in Auth0. The one
+  exception is a child's Brainwave session, which MUST be started
+  on a device an Auth0-authenticated adult has set up, MUST NOT
+  reach anything but that child's own play routes, and MUST be
+  stored only as a hash.
 - Spring Boot Actuator/management endpoints MUST run on a
   separate port from application traffic.
 - Transactional email MUST be sent via Spring Boot Starter Mail
@@ -445,4 +456,4 @@ defined above.
   principles. Violations MUST be resolved before merge unless
   explicitly justified in a Complexity Tracking table.
 
-**Version**: 4.0.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-10-23
+**Version**: 4.1.0 | **Ratified**: 2026-02-21 | **Last Amended**: 2026-12-30

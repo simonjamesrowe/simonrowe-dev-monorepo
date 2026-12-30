@@ -14,13 +14,25 @@ class NarrationBudgetServiceTest {
   private final NarrationRepository repository = mock(NarrationRepository.class);
 
   @Test
+  void countsWhatOtherFeaturesHaveSaidAgainstTheSharedAllowance() {
+    NarrationRepository repository = mock(NarrationRepository.class);
+    Instant now = Instant.parse("2027-01-11T12:00:00Z");
+
+    assertThat(new NarrationBudgetService(repository, properties(100), List.of(at -> 60L))
+        .allows(narration("fits", 40), now)).isTrue();
+    assertThat(new NarrationBudgetService(repository, properties(100), List.of(at -> 61L))
+        .allows(narration("over", 40), now)).isFalse();
+  }
+
+  @Test
   void permitsExactLimitAndRejectsOneCharacterOver() {
     Narration used = narration("used", 60);
     used.markProviderRequestStarted(Instant.parse("2026-08-01T00:00:00Z"));
     when(repository.findByProviderRequestStartedTrueAndRequestedAtBetween(
         org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
         .thenReturn(List.of(used));
-    NarrationBudgetService budget = new NarrationBudgetService(repository, properties(100));
+    NarrationBudgetService budget = new NarrationBudgetService(repository, properties(100),
+        List.of());
 
     assertThat(budget.allows(narration("exact", 40),
         Instant.parse("2026-08-11T12:00:00Z"))).isTrue();
@@ -33,9 +45,9 @@ class NarrationBudgetServiceTest {
     Narration resumed = narration("resume", 500);
     resumed.markProviderRequestStarted(Instant.now());
 
-    assertThat(new NarrationBudgetService(repository, properties(0))
+    assertThat(new NarrationBudgetService(repository, properties(0), List.of())
         .allows(resumed, Instant.now())).isTrue();
-    assertThat(new NarrationBudgetService(repository, properties(0))
+    assertThat(new NarrationBudgetService(repository, properties(0), List.of())
         .allows(narration("new", 1), Instant.now())).isFalse();
   }
 
@@ -49,7 +61,8 @@ class NarrationBudgetServiceTest {
     when(repository.findByResynthesizedAtBetween(
         org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
         .thenReturn(List.of(narration("remade", 30)));
-    NarrationBudgetService budget = new NarrationBudgetService(repository, properties(100));
+    NarrationBudgetService budget = new NarrationBudgetService(repository, properties(100),
+        List.of());
     Instant now = Instant.parse("2026-08-11T12:00:00Z");
 
     assertThat(budget.allows(narration("exact", 40), now)).isTrue();
@@ -63,12 +76,13 @@ class NarrationBudgetServiceTest {
     when(repository.findByProviderRequestStartedTrueAndRequestedAtBetween(
         org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
         .thenReturn(List.of(made));
-    NarrationBudgetService budget = new NarrationBudgetService(repository, properties(100));
+    NarrationBudgetService budget = new NarrationBudgetService(repository, properties(100),
+        List.of());
     Instant now = Instant.parse("2026-08-11T12:00:00Z");
 
     assertThat(budget.allowsResynthesis(narration("fits", 20), 0.5, now)).isTrue();
     assertThat(budget.allowsResynthesis(narration("over", 21), 0.5, now)).isFalse();
-    assertThat(new NarrationBudgetService(repository, properties(0))
+    assertThat(new NarrationBudgetService(repository, properties(0), List.of())
         .allowsResynthesis(narration("none", 1), 0.5, now)).isFalse();
   }
 

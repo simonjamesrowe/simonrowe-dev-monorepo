@@ -281,6 +281,23 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- 060-brainwave (part 1, spelling): **`brainwave.simonrowe.dev`, a spelling game for children in
+  Years 3 to 6** (`com.simonrowe.brainwave`, own database, `V076CreateBrainwave`, a fifth Vite entry).
+  Off until `BRAINWAVE_ENABLED`. Load-bearing bits:
+  - **Children have no Auth0 account.** A grown-up sets a laptop up; three secret pictures then
+    start a 12-hour session (`PlaySessionFilter`, header `X-Brainwave-Session`) that reaches only
+    `/api/brainwave/play/**`. The child comes from the token, never the request. Constitution 4.1.0
+    records the exception. No analytics may be added to this entry.
+  - **The points ledger's id is the answer that earned them**, so a repeated answer pays once.
+  - **One recording is word, sentence, word**, and "Just the word" plays from the last part. The
+    voice shares the site's monthly characters through `OtherVoiceUsage`, with its own lower cap.
+  - **A word with no recording is shown, then covered**, so nothing stops when the voice does.
+  - **The round screen keeps the round in its own state**, not only in the query cache, which
+    reports a change a moment late: long enough to say the last word again.
+  - **Watchdog, heartbeat and uptime entries wait until nginx has been recreated**, or the watchdog
+    restarts the live frontend over a hostname nginx does not know yet.
+  - Everything but sessions is backed up; `removals` keeps a removed child removed after a restore.
+  See `docs/runbooks/brainwave.md`.
 - coparent-backup-gaps: **Every CoParent collection is in the backup, and the copy made before a
   restore now holds everything too.** Load-bearing bits:
   - `assistantproposalbatches` (Quick add drafts) was left out on purpose and is now in; the

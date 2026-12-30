@@ -1,0 +1,152 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { FamilyApi } from '../api'
+import type { Family, FamilyChild, FamilyWord } from '../types'
+import { FamilyContext } from './family'
+import { Gate, Pages } from './GrownUps'
+
+vi.mock('../../pages/admin/schoolNoteImage', () => ({ prepareSchoolNoteImage: async () => new Blob(['small']) }))
+const auth = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
+vi.mock('@auth0/auth0-react', () => ({ useAuth0: () => auth.current, Auth0Provider: ({ children }: { children: React.ReactNode }) => children }))
+
+const word = (over: Partial<FamilyWord> = {}): FamilyWord => ({
+  id: 'minute', text: 'minute', source: 'SCHOOL', sentence: 'Wait a minute.', clip: 'm.mp3', problem: null, ...over,
+})
+const child = (over: Partial<FamilyChild> = {}): FamilyChild => ({
+  id: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, scanDay: 'FRIDAY', words: [], wordsAddedOn: null, ...over,
+})
+const FAMILY: Family = {
+  reminderEmail: null, children: [child(), child({ id: 'zig', nickname: 'Ziggy', mascot: 'owl', year: 6, scanDay: 'MONDAY' })],
+  devices: [], toCheck: 0, voiceReady: true, voiceCharacters: 1200, voiceLimit: 200000,
+}
+
+function open(path: string, over: Partial<Record<keyof FamilyApi, unknown>> = {}, family = FAMILY, onSignOut = vi.fn()) {
+  const api = {
+    family: vi.fn().mockResolvedValue(family),
+    progress: vi.fn().mockResolvedValue({ need: 0, got: 0, shiny: 0, days: [], mistakes: [] }),
+    addWords: vi.fn().mockResolvedValue(family),
+    ...over,
+  } as unknown as FamilyApi
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <FamilyContext.Provider value={api}>
+        <MemoryRouter initialEntries={[path]}><Routes><Route path="/grown-ups/*" element={<Pages onSignOut={onSignOut} />} /></Routes></MemoryRouter>
+      </FamilyContext.Provider>
+    </QueryClientProvider>,
+  )
+  return { api, onSignOut }
+}
+// jsdom has neither.
+beforeEach(() => { Object.assign(URL, { createObjectURL: () => 'blob:photo', revokeObjectURL: () => undefined }) })
+afterEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+})
+
+describe('scanning the week’s words', () => {
+  it('shows what was read, points at the doubtful one, and adds only what is confirmed', async () => {
+    const { api } = open('/grown-ups/scan', {
+      scan: vi.fn().mockResolvedValue([{ text: 'unhappy', check: false }, { text: 'disapear', check: true }]),
+    })
+    await userEvent.upload(await screen.findByLabelText('Photo of the spelling book'), new File(['x'], 'book.jpg', { type: 'image/jpeg' }))
+    expect(await screen.findByText('Not sure about this one. Is it right?')).toBeInTheDocument()
+    expect(api.addWords).not.toHaveBeenCalled()
+    const doubtful = screen.getByLabelText('Word 2')
+    await userEvent.clear(doubtful)
+    await userEvent.type(doubtful, 'disappear')
+    expect(screen.queryByText(/Not sure about this one/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Give Pip 2 words' }))
+    await waitFor(() => expect(api.addWords).toHaveBeenCalledWith('pip', ['unhappy', 'disappear']))
+    expect(await screen.findByText('Added 2 words for Pip.')).toBeInTheDocument()
+  })
+
+  it('takes typed words, with Enter starting the next one', async () => {
+    const { api } = open('/grown-ups/scan')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ziggy' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Type them in' }))
+    await userEvent.type(screen.getByLabelText('Word 1'), 'yacht{Enter}')
+    await userEvent.type(screen.getByLabelText('Word 2'), 'rhythm')
+    await userEvent.click(screen.getByRole('button', { name: 'Give Ziggy 2 words' }))
+    await waitFor(() => expect(api.addWords).toHaveBeenCalledWith('zig', ['yacht', 'rhythm']))
+  })
+
+  it('drops words read for one child when switching to the other', async () => {
+    open('/grown-ups/scan', { scan: vi.fn().mockResolvedValue([{ text: 'unhappy', check: false }]) })
+    await userEvent.upload(await screen.findByLabelText('Photo of the spelling book'), new File(['x'], 'book.jpg', { type: 'image/jpeg' }))
+    await screen.findByLabelText('Word 1')
+    await userEvent.click(screen.getByRole('button', { name: 'Ziggy' }))
+    expect(screen.queryByLabelText('Word 1')).not.toBeInTheDocument()
+  })
+})
+
+describe('setting up', () => {
+  it('starts with adding a child, and will not save one without three pictures', async () => {
+    const { api } = open('/grown-ups', { addChild: vi.fn().mockResolvedValue(FAMILY) }, { ...FAMILY, children: [] })
+    await userEvent.type(await screen.findByLabelText(/Nickname/), 'Pip')
+    const add = screen.getByRole('button', { name: 'Add child' })
+    expect(add).toBeDisabled()
+    await userEvent.selectOptions(screen.getByLabelText('School year'), '6')
+    for (const picture of ['moon', 'socks', 'moon']) await userEvent.click(screen.getByRole('button', { name: picture }))
+    await userEvent.click(add)
+    await waitFor(() => expect(api.addChild).toHaveBeenCalledWith({
+      nickname: 'Pip', mascot: 'fox', year: 6, scanDay: 'MONDAY', pictures: ['moon', 'socks', 'moon'],
+    }))
+  })
+
+  it('keeps the pictures a child has when only their year changes', async () => {
+    const { api } = open('/grown-ups/settings', { changeChild: vi.fn().mockResolvedValue(FAMILY) })
+    await userEvent.click(await screen.findByRole('button', { name: 'Change Pip' }))
+    await userEvent.selectOptions(screen.getByLabelText('School year'), '4')
+    await userEvent.click(within(screen.getByLabelText('School year').closest('form')!).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.changeChild).toHaveBeenCalledWith('pip', expect.objectContaining({ year: 4, pictures: [] })))
+  })
+
+  it('leaves the laptop ready for a child, with the grown-up and any earlier child signed out', async () => {
+    sessionStorage.setItem('brainwave.child', 'someone')
+    const { onSignOut } = open('/grown-ups/settings', { addDevice: vi.fn().mockResolvedValue({ token: 'laptop' }) })
+    await userEvent.type(await screen.findByLabelText(/Set up the laptop/), 'Kitchen')
+    await userEvent.click(screen.getByRole('button', { name: 'Set up this laptop' }))
+    await waitFor(() => expect(onSignOut).toHaveBeenCalled())
+    expect(localStorage.getItem('brainwave.laptop')).toBe('laptop')
+    expect(sessionStorage.getItem('brainwave.child')).toBeNull()
+  })
+})
+
+it('offers to leave out an extra word, but only to show a school one', async () => {
+  const checkWord = vi.fn().mockResolvedValue([])
+  open('/grown-ups/check', {
+    wordsToCheck: vi.fn().mockResolvedValue([
+      word({ problem: 'A child said this sounded wrong.' }), word({ id: 'sow', text: 'sow', source: 'EXTRA', problem: 'Two ways to say it' }),
+    ]),
+    checkWord,
+  })
+  const rows = await screen.findAllByRole('listitem')
+  expect(within(rows[0]).queryByRole('button', { name: 'Leave this word out' })).not.toBeInTheDocument()
+  expect(within(rows[0]).getByRole('button', { name: 'Show it, don’t say it' })).toBeInTheDocument()
+  await userEvent.click(within(rows[1]).getByRole('button', { name: 'Leave this word out' }))
+  await waitFor(() => expect(checkWord).toHaveBeenCalledWith('sow', { verdict: 'LEAVE_OUT' }))
+})
+
+describe('signing in', () => {
+  const gate = () => render(<MemoryRouter initialEntries={['/grown-ups/scan']}><Gate /></MemoryRouter>)
+
+  it('waits to be asked, and comes back to the page that was wanted', async () => {
+    const loginWithRedirect = vi.fn()
+    auth.current = { isLoading: false, isAuthenticated: false, loginWithRedirect }
+    gate()
+    expect(loginWithRedirect).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(loginWithRedirect).toHaveBeenCalledWith({ appState: { returnTo: '/grown-ups/scan' } })
+  })
+
+  it('tells an account without the role that it cannot open Brainwave', () => {
+    auth.current = { isLoading: false, isAuthenticated: true, user: { 'https://simonrowe.dev/roles': ['MEALS_USER'] } }
+    gate()
+    expect(screen.getByText('This account can’t open Brainwave.')).toBeInTheDocument()
+  })
+})

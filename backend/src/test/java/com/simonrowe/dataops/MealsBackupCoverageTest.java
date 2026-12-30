@@ -3,6 +3,7 @@ package com.simonrowe.dataops;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import com.simonrowe.brainwave.BrainwaveArchive;
 import com.simonrowe.embedding.ElasticsearchBackupService;
 import com.simonrowe.narration.NarrationRestoreValidator;
 import com.simonrowe.search.IndexService;
@@ -106,6 +107,7 @@ class MealsBackupCoverageTest {
         temp.resolve("uploads").toString(), temp.resolve("school").toString(),
         temp.resolve("receipts").toString(), temp.resolve("documents").toString(),
         temp.resolve("concerns").toString(),
-        images.toString());
+        images.toString(),
+        new BrainwaveArchive(mock(MongoTemplate.class), "brainwave-media/"));
   }
 }

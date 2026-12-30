@@ -1,0 +1,109 @@
+accident|cc|It was an accident, so nobody was cross.
+accidentally|ally|I accidentally sat on my sandwich.
+actual|ual|This is the actual size of a dinosaur egg.
+actually|ally|I thought it was salt, but it was actually sugar.
+address|dd|Write your address on the back of the parcel.
+answer|sw|Put your hand up if you know the answer.
+appear|pp|The stars appear when the sky gets dark.
+arrive|rr|We should arrive before the film starts.
+believe|ie|I can't believe you ate the whole pizza.
+bicycle|cyc|She rode her bicycle down the lane.
+breath|ea|Take a deep breath and dive in.
+breathe|the|Fish can breathe under the water.
+build|ui|Let's build a den in the garden.
+busy|u|The shop was busy on Saturday morning.
+business|usi|My aunt runs her own business selling cakes.
+calendar|ar|Mum wrote my party on the calendar.
+caught|augh|He caught the ball with one hand.
+centre|re|The fountain is in the centre of the town.
+century|cent|A century lasts for one hundred years.
+certain|ai|Are you certain that you locked the door?
+circle|cle|Everyone sat in a circle on the carpet.
+complete|ete|One more piece and the jigsaw will be complete.
+consider|si|Please consider everyone before you choose.
+continue|ue|The game will continue after the rain stops.
+decide|ci|I can't decide between chocolate and vanilla.
+describe|de|Can you describe the man who took the hat?
+different|ere|My socks are two different colours.
+difficult|ff|The last question was the most difficult one.
+disappear|pp|The magician made the rabbit disappear.
+early|ea|We got up early to catch the train.
+earth|ear|The spaceship landed safely back on earth.
+eight|eigh|A spider has eight legs.
+eighth|hth|August is the eighth month of the year.
+enough|ough|Have you had enough to eat?
+exercise|erc|Swimming is very good exercise.
+experience|ie|Riding a camel was a strange experience.
+experiment|eri|Our science experiment went bang.
+extreme|eme|The desert is a place of extreme heat.
+famous|ous|A famous singer came to open the fair.
+favourite|our|Purple is my favourite colour.
+February|bru|Pancake day is often in February.
+forward|for|Take one step forward and stop.
+forwards|for|The robot rolled forwards and then backwards.
+fruit|ui|There is a bowl of fruit on the table.
+grammar|ar|Good grammar makes your writing clear.
+group|ou|A group of children waited by the gate.
+guard|ua|The guard stood outside the palace all day.
+guide|ui|Our guide showed us around the castle.
+heard|ea|I heard an owl hooting last night.
+heart|ear|My heart was beating fast after the race.
+height|eigh|We measured the height of the sunflower.
+history|ory|In history we are learning about the Romans.
+imagine|gine|Imagine that you can fly like a bird.
+increase|ea|They had to increase the price of the tickets.
+important|ant|It is important to drink plenty of water.
+interest|ere|She has a great interest in insects.
+island|s|The pirates buried their gold on the island.
+knowledge|know|His knowledge of trains is amazing.
+learn|ear|I want to learn how to juggle.
+length|gth|Measure the length of the table.
+library|rary|I borrowed three books from the library.
+material|ial|This coat is made from waterproof material.
+medicine|ici|The medicine tasted of strawberries.
+mention|tion|Did anyone mention that it is my birthday?
+minute|ute|Wait a minute while I find my shoes.
+natural|ural|Honey is a natural food made by bees.
+naughty|augh|The naughty puppy chewed my slipper.
+notice|ice|Did you notice the fox by the fence?
+occasion|cc|A wedding is a very special occasion.
+occasionally|ally|We occasionally have fish and chips on the beach.
+often|t|How often do you clean your teeth?
+opposite|pp|The opposite of hot is cold.
+ordinary|ary|It looked like an ordinary wardrobe.
+particular|ular|Is there a particular song you would like?
+peculiar|iar|There was a peculiar smell in the kitchen.
+perhaps|er|Perhaps it will snow tomorrow.
+popular|ular|Football is the most popular sport at our school.
+position|tion|Get into position for the start of the race.
+possess|ss|The museum does not possess a real dinosaur.
+possession|ss|His teddy is his favourite possession.
+possible|ible|Is it possible to walk there in an hour?
+potatoes|toes|We dug up enough potatoes for dinner.
+pressure|ssure|Check the pressure in your bike tyres.
+probably|bab|It will probably be sunny later.
+promise|ise|I promise to feed the hamster every day.
+purpose|ose|He dropped the plate on purpose.
+quarter|uar|I ate a quarter of the cake.
+question|tion|Does anyone want to ask a question?
+recent|ce|This is a recent photo of my cousin.
+regular|ular|The bus makes regular stops along the road.
+reign|eig|The queen's reign lasted for seventy years.
+remember|mem|Remember to bring your packed lunch.
+sentence|ence|Every sentence starts with a capital letter.
+separate|par|Keep the clean socks in a separate drawer.
+special|cial|Grandad made a special cake for us.
+straight|aigh|Draw a straight line with your ruler.
+strange|ange|A strange noise came from the cellar.
+strength|ngth|It took all her strength to open the gate.
+suppose|pp|I suppose we could share the last biscuit.
+surprise|sur|The party was a complete surprise.
+therefore|fore|It is raining, therefore we will stay inside.
+though|ough|He kept running, even though he was tired.
+although|ough|She went swimming although the water was cold.
+thought|ough|I thought I saw a badger in the garden.
+through|ough|The train went through a long tunnel.
+various|ious|The shop sells various kinds of cheese.
+weight|eigh|The shelf fell down under the weight of the books.
+woman|a|The woman next door has a parrot.
+women|e|Two women won the rowing race.

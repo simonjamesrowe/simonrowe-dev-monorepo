@@ -145,6 +145,11 @@ class NarrationSynthesizerTest {
     }
 
     @Override
+    public byte[] synthesizeMarkup(final String markup) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
     public StartResult start(final String script, final String outputObject) {
       throw new UnsupportedOperationException();
     }

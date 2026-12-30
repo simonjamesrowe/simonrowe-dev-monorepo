@@ -1,0 +1,198 @@
+[
+ {
+  "key": "un-dis-mis",
+  "years": "3-4",
+  "label": "un-, dis- and mis-",
+  "regex": "^(un|dis|mis)[a-z]{3,}$",
+  "prefix": true
+ },
+ {
+  "key": "in-im-il-ir",
+  "years": "3-4",
+  "label": "in-, im-, il- and ir-",
+  "regex": "^(in|im|il|ir)[a-z]{4,}$",
+  "prefix": true
+ },
+ {
+  "key": "re-sub-inter",
+  "years": "3-4",
+  "label": "re-, sub- and inter-",
+  "regex": "^(re|sub|inter)[a-z]{3,}$",
+  "prefix": true
+ },
+ {
+  "key": "super-anti-auto",
+  "years": "3-4",
+  "label": "super-, anti- and auto-",
+  "regex": "^(super|anti|auto)[a-z]{3,}$",
+  "prefix": true
+ },
+ {
+  "key": "ation",
+  "years": "3-4",
+  "label": "-ation",
+  "regex": "^[a-z]{2,}(ation)$",
+  "prefix": false
+ },
+ {
+  "key": "ly",
+  "years": "3-4",
+  "label": "-ly",
+  "regex": "^[a-z]{3,}(ly)$",
+  "prefix": false
+ },
+ {
+  "key": "sure-ture",
+  "years": "3-4",
+  "label": "-sure and -ture",
+  "regex": "^[a-z]{2,}(sure|ture)$",
+  "prefix": false
+ },
+ {
+  "key": "sion",
+  "years": "3-4",
+  "label": "-sion and -ssion",
+  "regex": "^[a-z]{2,}(ssion|sion)$",
+  "prefix": false
+ },
+ {
+  "key": "ous",
+  "years": "3-4",
+  "label": "-ous",
+  "regex": "^[a-z]{2,}[^ct](ious|eous|ous)$",
+  "prefix": false
+ },
+ {
+  "key": "tion",
+  "years": "3-4",
+  "label": "-tion",
+  "regex": "^[a-z]*[^a](tion)$",
+  "prefix": false
+ },
+ {
+  "key": "cian",
+  "years": "3-4",
+  "label": "-cian",
+  "regex": "^[a-z]{2,}(cian)$",
+  "prefix": false
+ },
+ {
+  "key": "y-as-i",
+  "years": "3-4",
+  "label": "y as in myth",
+  "regex": "^[a-z]*[^aeiouy](y)[^aeiouy][a-z]*$",
+  "prefix": false
+ },
+ {
+  "key": "ou-as-u",
+  "years": "3-4",
+  "label": "ou as in young",
+  "regex": "^[a-z]*(ou)(ble|ch|ng|ntr|sin|ple)[a-z]*$",
+  "prefix": false
+ },
+ {
+  "key": "ch-as-k",
+  "years": "3-4",
+  "label": "ch as in echo",
+  "regex": "^[a-z]*(ch)(em|or|ar|ao|ro|o$|ool|eme|es)[a-z]*$",
+  "prefix": false
+ },
+ {
+  "key": "ch-as-sh",
+  "years": "3-4",
+  "label": "ch as in chef",
+  "regex": "^(ch)(ef|al|if)[a-z]*$|^(ma|bro|para|mousta|qui)(ch)[a-z]+$",
+  "prefix": false
+ },
+ {
+  "key": "gue-que",
+  "years": "3-4",
+  "label": "-gue and -que",
+  "regex": "^[a-z]{2,}(gue|que)$",
+  "prefix": false
+ },
+ {
+  "key": "sc-as-s",
+  "years": "3-4",
+  "label": "sc as in science",
+  "regex": "^[a-z]*(sc)[ei][a-z]+$",
+  "prefix": false
+ },
+ {
+  "key": "ei-eigh-ey",
+  "years": "3-4",
+  "label": "ei, eigh and ey as in vein",
+  "regex": "^[a-z]*(eigh|vei|ein|ey)[a-z]*$",
+  "prefix": false
+ },
+ {
+  "key": "cious-tious",
+  "years": "5-6",
+  "label": "-cious and -tious",
+  "regex": "^[a-z]{2,}(cious|tious)$",
+  "prefix": false
+ },
+ {
+  "key": "cial-tial",
+  "years": "5-6",
+  "label": "-cial and -tial",
+  "regex": "^[a-z]{2,}(cial|tial)$",
+  "prefix": false
+ },
+ {
+  "key": "ant-ance",
+  "years": "5-6",
+  "label": "-ant, -ance and -ancy",
+  "regex": "^[a-z]{3,}(ant|ance|ancy)$",
+  "prefix": false
+ },
+ {
+  "key": "ent-ence",
+  "years": "5-6",
+  "label": "-ent, -ence and -ency",
+  "regex": "^[a-z]{3,}(ent|ence|ency)$",
+  "prefix": false
+ },
+ {
+  "key": "able-ably",
+  "years": "5-6",
+  "label": "-able and -ably",
+  "regex": "^[a-z]{3,}(able|ably)$",
+  "prefix": false
+ },
+ {
+  "key": "ible-ibly",
+  "years": "5-6",
+  "label": "-ible and -ibly",
+  "regex": "^[a-z]{2,}(ible|ibly)$",
+  "prefix": false
+ },
+ {
+  "key": "fer",
+  "years": "5-6",
+  "label": "adding to words ending in -fer",
+  "regex": "^[a-z]+(ferred|ferring|ferral|ference|fer)$",
+  "prefix": false
+ },
+ {
+  "key": "ei-after-c",
+  "years": "5-6",
+  "label": "ei after c",
+  "regex": "^[a-z]*(cei)[a-z]+$",
+  "prefix": false
+ },
+ {
+  "key": "ough",
+  "years": "5-6",
+  "label": "ough",
+  "regex": "^[a-z]*(ough)[a-z]*$",
+  "prefix": false
+ },
+ {
+  "key": "silent",
+  "years": "5-6",
+  "label": "silent letters",
+  "regex": "^(kn|gn|wr|rh|ps)[a-z]{2,}$|^[a-z]+(mb|mn|stle|bt)$",
+  "prefix": false
+ }
+]

@@ -1,0 +1,255 @@
+package com.simonrowe.brainwave;
+
+import static com.simonrowe.AdminTestAuth.ADMIN_AUTHORITY;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import com.simonrowe.AbstractIntegrationTest;
+import com.simonrowe.migration.changeunits.V076CreateBrainwave;
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+class BrainwaveApiTest extends AbstractIntegrationTest {
+
+  private static final String API = "/api/brainwave";
+  private static final String PIP = """
+      {"nickname":"Pip","mascot":"fox","year":3,"pictures":["bike","moon","socks"]}""";
+
+  @Autowired
+  private BrainwaveMongo mongo;
+
+  @Autowired
+  private WordBook book;
+
+  @BeforeEach
+  void startEmpty() {
+    BrainwaveTestData.empty(mongo.template());
+    WordLibrary.seed(mongo.template(), book, Instant.now());
+  }
+
+  static JwtRequestPostProcessor grownUp(final String subject) {
+    return jwt().jwt(token -> token.subject(subject)).authorities(ADMIN_AUTHORITY);
+  }
+
+  private ResultActions send(final MockHttpServletRequestBuilder request, final String body)
+      throws Exception {
+    return mockMvc.perform(request.contentType(MediaType.APPLICATION_JSON).content(body));
+  }
+
+  private static <T> T read(final ResultActions result, final String path) throws Exception {
+    return JsonPath.read(result.andExpect(status().isOk()).andReturn().getResponse()
+        .getContentAsString(), path);
+  }
+
+  private String addPip(final String subject) throws Exception {
+    return read(send(post(API + "/family/children").with(grownUp(subject)), PIP),
+        "$.children[0].id");
+  }
+
+  private String setUpLaptop(final String subject) throws Exception {
+    return read(send(post(API + "/family/devices").with(grownUp(subject)),
+        "{\"label\":\"Kitchen laptop\"}"), "$.token");
+  }
+
+  private ResultActions signIn(final String laptop, final String child, final String pictures)
+      throws Exception {
+    return send(post(API + "/play/sign-in").header(PlaySessionFilter.HEADER, laptop), """
+        {"childId":"%s","pictures":%s}""".formatted(child, pictures));
+  }
+
+  private String signInPip(final String laptop, final String child) throws Exception {
+    return read(signIn(laptop, child, "[\"bike\",\"moon\",\"socks\"]"), "$.token");
+  }
+
+  private ResultActions asChild(final MockHttpServletRequestBuilder request) throws Exception {
+    return mockMvc.perform(request);
+  }
+
+  @Test
+  void eachSessionOpensOnlyItsOwnPages() throws Exception {
+    mockMvc.perform(get(API + "/family")).andExpect(status().isUnauthorized());
+    mockMvc.perform(get(API + "/family").with(jwt())).andExpect(status().isForbidden());
+    mockMvc.perform(get(API + "/play/home")).andExpect(status().isUnauthorized());
+    mockMvc.perform(get(API + "/play/home").with(grownUp("a"))).andExpect(status().isForbidden());
+
+    final String child = addPip("a");
+    final String laptop = setUpLaptop("a");
+    mockMvc.perform(get(API + "/play/who").header(PlaySessionFilter.HEADER, laptop))
+        .andExpect(status().isOk()).andExpect(jsonPath("$[*].nickname", contains("Pip")))
+        .andExpect(content().string(not(containsString("ictureHash"))));
+    mockMvc.perform(get(API + "/play/home").header(PlaySessionFilter.HEADER, laptop))
+        .andExpect(status().isForbidden());
+
+    final String pip = signInPip(laptop, child);
+    mockMvc.perform(get(API + "/play/home").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("Pip"));
+    mockMvc.perform(get(API + "/play/who").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(status().isForbidden());
+    mockMvc.perform(get(API + "/family").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/api/admin/blogs").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void removingLaptopSignsEveryoneOnItOut() throws Exception {
+    final String child = addPip("a");
+    final String laptop = setUpLaptop("a");
+    final String pip = signInPip(laptop, child);
+    final String device =
+        read(mockMvc.perform(get(API + "/family").with(grownUp("a"))), "$.devices[0].id");
+
+    mockMvc.perform(delete(API + "/family/devices/" + device).with(grownUp("b")))
+        .andExpect(status().isOk());
+    mockMvc.perform(get(API + "/play/home").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(status().isOk());
+    mockMvc.perform(delete(API + "/family/devices/" + device).with(grownUp("a")))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.devices", hasSize(0)));
+
+    for (final String token : List.of(laptop, pip)) {
+      mockMvc.perform(get(API + "/play/home").header(PlaySessionFilter.HEADER, token))
+          .andExpect(status().isUnauthorized());
+    }
+  }
+
+  @Test
+  void wrongPicturesAreLockedOutAfterFiveTriesEvenIfTheSixthIsRight() throws Exception {
+    final String child = addPip("a");
+    final String laptop = setUpLaptop("a");
+    for (int attempt = 0; attempt < SecretPictures.TRIES; attempt++) {
+      signIn(laptop, child, "[\"moon\",\"bike\",\"socks\"]").andExpect(status().isForbidden());
+    }
+    signIn(laptop, child, "[\"bike\",\"moon\",\"socks\"]")
+        .andExpect(status().isTooManyRequests());
+  }
+
+  @Test
+  void oneFamilyCannotReachAnother() throws Exception {
+    final String child = addPip("a");
+    final String laptop = setUpLaptop("b");
+
+    signIn(laptop, child, "[\"bike\",\"moon\",\"socks\"]").andExpect(status().isNotFound());
+    mockMvc.perform(get(API + "/family/children/" + child + "/progress").with(grownUp("b")))
+        .andExpect(status().isNotFound());
+    send(post(API + "/family/children/" + child + "/words").with(grownUp("b")),
+        "{\"words\":[\"knight\"]}").andExpect(status().isNotFound());
+    mockMvc.perform(delete(API + "/family/children/" + child).with(grownUp("b")))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void playsThisWeeksWordsAndKeepsTheSpellingBackUntilItIsAnswered() throws Exception {
+    final String child = addPip("a");
+    send(post(API + "/family/children/" + child + "/words").with(grownUp("a")),
+        "{\"words\":[\"Knight\",\"knight \",\"eight\"]}").andExpect(status().isOk())
+        .andExpect(jsonPath("$.children[0].words[*].text", contains("Knight", "eight")));
+    // As the worker leaves them: a sentence and a recording.
+    mongo.template().updateMulti(new Query(),
+        new Update()
+            .set("clip", new Word.Clip("f".repeat(64) + ".mp3", 900, 3000, Instant.now())),
+        Word.class);
+    mongo.template().updateFirst(WordLibrary.byId("knight"),
+        new Update()
+            .set("sentence", "The knight rode home."), Word.class);
+    final String pip = signInPip(setUpLaptop("a"), child);
+
+    final ResultActions started = send(post(API + "/play/rounds")
+        .header(PlaySessionFilter.HEADER, pip), "{}").andExpect(status().isOk())
+        .andExpect(jsonPath("$.question.why").value("SCHOOL"))
+        .andExpect(jsonPath("$.question.sentence").value("The _____ rode home."))
+        .andExpect(jsonPath("$.question.show").doesNotExist())
+        .andExpect(content().string(not(containsString("night"))));
+    final String round = read(started, "$.roundId");
+
+    send(post(API + "/play/answers").header(PlaySessionFilter.HEADER, pip),
+        answer(round, 0, 1, "nite")).andExpect(status().isOk())
+        .andExpect(jsonPath("$.right").value(false)).andExpect(jsonPath("$.text").value("Knight"))
+        .andExpect(jsonPath("$.again").value(true)).andExpect(jsonPath("$.points").value(0))
+        .andExpect(jsonPath("$.next.question.go").value(2));
+    send(post(API + "/play/answers").header(PlaySessionFilter.HEADER, pip),
+        answer(round, 0, 2, "KNIGHT")).andExpect(status().isOk())
+        .andExpect(jsonPath("$.right").value(true)).andExpect(jsonPath("$.points").value(5))
+        .andExpect(jsonPath("$.next.question.position").value(1));
+
+    mockMvc.perform(get(API + "/family/children/" + child + "/progress").with(grownUp("a")))
+        .andExpect(jsonPath("$.mistakes[0].word").value("Knight"))
+        .andExpect(jsonPath("$.mistakes[0].typed").value("nite"));
+    asChild(get(API + "/play/album").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(jsonPath("$.list", hasSize(109)))
+        .andExpect(jsonPath("$.list[0].text").doesNotExist())
+        .andExpect(jsonPath("$.extras[*].text", contains("Knight")));
+  }
+
+  private static String answer(final String round, final int position, final int go,
+      final String typed) {
+    return """
+        {"roundId":"%s","position":%d,"go":%d,"typed":"%s"}"""
+        .formatted(round, position, go, typed);
+  }
+
+  @Test
+  void removingChildRemovesEverythingAboutThem() throws Exception {
+    final String child = addPip("a");
+    final String pip = signInPip(setUpLaptop("a"), child);
+    final String round = read(send(post(API + "/play/rounds")
+        .header(PlaySessionFilter.HEADER, pip), "{}"), "$.roundId");
+    send(post(API + "/play/answers").header(PlaySessionFilter.HEADER, pip),
+        answer(round, 0, 1, "accident")).andExpect(status().isOk());
+
+    mockMvc.perform(delete(API + "/family/children/" + child).with(grownUp("a")))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.children", hasSize(0)));
+
+    V076CreateBrainwave.COLLECTIONS.stream().filter(name -> !name.equals("removals"))
+        .forEach(name -> assertThat(mongo.template().getCollection(name).find())
+            .as(name).noneMatch(row -> row.toJson().contains(child)));
+    assertThat(mongo.template().findById(child, Removal.class)).isNotNull();
+    mockMvc.perform(get(API + "/play/home").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void grownUpFixesSentenceButNotWithNonsense() throws Exception {
+    send(put(API + "/family/words/minute").with(grownUp("a")),
+        "{\"sentence\":\"Nothing here.\"}").andExpect(status().isBadRequest());
+    send(put(API + "/family/words/minute").with(grownUp("a")),
+        "{\"sentence\":\"Wait a minute for me.\"}").andExpect(status().isOk())
+        .andExpect(jsonPath("$[?(@.id=='minute')]", hasSize(0)));
+    assertThat(mongo.template().findById("minute", Word.class).sentence())
+        .isEqualTo("Wait a minute for me.");
+    send(put(API + "/family/words/eight").with(grownUp("a")), "{\"verdict\":\"LEAVE_OUT\"}")
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void checksWhatGrownUpsType() throws Exception {
+    for (final String bad : List.of(PIP.replace("Pip", " "), PIP.replace("fox", "wolf"),
+        PIP.replace("3,", "9,"), PIP.replace("bike", "tank"))) {
+      send(post(API + "/family/children").with(grownUp("a")), bad)
+          .andExpect(status().isBadRequest());
+    }
+    final String child = addPip("a");
+    send(post(API + "/family/children/" + child + "/words").with(grownUp("a")),
+        "{\"words\":[\"<b>\"]}").andExpect(status().isBadRequest());
+  }
+}

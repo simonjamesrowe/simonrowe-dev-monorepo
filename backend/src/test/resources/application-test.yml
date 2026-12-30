@@ -48,6 +48,11 @@ uploads:
   path: target/test-uploads
 meals:
   image-path: target/test-meal-images
+brainwave:
+  enabled: true
+  database: brainwave_test
+  media-path: target/test-brainwave-media
+  worker-enabled: false
 narration:
   # Automated tests must never discover developer ADC and call a chargeable API.
   enabled: false

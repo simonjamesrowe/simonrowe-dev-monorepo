@@ -2,7 +2,7 @@ server:
   port: 8080
 
 cors:
-  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://coparents.localhost:5173,http://meals.localhost:5173}
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://coparents.localhost:5173,http://meals.localhost:5173,http://brainwave.localhost:5173}
 
 uploads:
   path: ${UPLOADS_PATH:backend/uploads/}
@@ -24,6 +24,24 @@ meals:
   # Reads kitchen notes, pasted orders and photos, and recipes from links or photos. Set per
   # call (structured output, reasoning effort none), never under spring.ai.openai.chat.
   model: ${MEALS_MODEL:gpt-5.6-luna}
+
+# Brainwave, the children's learning game (spec 060). Off until it has been set up.
+brainwave:
+  enabled: ${BRAINWAVE_ENABLED:false}
+  database: ${BRAINWAVE_DATABASE:brainwave}
+  # Voice recordings. Relative locally; production sets an absolute path on its own volume. Never
+  # under uploads/, which anyone can read.
+  media-path: ${BRAINWAVE_MEDIA_PATH:brainwave-media/}
+  # Reads a photographed word list and writes example sentences. Set per call.
+  model: ${BRAINWAVE_MODEL:gpt-6-luna}
+  worker-enabled: ${BRAINWAVE_WORKER_ENABLED:true}
+  # Both come out of the 1,000,000 characters a month the site's narration also uses. A word is
+  # about 100 characters, so 100,000 for extra words is about 1,000 new ones a month.
+  monthly-voice-characters: ${BRAINWAVE_MONTHLY_VOICE_CHARACTERS:200000}
+  monthly-extra-voice-characters: ${BRAINWAVE_MONTHLY_EXTRA_VOICE_CHARACTERS:100000}
+  app-url: ${BRAINWAVE_APP_URL:http://brainwave.localhost:5173}
+  email-from: ${BRAINWAVE_EMAIL_FROM:noreply@simonrowe.dev}
+  email-enabled: ${BRAINWAVE_EMAIL_ENABLED:false}
 
 # CoParent is deployed in the shared backend but remains inert until its own
 # domain, Auth0 client and data have passed the cutover checks.
@@ -808,6 +826,7 @@ dashboard:
       - POST /api/meals/recipes/read/text
       - POST /api/meals/recipes/read/photo
       - POST /api/meals/images/generate
+      - POST /api/brainwave/family/scan
       - POST /api/coparent/families/{familyId}/assistant/batches
       - POST /api/coparent/families/{familyId}/statements/uploads/{uploadId}/check
       - POST /api/coparent/families/{familyId}/documents/read

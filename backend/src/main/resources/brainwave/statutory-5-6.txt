@@ -1,0 +1,104 @@
+accommodate|ccomm|The hall can accommodate two hundred people.
+accompany|cc|An adult must accompany you on the ride.
+according|cc|According to the map, the lake is over that hill.
+achieve|ie|You can achieve a lot with a little practice.
+aggressive|gg|The aggressive goose chased us across the field.
+amateur|eur|He is an amateur painter, but his work is very good.
+ancient|cie|They found an ancient coin in the mud.
+apparent|pp|It soon became apparent that we were lost.
+appreciate|ciate|I really appreciate all your help.
+attached|tach|A label was attached to the parcel.
+available|avail|There are no more tickets available.
+average|age|The average age of our team is ten.
+awkward|wkw|The sofa was an awkward shape to carry.
+bargain|ai|These boots were a bargain in the sale.
+bruise|ui|She had a purple bruise on her knee.
+category|eg|Which category does this animal belong to?
+cemetery|ete|We walked quietly through the old cemetery.
+committee|mmittee|The committee voted to mend the playground.
+communicate|mm|Whales communicate by singing to each other.
+community|mm|The whole community helped to clean the beach.
+competition|pet|Our class won the baking competition.
+conscience|science|His conscience told him to own up.
+conscious|scious|She was conscious that everyone was watching her.
+controversy|ov|The new rule caused a lot of controversy.
+convenience|ience|For your convenience, the shop is open until late.
+correspond|rr|The numbers correspond to the rooms on the plan.
+criticise|cise|It is easy to criticise and harder to help.
+curiosity|os|Curiosity made him open the box.
+definite|ite|Can you give me a definite answer by Friday?
+desperate|per|The explorers were desperate for water.
+determined|mine|She was determined to finish the marathon.
+develop|lop|Tadpoles develop into frogs.
+dictionary|ary|Look up the word in a dictionary.
+disastrous|astr|The school play was funny but disastrous.
+embarrass|rrass|Please don't embarrass me in front of my friends.
+environment|ronm|Picking up litter helps the environment.
+equip|qui|We must equip the boat before the storm.
+equipped|pp|The kitchen is equipped with a huge oven.
+equipment|pm|Put the climbing equipment back in the shed.
+especially|cially|I love fruit, especially mangoes.
+exaggerate|gg|Don't exaggerate, the fish was not that big.
+excellent|xc|The view from the tower was excellent.
+existence|ence|Do you believe in the existence of aliens?
+explanation|plan|There must be a simple explanation for this.
+familiar|iar|That tune sounds very familiar.
+foreign|eig|She collects stamps from foreign countries.
+forty|for|There are forty steps up to the lighthouse.
+frequently|que|It frequently rains in the mountains.
+government|ernm|The government made a new law about plastic.
+guarantee|uar|I can't guarantee that the sun will shine.
+harass|ass|The gulls began to harass people for their chips.
+hindrance|dran|The heavy bag was a hindrance on the climb.
+identity|enti|Nobody knew the true identity of the spy.
+immediate|mm|The doctor gave her immediate attention.
+immediately|ately|Come down from there immediately.
+individual|ual|Each individual snowflake is different.
+interfere|fere|Please do not interfere with the machine.
+interrupt|rr|It is rude to interrupt when someone is speaking.
+language|uage|Which language do they speak in Brazil?
+leisure|ei|What do you like to do in your leisure time?
+lightning|tn|The lightning lit up the whole valley.
+marvellous|ll|We had a marvellous day at the seaside.
+mischievous|chie|The mischievous monkey stole her hat.
+muscle|sc|He pulled a muscle playing tennis.
+necessary|cess|It is necessary to wear a helmet.
+neighbour|eigh|Our neighbour feeds the cat when we are away.
+nuisance|ui|The wasps were a nuisance at the picnic.
+occupy|cc|A good puzzle will occupy her for hours.
+occur|cc|Earthquakes often occur in Japan.
+opportunity|pp|This is a great opportunity to see a whale.
+parliament|lia|The new law was argued over in parliament.
+persuade|sua|Can you persuade him to join the team?
+physical|phy|Digging the garden is hard physical work.
+prejudice|jud|We should treat people fairly and without prejudice.
+privilege|ile|It was a privilege to meet the astronaut.
+profession|ss|Teaching is an important profession.
+programme|mme|My favourite programme is about baking.
+pronunciation|nun|The pronunciation of that name is tricky.
+queue|ueue|There was a long queue for the big wheel.
+recognise|cog|I didn't recognise you in that wig.
+recommend|mm|Can you recommend a good book?
+relevant|ant|Only write down the relevant facts.
+restaurant|taur|We ate noodles at a new restaurant.
+rhyme|rhy|Can you think of a rhyme for orange?
+rhythm|hyth|Clap along to the rhythm of the drum.
+sacrifice|ifi|Giving up her holiday was a great sacrifice.
+secretary|ret|The school secretary rang my mum.
+shoulder|oul|The parrot sat on the captain's shoulder.
+signature|sig|Please put your signature at the bottom of the letter.
+sincere|cere|He gave us a sincere apology.
+sincerely|cerely|I sincerely hope that you feel better soon.
+soldier|di|The soldier marched across the bridge.
+stomach|ach|My stomach rumbled all through the lesson.
+sufficient|cient|Do we have sufficient food for the journey?
+suggest|gg|I suggest that we take an umbrella.
+symbol|sym|A dove is a symbol of peace.
+system|sys|There are eight planets in our solar system.
+temperature|pera|The temperature dropped below freezing.
+thorough|orough|Give your bike a thorough clean.
+twelfth|lfth|December is the twelfth month of the year.
+variety|iety|The garden has a variety of flowers.
+vegetable|eta|A carrot is my favourite vegetable.
+vehicle|hic|The vehicle got stuck in the snow.
+yacht|ach|The yacht sailed out of the harbour.

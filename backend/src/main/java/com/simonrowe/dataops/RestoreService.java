@@ -8,11 +8,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import com.simonrowe.brainwave.BrainwaveArchive;
 import com.simonrowe.aggregation.newsletter.NewsletterCandidate;
 import com.simonrowe.coparent.assistant.AssistantProposalBatch;
 import com.simonrowe.homepage.HomePage;
@@ -193,6 +195,7 @@ public class RestoreService {
   private final String coparentDocumentPath;
   private final String coparentConcernPath;
   private final String mealImagePath;
+  private final BrainwaveArchive brainwave;
 
   public RestoreService(
       final MongoTemplate mongoTemplate,
@@ -208,7 +211,8 @@ public class RestoreService {
       @Value("${coparent.receipt-path:coparent-receipts/}") final String coparentReceiptPath,
       @Value("${coparent.document-path:coparent-documents/}") final String coparentDocumentPath,
       @Value("${coparent.concern-path:coparent-concerns/}") final String coparentConcernPath,
-      @Value("${meals.image-path:meal-images/}") final String mealImagePath
+      @Value("${meals.image-path:meal-images/}") final String mealImagePath,
+      final BrainwaveArchive brainwave
   ) {
     this.mongoTemplate = mongoTemplate;
     this.coparentMongoTemplate = coparentMongoTemplate;
@@ -224,6 +228,7 @@ public class RestoreService {
     this.coparentDocumentPath = coparentDocumentPath;
     this.coparentConcernPath = coparentConcernPath;
     this.mealImagePath = mealImagePath;
+    this.brainwave = brainwave;
   }
 
   public void performRestore(final String backupFileId) {
@@ -258,6 +263,7 @@ public class RestoreService {
         restoreCoparentDocuments(tempZip);
         restoreCoparentConcerns(tempZip);
         restoreMealImages(tempZip);
+        restoreBrainwaveMedia(tempZip);
       } finally {
         if (mediaZip != null && !mediaZip.equals(tempZip)) {
           deleteTempFile(mediaZip);
@@ -395,6 +401,19 @@ public class RestoreService {
     }
 
     restoreCoparentCollections(zipFile);
+    restoreBrainwaveCollections(zipFile);
+  }
+
+  private void restoreBrainwaveCollections(final Path zipFile) throws IOException {
+    final Map<String, List<Document>> backedUp = new LinkedHashMap<>();
+    for (final String collection : BrainwaveArchive.COLLECTIONS) {
+      final String json = readEntryFromZip(zipFile, BrainwaveArchive.entry(collection));
+      if (json != null) {
+        backedUp.put(collection,
+            Document.parse("{\"d\":" + json + "}").getList("d", Document.class));
+      }
+    }
+    brainwave.restore(backedUp);
   }
 
   private void restoreCoparentCollections(final Path zipFile) throws IOException {
@@ -739,6 +758,12 @@ public class RestoreService {
    */
   void restoreMealImages(final Path zipFile) throws IOException {
     restoreDirectoryEntries(zipFile, "meal-images/", Path.of(mealImagePath), "meal image");
+  }
+
+  /** Package-private so the backup test can exercise it directly. */
+  void restoreBrainwaveMedia(final Path zipFile) throws IOException {
+    restoreDirectoryEntries(zipFile, BrainwaveArchive.MEDIA_PREFIX,
+        Path.of(brainwave.mediaPath()), "Brainwave recording");
   }
 
   /** Copies every archive entry under {@code prefix} into {@code dir}, refusing escapes. */

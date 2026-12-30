@@ -56,10 +56,19 @@ public class GoogleTextToSpeechProvider implements NarrationProvider {
 
   @Override
   public byte[] synthesizeImmediately(final String script) {
+    return synthesize("text", script);
+  }
+
+  @Override
+  public byte[] synthesizeMarkup(final String markup) {
+    return synthesize("markup", markup);
+  }
+
+  private byte[] synthesize(final String inputKind, final String script) {
     requireConfigured();
     String url = TTS_BASE + "/" + TTS_SYNC_API_VERSION + "/text:synthesize";
     Map<String, Object> body = Map.of(
-        "input", Map.of("text", script),
+        "input", Map.of(inputKind, script),
         "audioConfig", Map.of("audioEncoding", "MP3"),
         "voice", Map.of(
             "languageCode", properties.languageCode(),
