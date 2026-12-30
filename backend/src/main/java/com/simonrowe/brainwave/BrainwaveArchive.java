@@ -1,8 +1,10 @@
 package com.simonrowe.brainwave;
 
 import com.simonrowe.migration.changeunits.V076CreateBrainwave;
+import com.simonrowe.migration.changeunits.V077CreateBrainwaveMaths;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.bson.Document;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
@@ -19,7 +21,9 @@ public record BrainwaveArchive(MongoTemplate mongo, String mediaPath) {
   public static final String MEDIA_PREFIX = "brainwave-media/";
 
   /** Every collection except the signed-in laptops: after a restore they are set up again. */
-  public static final List<String> COLLECTIONS = V076CreateBrainwave.COLLECTIONS.stream()
+  public static final List<String> COLLECTIONS = Stream
+      .concat(V076CreateBrainwave.COLLECTIONS.stream(),
+          V077CreateBrainwaveMaths.COLLECTIONS.stream())
       .filter(name -> !name.equals(PlaySession.COLLECTION)).toList();
 
   /** Where a collection goes in the archive. */
@@ -53,5 +57,6 @@ public record BrainwaveArchive(MongoTemplate mongo, String mediaPath) {
     ChildRecords.eraseRemoved(mongo);
     // Without the unique ones, opening the app twice could make a second, empty family.
     V076CreateBrainwave.createIndexes(mongo);
+    V077CreateBrainwaveMaths.createIndexes(mongo);
   }
 }

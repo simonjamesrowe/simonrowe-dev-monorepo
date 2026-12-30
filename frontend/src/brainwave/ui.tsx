@@ -105,6 +105,20 @@ export function LeagueTable({ rows, me }: { rows: LeagueRow[]; me: string }) {
   )
 }
 
+export type Result = 'first' | 'second' | 'missed' | 'done'
+
+/** How far through a round they are, and how each one went. */
+export function RoundProgress({ of, position, total, results }: {
+  of: string; position: number; total: number; results: Record<number, Result>
+}) {
+  const look = (index: number) => results[index] ?? (index < position ? 'done' : index === position ? 'now' : null)
+  return (
+    <div className="bw-progress" role="img" aria-label={`${of} ${position + 1} of ${total}`}>
+      {Array.from({ length: total }, (_, index) => <i key={index} className={look(index) ? `bw-progress__${look(index)}` : ''} />)}
+    </div>
+  )
+}
+
 export function Loading() {
   return <p className="bw-wait" role="status">Loading…</p>
 }

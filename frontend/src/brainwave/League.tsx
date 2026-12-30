@@ -12,7 +12,7 @@ export function League() {
   return (
     <>
       <h1 className="bw-h1">This week’s league</h1>
-      <p className="bw-lead">Everyone spells words for their own year. The table starts again on Monday.</p>
+      <p className="bw-lead">Everyone plays words and maths for their own year. The table starts again on Monday.</p>
       <section className="bw-panel"><LeagueTable rows={league} me={childId} /></section>
       <div className="bw-duo">
         <section className="bw-page bw-page--spell">
@@ -28,7 +28,8 @@ export function League() {
             <tbody>
               <tr><td>Right first go</td><td><b>10</b></td></tr>
               <tr><td>Right after a second look</td><td><b>5</b></td></tr>
-              <tr><td>A sticker turns shiny</td><td><b>20</b></td></tr>
+              <tr><td>Maths you work out in your notepad</td><td><b>double</b></td></tr>
+              <tr><td>A sticker or a maths skill turns shiny</td><td><b>20</b></td></tr>
               <tr><td>Being fast</td><td><b>0</b></td></tr>
               <tr><td>Most you can win in a day</td><td><b>{dailyLimit}</b></td></tr>
             </tbody>

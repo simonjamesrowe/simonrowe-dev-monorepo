@@ -27,7 +27,7 @@ const FAMILY: Family = {
 function open(path: string, over: Partial<Record<keyof FamilyApi, unknown>> = {}, family = FAMILY, onSignOut = vi.fn()) {
   const api = {
     family: vi.fn().mockResolvedValue(family),
-    progress: vi.fn().mockResolvedValue({ need: 0, got: 0, shiny: 0, days: [], mistakes: [] }),
+    progress: vi.fn().mockResolvedValue({ need: 0, got: 0, shiny: 0, days: [], mistakes: [], maths: { skills: { strands: [], got: 0, total: 29, testSize: 8 }, mistakes: [] } }),
     addWords: vi.fn().mockResolvedValue(family),
     ...over,
   } as unknown as FamilyApi
@@ -144,6 +144,24 @@ it('offers to leave out an extra word, but only to show a school one', async () 
   await waitFor(() => expect(checkWord).toHaveBeenCalledWith('sow', { verdict: 'LEAVE_OUT' }))
 })
 
+it('shows how a child is getting on with maths, fractions and all', async () => {
+  const skill = { key: 'k', name: 'Adding fractions', notepad: false, state: 'GOT' as const, started: true }
+  open('/grown-ups/progress', {
+    progress: vi.fn().mockResolvedValue({
+      need: 1, got: 2, shiny: 0, days: [{ day: '2026-12-29', answers: 8, right: 6, points: 60 }], mistakes: [],
+      maths: {
+        skills: { strands: [{ name: 'Fractions', skills: [skill, { ...skill, key: 'z', name: 'Never tried', state: 'NEED', started: false }] }], got: 1, total: 29, testSize: 8 },
+        mistakes: [{ skill: 'Adding fractions', question: '{1/5} + {2/5} = ?', typed: null, answer: '{3/5}', day: '2026-12-29', rightSince: false }],
+      },
+    }),
+  })
+  expect(await screen.findByText(/Maths: 1 of 29 skills known/)).toBeInTheDocument()
+  expect(screen.getByRole('listitem')).toHaveTextContent('Adding fractions Got it')
+  const row = screen.getByRole('row', { name: /Adding fractions/ })
+  expect(row).toHaveTextContent('1/5 + 2/5 = ?')
+  expect(row).toHaveTextContent('Shown how')
+})
+
 describe('signing in', () => {
   const gate = () => render(<MemoryRouter initialEntries={['/grown-ups/scan']}><Gate /></MemoryRouter>)
 
@@ -156,9 +174,9 @@ describe('signing in', () => {
     expect(loginWithRedirect).toHaveBeenCalledWith({ appState: { returnTo: '/grown-ups/scan' } })
   })
 
-  it('tells an account without the role that it cannot open Brainwave', () => {
+  it('tells an account without the role that it cannot open the game', () => {
     auth.current = { isLoading: false, isAuthenticated: true, user: { 'https://simonrowe.dev/roles': ['MEALS_USER'] } }
     gate()
-    expect(screen.getByText('This account can’t open Brainwave.')).toBeInTheDocument()
+    expect(screen.getByText('This account can’t open this game.')).toBeInTheDocument()
   })
 })

@@ -6,7 +6,7 @@ import { App } from './App'
 import '../styles.css'
 
 /**
- * Brainwave's entry point (spec 060), served at brainwave.simonrowe.dev.
+ * Brainwave's entry point (spec 060), served at notlearningisconcerning.simonrowe.dev.
  *
  * Unlike the other entries it starts no analytics and no session replay, and shows no consent bar:
  * the people using it are children. Auth0 is loaded only by the grown-ups' pages.

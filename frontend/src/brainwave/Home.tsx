@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-import { useHome, useStartRound } from './play'
+import { useHome, useMaths, useStartMaths, useStartRound } from './play'
 import { plural } from './text'
 import type { Home as HomeData } from './types'
 import { LeagueTable, Loading, Need, Problem, Sticker } from './ui'
@@ -44,6 +44,8 @@ export function Home() {
         {start.error && <Problem error={start.error} />}
       </section>
 
+      <MathsCard />
+
       <div className="bw-trio">
         <section className="bw-page bw-page--new">
           <h2 className="bw-h2">New words</h2>
@@ -67,5 +69,24 @@ export function Home() {
         <LeagueTable rows={league.slice(0, 3)} me={childId} />
       </section>
     </>
+  )
+}
+
+function MathsCard() {
+  const maths = useMaths()
+  const start = useStartMaths()
+  return (
+    <section className="bw-page bw-page--maths">
+      <h2 className="bw-h2">Maths</h2>
+      <p>
+        Six questions, picked for you. Have your notepad ready.
+        {maths.data && maths.data.got > 0 && ` You’ve got ${maths.data.got} of ${plural(maths.data.total, 'skill')}.`}
+      </p>
+      <div className="bw-row">
+        <button type="button" className="bw-btn" disabled={start.isPending} onClick={() => start.mutate({})}>Start maths</button>
+        <Link className="bw-btn bw-btn--line" to="/maths">Choose what to practise</Link>
+      </div>
+      {start.error && <Problem error={start.error} />}
+    </section>
   )
 }

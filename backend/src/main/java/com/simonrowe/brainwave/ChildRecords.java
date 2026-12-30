@@ -11,7 +11,8 @@ public final class ChildRecords {
 
   /** Collections holding a row's child in {@code childId}. */
   static final List<String> BY_CHILD = List.of(WordSet.COLLECTION, Attempt.COLLECTION,
-      Sticker.COLLECTION, PointsEntry.COLLECTION, PlaySession.COLLECTION);
+      Sticker.COLLECTION, PointsEntry.COLLECTION, PlaySession.COLLECTION, MathsAttempt.COLLECTION,
+      MathsProgress.COLLECTION);
 
   private ChildRecords() {
   }
@@ -30,7 +31,8 @@ public final class ChildRecords {
   private static void erase(final MongoTemplate mongo, final String childId) {
     BY_CHILD.forEach(collection -> mongo.remove(
         Query.query(Criteria.where("childId").is(childId)), collection));
-    // Both of these keep the child's id as their own.
+    // All of these keep the child's id as their own.
+    mongo.remove(WordLibrary.byId(childId), MathsRound.class);
     mongo.remove(WordLibrary.byId(childId), Round.class);
     mongo.remove(WordLibrary.byId(childId), Child.class);
   }

@@ -47,7 +47,7 @@ it('underlines the tricky letters, or nothing when there are none', () => {
   expect(trickyParts('disappear', null)).toEqual(['disappear', '', ''])
 })
 
-it('writes the tutor only the words still going wrong, once each', () => {
+it('writes the tutor only what is still going wrong, words once each', () => {
   const child = { nickname: 'Pip', year: 3 } as Parameters<typeof tutorNote>[0]
   const mistake = { day: '2026-12-29', rightSince: false }
   const note = tutorNote(child, {
@@ -56,8 +56,19 @@ it('writes the tutor only the words still going wrong, once each', () => {
       { ...mistake, word: 'disappear', typed: 'dissapear' }, { ...mistake, word: 'disappear', typed: 'disapear' },
       { ...mistake, word: 'strength', typed: 'strenth', rightSince: true },
     ],
+    maths: {
+      skills: { strands: [], got: 0, total: 29, testSize: 8 },
+      mistakes: [
+        { ...mistake, skill: 'Adding fractions', question: '{1/5} + {2/5} = ?', typed: '3/10', answer: '{3/5}' },
+        { ...mistake, skill: 'Clocks', question: 'What time is it?', typed: null, answer: 'ten past two' },
+        { ...mistake, skill: 'Money', question: 'How much change?', typed: '20', answer: '25', rightSince: true },
+      ],
+    },
   })
-  expect(note).toContain('Practised on 1 day. 6 of 8 words right first time.')
+  expect(note).toContain('Practised on 1 day. 6 of 8 answers right first time.')
   expect(note.match(/disappear/g)).toHaveLength(1)
   expect(note).not.toContain('strength')
+  expect(note).toContain('- Adding fractions: 1/5 + 2/5 = ? (put 3/10, answer 3/5)')
+  expect(note).toContain('- Clocks: What time is it? (asked to be shown, answer ten past two)')
+  expect(note).not.toContain('Money')
 })

@@ -1,6 +1,6 @@
 import type {
-  Album, Answered, ChildDetails, Family, FamilyWord, Focus, Home, Progress, ReadWord, RoundKind,
-  RoundView, Who,
+  Album, Answered, ChildDetails, Family, FamilyWord, Focus, Home, MathsAnswered, MathsOverview,
+  MathsRound, Progress, ReadWord, RoundKind, RoundView, Who,
 } from './types'
 
 export class BrainwaveError extends Error {
@@ -49,6 +49,11 @@ function caller(credential: () => Promise<Record<string, string>>, onRefused?: (
  */
 export function createPlayApi(token: string, onRefused: () => void) {
   const { call, json } = caller(async () => ({ 'X-Brainwave-Session': token }), onRefused)
+  /** The round being played, or null when there is none. */
+  const maybe = async <T>(path: string) => {
+    const response = await call(path)
+    return response.status === 204 ? null : await response.json() as T
+  }
   return {
     who: () => json<Who[]>('/play/who'),
     signIn: (childId: string, pictures: string[]) =>
@@ -57,16 +62,18 @@ export function createPlayApi(token: string, onRefused: () => void) {
     home: () => json<Home>('/play/home'),
     album: () => json<Album>('/play/album'),
     start: (kind: RoundKind, focus: Focus) => json<RoundView>('/play/rounds', 'POST', { kind, focus }),
-    /** The round being played, or null when there is none. */
-    current: async () => {
-      const response = await call('/play/rounds/current')
-      return response.status === 204 ? null : await response.json() as RoundView
-    },
+    current: () => maybe<RoundView>('/play/rounds/current'),
     answer: (roundId: string, position: number, go: number, typed: string) =>
       json<Answered>('/play/answers', 'POST', { roundId, position, go, typed }),
     soundedWrong: (roundId: string, position: number) =>
       json<RoundView>('/play/wrong-sound', 'POST', { roundId, position }),
     clip: async (file: string) => (await call(`/play/clips/${encodeURIComponent(file)}`)).blob(),
+    maths: () => json<MathsOverview>('/play/maths'),
+    startMaths: (kind: RoundKind, skill?: string) => json<MathsRound>('/play/maths/rounds', 'POST', { kind, skill }),
+    currentMaths: () => maybe<MathsRound>('/play/maths/rounds/current'),
+    /** `typed` is null to be shown how it is done, or to skip it in a test. */
+    answerMaths: (roundId: string, position: number, go: number, typed: string | null) =>
+      json<MathsAnswered>('/play/maths/answers', 'POST', { roundId, position, go, typed, showMe: typed === null }),
   }
 }
 export type PlayApi = ReturnType<typeof createPlayApi>

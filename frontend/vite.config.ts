@@ -8,7 +8,7 @@ import { coparentPrecacheScope, coparentWorkbox } from './coparent-pwa.config'
 const DEV_HOST_INDEX: Record<string, string> = {
   'coparents.localhost': '/coparent/index.html',
   'meals.localhost': '/meals/index.html',
-  'brainwave.localhost': '/brainwave/index.html',
+  'notlearningisconcerning.localhost': '/brainwave/index.html',
 }
 
 export default defineConfig(({ mode }) => {

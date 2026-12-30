@@ -2,19 +2,26 @@ import type { FamilyChild, Progress } from './types'
 
 export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
 
+/** Text with its fractions as they are typed, for anywhere that cannot stack them. */
+export const plainFractions = (text: string) => text.replace(/[{}]/g, '')
+
 const SHOWN = 15
 
-/** A few lines a tutor can use: the words still going wrong, with what was written. */
-export function tutorNote(child: FamilyChild, { days, mistakes }: Progress): string {
-  const still = mistakes.filter((mistake) => !mistake.rightSince)
+/** A few lines a tutor can use: what is still going wrong, with what was written. */
+export function tutorNote(child: FamilyChild, { days, mistakes, maths }: Progress): string {
   const seen = new Set<string>()
-  const lines = still.filter(({ word }) => !seen.has(word) && seen.add(word)).slice(0, SHOWN)
+  const words = mistakes.filter(({ word, rightSince }) => !rightSince && !seen.has(word) && seen.add(word)).slice(0, SHOWN)
     .map(({ word, typed }) => `- ${word} (wrote “${typed}”)`)
+  const sums = maths.mistakes.filter((mistake) => !mistake.rightSince).slice(0, SHOWN)
+    .map(({ skill, question, typed, answer }) =>
+      plainFractions(`- ${skill}: ${question} (${typed === null ? 'asked to be shown' : `put ${typed}`}, answer ${answer})`))
   const answers = days.reduce((total, day) => total + day.answers, 0)
   const right = days.reduce((total, day) => total + day.right, 0)
   return [
-    `${child.nickname}, Year ${child.year}, spelling over the last four weeks`,
-    `Practised on ${plural(days.length, 'day')}. ${right} of ${answers} words right first time.`,
-    ...(lines.length ? ['Still going wrong:', ...lines] : ['Nothing is still going wrong.']),
+    `${child.nickname}, Year ${child.year}, the last four weeks`,
+    `Practised on ${plural(days.length, 'day')}. ${right} of ${answers} answers right first time.`,
+    ...(words.length ? ['Spellings still going wrong:', ...words] : []),
+    ...(sums.length ? ['Maths still going wrong:', ...sums] : []),
+    ...(words.length || sums.length ? [] : ['Nothing is still going wrong.']),
   ].join('\n')
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { BrainwaveError, createPlayApi } from './api'
+import { APP_NAME } from './name'
 import { PICTURE_COUNT, PICTURES } from './pictures'
 import type { Who } from './types'
 import { Loading, Mascot, Problem } from './ui'
@@ -72,7 +73,7 @@ export function WhoIsPlaying({ token, onRefused, onSignedIn }: {
 
   return (
     <main className="bw-main bw-centre">
-      <p className="bw-logo bw-logo--big">Brainwave</p>
+      <p className="bw-logo bw-logo--big">{APP_NAME}</p>
       <h1 className="bw-h1">{children.length ? 'Who’s playing?' : 'No players yet'}</h1>
       {children.length === 0 && <p className="bw-lead">A grown-up adds the children first.</p>}
       <div className="bw-who">
