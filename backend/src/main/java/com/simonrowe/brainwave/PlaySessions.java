@@ -48,6 +48,11 @@ public class PlaySessions {
         CHILD_LIFETIME);
   }
 
+  /** Signs a grown-up in to a copy made by {@link Trials}, on no laptop in particular. */
+  String addTrial(final String familyId, final String childId) {
+    return save(UUID.randomUUID().toString(), familyId, childId, null, null, CHILD_LIFETIME);
+  }
+
   private String save(final String id, final String familyId, final String childId,
       final String deviceId, final String label, final Duration lifetime) {
     final byte[] bytes = new byte[TOKEN_BYTES];

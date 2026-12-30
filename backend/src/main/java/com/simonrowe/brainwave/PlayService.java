@@ -58,20 +58,19 @@ public class PlayService {
       String clip, int wordStartMs) {
   }
 
-  /** What there is to play. */
-  public enum Subject {
-    SPELLING, MATHS, READING
-  }
-
   /**
    * Everything the home page shows.
    *
    * @param playNext the subjects in the order to suggest them, least played today first
+   * @param topic what a grown-up has chosen for next, or null
+   * @param closed whether it is after this child's finishing time
+   * @param trying whether this is a grown-up trying the game as the child
    */
   public record Home(String childId, String nickname, String mascot, int year, int week,
       int today, int dailyLimit, int best, List<WeekWord> words, int again, int got, int shiny,
       Focus suggestion, int testSize, List<Points.LeagueRow> league,
-      List<Points.Winner> winners, List<Subject> playNext) {
+      List<Points.Winner> winners, List<Subject> playNext, Child.Topic topic,
+      boolean closed, boolean trying) {
   }
 
   /** A sticker in the album. A word not yet met has only its number. */
@@ -121,6 +120,25 @@ public class PlayService {
     return child;
   }
 
+  /** The child, when they may start something new. What is under way can always be finished. */
+  Child starting(final Player player) {
+    final Child child = child(player);
+    if (child.closed(clock)) {
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+          "That’s it for today. The game opens again in the morning.");
+    }
+    return child;
+  }
+
+  /** Lets go of what a grown-up chose, once a round of it has been played to the end. */
+  void practised(final Child child, final Subject subject, final String key) {
+    final Child.Topic topic = child.topic();
+    if (topic != null && topic.subject() == subject && topic.key().equals(key)) {
+      mongo.updateFirst(Query.query(Criteria.where("_id").is(child.id()).and("topic.key").is(key)),
+          new Update().unset("topic"), Child.class);
+    }
+  }
+
   List<Child> family(final String familyId) {
     return mongo.find(Query.query(Criteria.where("familyId").is(familyId))
         .with(Sort.by("createdAt")), Child.class);
@@ -156,7 +174,8 @@ public class PlayService {
         points.bestWeek(child.id()), week, RoundPlanner.due(known).size(),
         states.getOrDefault(State.GOT, 0L).intValue(),
         states.getOrDefault(State.SHINY, 0L).intValue(), suggestion(known), testSize(child),
-        points.league(children), points.winners(children), playNext(child, known));
+        points.league(children), points.winners(children), playNext(child, known), child.topic(),
+        child.closed(clock), Trials.is(child));
   }
 
   /** School words still needed come first, then whatever has been played least today. */
@@ -166,8 +185,10 @@ public class PlayService {
     final Map<Subject, Double> rounds = new EnumMap<>(Subject.class);
     rounds.put(Subject.SPELLING, RoundPlanner.schoolNeeded(known).isEmpty()
         ? mongo.count(today, Attempt.class) / (double) PRACTICE_SIZE : -1);
-    rounds.put(Subject.MATHS, mongo.count(today, MathsAttempt.class)
-        / (double) (MathsPlanner.SKILLS * MathsPlanner.EACH));
+    for (final Course course : Course.values()) {
+      rounds.put(course.subject(), mongo.count(today, course.attempts())
+          / (double) (SkillPlanner.SKILLS * SkillPlanner.EACH));
+    }
     if (mongo.exists(StoryShelf.approvedFor(child), Story.class)) {
       rounds.put(Subject.READING,
           mongo.count(today, ReadingAttempt.class) / (double) StoryPlanner.ASKED);
@@ -208,9 +229,14 @@ public class PlayService {
         : new AlbumSticker(number, word.text(), word.tricky(), sticker.state(), sticker.misses());
   }
 
-  RoundView start(final Player player, final Kind kind, final Focus focus) {
-    final Child child = child(player);
-    final Known known = words.known(child);
+  /**
+   * Starts a round.
+   *
+   * @param pattern the only spelling pattern to use, or null for any
+   */
+  RoundView start(final Player player, final Kind kind, final Focus focus, final String pattern) {
+    final Child child = starting(player);
+    final Known known = pattern == null ? words.known(child) : words.known(child, pattern);
     final List<Item> items = kind == Kind.PRACTICE
         ? RoundPlanner.plan(known, focus, PRACTICE_SIZE)
         : RoundPlanner.test(spokenOnly(known), testSize(child), random);
@@ -276,6 +302,7 @@ public class PlayService {
         round.kind() == Kind.PRACTICE && !attempt.right() && attempt.go() == 1;
     if (!again) {
       advance(child.id(), roundId, position);
+      finishedTopic(child, round, position);
     }
     final RoundView next = current(player);
     return round.kind() == Kind.TEST
@@ -292,7 +319,10 @@ public class PlayService {
         || round.finished()) {
       throw moved();
     }
-    words.setProblem(round.items().get(position).wordId(), Word.SOUNDED_WRONG);
+    // Every family shares the words, so a grown-up trying the game out leaves them as they are.
+    if (!Trials.is(child)) {
+      words.setProblem(round.items().get(position).wordId(), Word.SOUNDED_WRONG);
+    }
     advance(child.id(), roundId, position);
     return current(player);
   }
@@ -321,6 +351,17 @@ public class PlayService {
       points.add("shiny:" + id, child, points.allowed(child.id(), Points.SHINY), "shiny");
     }
     return turned;
+  }
+
+  private void finishedTopic(final Child child, final Round round, final int position) {
+    if (child.topic() == null || position < round.items().size() - 1) {
+      return;
+    }
+    final List<String> patterns = words.byIds(round.items().stream().map(Item::wordId).toList())
+        .values().stream().map(Word::pattern).distinct().toList();
+    if (patterns.size() == 1) {
+      practised(child, Subject.SPELLING, patterns.getFirst());
+    }
   }
 
   private void advance(final String childId, final String roundId, final int position) {

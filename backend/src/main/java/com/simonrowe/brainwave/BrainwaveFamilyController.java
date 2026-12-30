@@ -1,13 +1,16 @@
 package com.simonrowe.brainwave;
 
 import com.simonrowe.brainwave.BrainwaveFamilyService.ChildDetails;
+import com.simonrowe.brainwave.BrainwaveFamilyService.Curriculum;
 import com.simonrowe.brainwave.BrainwaveFamilyService.FamilyView;
 import com.simonrowe.brainwave.BrainwaveFamilyService.Progress;
 import com.simonrowe.brainwave.BrainwaveFamilyService.WordView;
 import com.simonrowe.brainwave.WordSheetReader.ReadWord;
 import java.io.IOException;
 import java.util.List;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -37,16 +40,20 @@ public class BrainwaveFamilyController {
   private final WordSheetReader reader;
   private final PlaySessions sessions;
   private final ClipStore clips;
+  private final Trials trials;
+  private final ChildDownload download;
 
   public BrainwaveFamilyController(final BrainwaveFamilyService families, final WordLibrary words,
       final WordWriter writer, final WordSheetReader reader, final PlaySessions sessions,
-      final ClipStore clips) {
+      final ClipStore clips, final Trials trials, final ChildDownload download) {
     this.families = families;
     this.words = words;
     this.writer = writer;
     this.reader = reader;
     this.sessions = sessions;
     this.clips = clips;
+    this.trials = trials;
+    this.download = download;
   }
 
   /** Where the weekly reminder goes. Blank stops it. */
@@ -64,6 +71,10 @@ public class BrainwaveFamilyController {
 
   /** A checked word: a verdict, or a new sentence to record. */
   public record Checked(Verdict verdict, String sentence) {
+  }
+
+  /** What a child should practise next: a skill, or a spelling pattern. */
+  public record NewTopic(Subject subject, String key) {
   }
 
   /** The laptop to set up. */
@@ -120,6 +131,36 @@ public class BrainwaveFamilyController {
   public Progress progress(@AuthenticationPrincipal final Jwt jwt,
       @PathVariable final String id) {
     return families.progress(jwt.getSubject(), id);
+  }
+
+  /** The curriculum for the child's years, and how far through it they are. */
+  @GetMapping("/children/{id}/curriculum")
+  public Curriculum curriculum(@AuthenticationPrincipal final Jwt jwt,
+      @PathVariable final String id) {
+    return families.curriculum(jwt.getSubject(), id);
+  }
+
+  /** Asks the child to practise something next. With no subject, lets it go. */
+  @PutMapping("/children/{id}/topic")
+  public FamilyView topic(@AuthenticationPrincipal final Jwt jwt, @PathVariable final String id,
+      @RequestBody final NewTopic request) {
+    families.setTopic(jwt.getSubject(), id, request.subject(), request.key());
+    return families.view(jwt.getSubject());
+  }
+
+  /** Signs the grown-up in to a copy of the game as the child has it, for trying it out. */
+  @PostMapping("/children/{id}/try")
+  public DeviceToken tryAs(@AuthenticationPrincipal final Jwt jwt, @PathVariable final String id) {
+    return new DeviceToken(trials.start(families.child(jwt.getSubject(), id)));
+  }
+
+  /** Everything held about a child, to keep. */
+  @GetMapping("/children/{id}/download")
+  public ResponseEntity<byte[]> download(@AuthenticationPrincipal final Jwt jwt,
+      @PathVariable final String id) {
+    return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/zip"))
+        .header(HttpHeaders.CONTENT_DISPOSITION, "attachment")
+        .body(download.of(families.child(jwt.getSubject(), id)));
   }
 
   /** Reads a photo of the spelling book. It is not kept, and adding the words is separate. */

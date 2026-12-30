@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 
-import { SkillState } from '../maths/MathsPage'
-import { MathsText } from '../maths/Written'
+import { Results } from '../sats/SatsPage'
+import { setChildToken } from '../session'
+import { SkillState } from '../skills/SkillsPage'
+import { MathsText } from '../skills/Written'
 import { plural, tutorNote } from '../text'
-import type { Family, FamilyChild, Progress } from '../types'
+import type { CourseProgress, Family, FamilyChild, Progress } from '../types'
 import { Loading, Problem } from '../ui'
 import { shortDay, useChildTabs, useFamilyApi } from './family'
 
@@ -15,6 +18,7 @@ export function ProgressPage({ family }: { family: Family }) {
   return (
     <>
       <div className="bw-row"><h1 className="bw-h1 bw-grow">How {child.nickname} is getting on</h1>{tabs}</div>
+      <Actions key={`actions-${child.id}`} child={child} />
       {progress.data
         ? <Shown key={child.id} child={child} progress={progress.data} />
         : progress.error ? <Problem error={progress.error} onRetry={() => void progress.refetch()} /> : <Loading />}
@@ -24,7 +28,7 @@ export function ProgressPage({ family }: { family: Family }) {
 
 function Shown({ child, progress }: { child: FamilyChild; progress: Progress }) {
   const [copied, setCopied] = useState('')
-  const { need, got, shiny, days, mistakes, maths, reading } = progress
+  const { need, got, shiny, days, mistakes, maths, grammar, reading, papers } = progress
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(tutorNote(child, progress))
@@ -38,6 +42,7 @@ function Shown({ child, progress }: { child: FamilyChild; progress: Progress }) 
       <p className="bw-lead">
         Spelling: {got + shiny} words known, {shiny} of them still known two weeks later. {need ? `${plural(need, 'word')} met but not right yet.` : ''}
         <br />Maths: {maths.skills.got} of {maths.skills.total} skills known.
+        <br />Grammar: {grammar.skills.got} of {grammar.skills.total} skills known.
         <br />Reading: {plural(reading.read, 'story', 'stories')} read, {reading.finished} with every question right.
       </p>
       <div className="bw-cols">
@@ -76,19 +81,61 @@ function Shown({ child, progress }: { child: FamilyChild; progress: Progress }) 
           )}
         </section>
       </div>
-      <Maths child={child} maths={maths} />
+      <Skills child={child} name="Maths" course={maths} />
+      <Skills child={child} name="Grammar" course={grammar} />
       <Reading child={child} reading={reading} />
+      {papers.length > 0 && (
+        <section className="bw-panel">
+          <h2 className="bw-h2">SATs practice papers</h2>
+          <p className="bw-soft">Our own questions, one mark each, at the real papers’ pace. These aren’t real SATs scores.</p>
+          <Results results={papers} />
+        </section>
+      )}
     </>
   )
 }
 
-function Maths({ child, maths: { skills, mistakes } }: { child: FamilyChild; maths: Progress['maths'] }) {
+/** Opens the game as the child would see it, and saves everything held about them. */
+function Actions({ child }: { child: FamilyChild }) {
+  const api = useFamilyApi()
+  const navigate = useNavigate()
+  const trying = useMutation({
+    mutationFn: () => api.tryAs(child.id),
+    onSuccess: ({ token }) => {
+      setChildToken(token)
+      navigate('/')
+    },
+  })
+  const saving = useMutation({
+    mutationFn: () => api.download(child.id),
+    onSuccess: (file) => {
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(file)
+      link.download = `${child.nickname}.zip`
+      link.click()
+      URL.revokeObjectURL(link.href)
+    },
+  })
+  const failed = trying.error ?? saving.error
+  return (
+    <>
+      <div className="bw-row bw-actions">
+        <button type="button" className="bw-btn" disabled={trying.isPending} onClick={() => trying.mutate()}>See what {child.nickname} sees</button>
+        <span className="bw-soft bw-grow">Play anything you like. It’s a copy, so {child.nickname}’s words, points and league stay as they are.</span>
+        <button type="button" className="bw-btn bw-btn--line" disabled={saving.isPending} onClick={() => saving.mutate()}>Download {child.nickname}’s data</button>
+      </div>
+      {failed && <Problem error={failed} />}
+    </>
+  )
+}
+
+function Skills({ child, name, course: { skills, mistakes } }: { child: FamilyChild; name: string; course: CourseProgress }) {
   const started = skills.strands.map((strand) => ({ ...strand, skills: strand.skills.filter((skill) => skill.started) }))
     .filter((strand) => strand.skills.length > 0)
   return (
     <div className="bw-cols">
       <section className="bw-panel">
-        <h2 className="bw-h2">Maths {child.nickname} gets wrong</h2>
+        <h2 className="bw-h2">{name} {child.nickname} gets wrong</h2>
         {mistakes.length === 0 ? <p className="bw-soft">Nothing in the last four weeks.</p> : (
           <div className="bw-scroll">
             <table className="bw-table">
@@ -97,7 +144,7 @@ function Maths({ child, maths: { skills, mistakes } }: { child: FamilyChild; mat
                 {mistakes.map((mistake, index) => (
                   <tr key={index}>
                     <td><span className="bw-soft">{mistake.skill}</span><br /><MathsText text={mistake.question} /></td>
-                    <td>{mistake.typed === null ? 'Shown how' : <MathsText text={mistake.typed} />}</td>
+                    <td>{mistake.typed === null ? 'No answer' : <MathsText text={mistake.typed} />}</td>
                     <td><b><MathsText text={mistake.answer} /></b></td><td className="bw-day">{shortDay(mistake.day)}</td>
                     <td>{mistake.rightSince ? <span className="bw-chip bw-chip--good">Yes</span> : <span className="bw-chip">Not yet</span>}</td>
                   </tr>
@@ -108,7 +155,7 @@ function Maths({ child, maths: { skills, mistakes } }: { child: FamilyChild; mat
         )}
       </section>
       <section className="bw-panel">
-        <h2 className="bw-h2">Maths skills</h2>
+        <h2 className="bw-h2">{name} skills</h2>
         <p className="bw-soft">A skill is known after four out of five right first go, over two days or more.</p>
         {started.length === 0 ? <p className="bw-soft">Each skill {child.nickname} tries will show here.</p> : started.map((strand) => (
           <div key={strand.name}>
@@ -134,7 +181,7 @@ function Reading({ child, reading: { skills, mistakes } }: { child: FamilyChild;
                 {mistakes.map((mistake, index) => (
                   <tr key={index}>
                     <td><span className="bw-soft">{mistake.story}. {mistake.skill}</span><br />{mistake.question}</td>
-                    <td>{mistake.typed ?? 'Asked to see it'}</td>
+                    <td>{mistake.typed ?? 'No answer'}</td>
                     <td><b>{mistake.answer}</b></td><td className="bw-day">{shortDay(mistake.day)}</td>
                     <td>{mistake.rightSince ? <span className="bw-chip bw-chip--good">Yes</span> : <span className="bw-chip">Not yet</span>}</td>
                   </tr>

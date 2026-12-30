@@ -19,7 +19,9 @@ export interface WeekWord {
 export interface LeagueRow extends Who { points: number; days: number }
 export interface Winner { week: string; nicknames: string[]; mascots: string[]; points: number }
 
-export type Subject = 'SPELLING' | 'MATHS' | 'READING'
+export type Subject = 'SPELLING' | 'MATHS' | 'GRAMMAR' | 'READING'
+/** What a grown-up asked for next. The key is a skill's, or a spelling pattern's. */
+export interface Topic { subject: Subject; key: string; name: string }
 export interface Home extends Who {
   week: number
   today: number
@@ -35,6 +37,11 @@ export interface Home extends Who {
   winners: Winner[]
   /** What to suggest playing, least played today first. Reading is only there once it can be played. */
   playNext: Subject[]
+  topic: Topic | null
+  /** It is after the time a grown-up chose, so nothing new can be started. */
+  closed: boolean
+  /** A grown-up is trying the game on a copy of this child's things. */
+  trying: boolean
 }
 
 export interface AlbumSticker {
@@ -101,6 +108,9 @@ export interface FamilyChild {
   choosing: boolean
   /** Weeks of new stories left for them. */
   storyWeeks: number
+  /** When the game stops each evening, such as 19:30. */
+  stopsAt: string | null
+  topic: Topic | null
 }
 export interface Family {
   reminderEmail: string | null
@@ -115,6 +125,7 @@ export interface ChildDetails {
   mascot: string
   year: number
   scanDay: Weekday
+  stopsAt: string | null
 }
 /** What a picture's numbers and labels mean is written on Picture.Kind in the backend. */
 export type PictureKind =
@@ -122,69 +133,77 @@ export type PictureKind =
   'POINT_ANGLES' | 'TRIANGLE_ANGLES' | 'CROSSED_ANGLES' | 'CHART' | 'PIE' | 'GRID'
 export interface Picture { kind: PictureKind; numbers: number[]; labels: string[]; description: string }
 
-export interface MathsSkill { key: string; name: string; notepad: boolean; state: StickerState; started: boolean }
-export interface MathsOverview {
-  strands: { name: string; skills: MathsSkill[] }[]
+/** The two subjects made of skills, as they are in an address. */
+export type Course = 'maths' | 'grammar'
+export interface SkillItem { key: string; name: string; notepad: boolean; state: StickerState; started: boolean }
+export interface SkillsOverview {
+  strands: { name: string; skills: SkillItem[] }[]
   got: number
   total: number
   testSize: number
 }
 /** Any text here can hold a fraction, written {3/4}. */
-export interface MathsQuestion {
+export interface SkillQuestion {
   position: number
   go: number
   skill: string
   notepad: boolean
   text: string
   picture: Picture | null
-  ask: 'NUMBER' | 'FRACTION' | 'CHOICE'
+  /** WORD is typed, PICK clicks words in the passage, and FIX types the passage out again. */
+  ask: 'NUMBER' | 'FRACTION' | 'CHOICE' | 'WORD' | 'PICK' | 'FIX'
   choices: string[]
   before: string | null
   after: string | null
+  /** The sentence being asked about. A word in square brackets is underlined. */
+  passage: string | null
+  /** How many of its words to click on. */
+  picks: number
   /** Only on a second go. */
   hint: string | null
 }
-export interface MathsMethod {
+export interface SkillMethod {
   answer: string
   steps: string[]
   /** The written method, three characters to a square. */
   layout: string | null
 }
-export interface MathsMark {
+export interface SkillMark {
   key: string
   skill: string
   text: string
   picture: Picture | null
   before: string | null
   after: string | null
+  passage: string | null
   /** Null when they asked to be shown, or skipped it. */
   typed: string | null
   right: boolean
   state: StickerState
-  method: MathsMethod
+  method: SkillMethod
 }
-export interface MathsRound {
+export interface SkillRound {
   roundId: string
   kind: RoundKind
   total: number
   /** How many of the questions need working out on paper. */
   notepad: number
-  question: MathsQuestion | null
-  marks: MathsMark[]
+  question: SkillQuestion | null
+  marks: SkillMark[]
   points: number
 }
-export interface MathsAnswered {
+export interface SkillAnswered {
   /** Null in a test, and when the answer was not marked. */
   right: boolean | null
   /** Why it was not marked. It has not used up a go. */
   note: string | null
-  method: MathsMethod | null
+  method: SkillMethod | null
   points: number
   became: StickerState | null
   again: boolean
-  next: MathsRound
+  next: SkillRound
 }
-export interface MathsMistake {
+export interface SkillMistake {
   skill: string
   question: string
   typed: string | null
@@ -272,6 +291,41 @@ export interface ReadingMistake {
   rightSince: boolean
 }
 
+export type PaperKind = 'GRAMMAR' | 'READING' | 'ARITHMETIC' | 'REASONING'
+export interface PaperLength { questions: number; minutes: number }
+export interface PaperResult { id: string; title: string; full: boolean; right: number; total: number; day: string }
+export interface PapersOverview {
+  papers: { kind: PaperKind; title: string; small: PaperLength; full: PaperLength }[]
+  /** The name of the one being sat, or null. */
+  sitting: string | null
+  results: PaperResult[]
+}
+/** One of `skill` and `reading` is set. */
+export interface PaperQuestion { skill: SkillQuestion | null; reading: StoryQuestion | null; storyId: string | null; typed: string | null }
+export interface PaperMark { skill: SkillMark | null; reading: ReadingMark | null; right: boolean }
+/** The questions while it is being sat, and the marks once it is over. */
+export interface Paper {
+  id: string
+  title: string
+  full: boolean
+  secondsLeft: number
+  stories: StoryText[]
+  questions: PaperQuestion[]
+  marks: PaperMark[]
+  right: number
+  total: number
+  points: number
+}
+
+export interface CourseProgress { skills: SkillsOverview; mistakes: SkillMistake[] }
+/** Everything in the curriculum for a child's years, met or not. */
+export interface Curriculum {
+  spelling: { key: string; name: string; met: number; got: number }[]
+  maths: SkillsOverview
+  grammar: SkillsOverview
+  reading: { name: string; asked: number; right: number }[]
+}
+
 export interface Progress {
   need: number
   got: number
@@ -279,7 +333,8 @@ export interface Progress {
   /** Every subject together. */
   days: { day: string; answers: number; right: number; points: number }[]
   mistakes: { word: string; typed: string; day: string; rightSince: boolean }[]
-  maths: { skills: MathsOverview; mistakes: MathsMistake[] }
+  maths: CourseProgress
+  grammar: CourseProgress
   reading: {
     read: number
     finished: number
@@ -287,5 +342,6 @@ export interface Progress {
     skills: { name: string; asked: number; right: number }[]
     mistakes: ReadingMistake[]
   }
+  papers: PaperResult[]
 }
 export interface ReadWord { text: string; check: boolean }

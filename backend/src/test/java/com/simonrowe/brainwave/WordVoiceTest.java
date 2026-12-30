@@ -54,7 +54,7 @@ class WordVoiceTest {
   }
 
   private ClipStore clips() {
-    return new ClipStore(new BrainwaveProperties(true, "x", media.toString(), "m", false, 1, 1,
+    return new ClipStore(new BrainwaveProperties(true, "x", media.toString(), "m", "s", false, 1, 1,
         "", "", false));
   }
 

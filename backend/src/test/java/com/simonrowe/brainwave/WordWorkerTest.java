@@ -2,9 +2,12 @@ package com.simonrowe.brainwave;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -55,6 +58,7 @@ class WordWorkerTest extends AbstractIntegrationTest {
   private final WordWriter writer = mock(WordWriter.class);
   private final WordVoice voice = mock(WordVoice.class);
   private final StoryJudge judge = mock(StoryJudge.class);
+  private final StoryWriter storyWriter = mock(StoryWriter.class);
   private MongoTemplate mongo;
   private WordLibrary words;
   private WordWorker worker;
@@ -64,16 +68,19 @@ class WordWorkerTest extends AbstractIntegrationTest {
     mongo = brainwave.template();
     BrainwaveTestData.empty(mongo);
     words = new WordLibrary(brainwave, book, clock);
-    worker = new WordWorker(brainwave, words, book, writer, voice, judge,
+    worker = new WordWorker(brainwave, words, book, writer, voice, judge, storyWriter,
         properties(100, 60), clock);
     when(voice.configured()).thenReturn(true);
+    when(storyWriter.write(any(), anyInt(), any(), any(), any()))
+        .thenThrow(new IllegalStateException("not in this test"));
     when(voice.record(any())).thenReturn(Optional.of(new Clip("c.mp3", 1, 2, NOW)));
-    mongo.insert(new Child("ziggy", "family", "Ziggy", "owl", 6, "x", DayOfWeek.MONDAY, NOW));
+    mongo.insert(new Child("ziggy", "family", "Ziggy", "owl", 6, "x", DayOfWeek.MONDAY, NOW,
+        null, null));
     mongo.insert(new Family("family", "owner", "parent@example.com", NOW));
   }
 
   private static BrainwaveProperties properties(final long all, final long extras) {
-    return new BrainwaveProperties(true, "x", "x", "m", true, all, extras,
+    return new BrainwaveProperties(true, "x", "x", "m", "s", true, all, extras,
         "https://brainwave.example", "from@example.com", true);
   }
 
@@ -207,6 +214,74 @@ class WordWorkerTest extends AbstractIntegrationTest {
 
     verify(judge, times(WordWorker.MAX_FAILURES)).judge(any());
     assertThat(story(id).status()).isEqualTo(Status.WAITING);
+  }
+
+  private void writesStories() {
+    final Story example = StoryBook.read(NOW).getFirst();
+    doAnswer(call -> new Story("new-" + call.getArgument(1), call.getArgument(0),
+        call.getArgument(1), "Title " + call.getArgument(1), "About", StoryWriter.FROM, false,
+        example.paragraphs(), example.questions(), Status.WAITING, null, 0, clock.now))
+        .when(storyWriter).write(any(), anyInt(), any(), any(), any());
+  }
+
+  private void readAllBut(final int left, final String childId, final String band) {
+    mongo.find(Query.query(Criteria.where("band").is(band)), Story.class).stream().skip(left)
+        .forEach(story -> mongo.insert(new ReadingAttempt(childId + story.id(), "family",
+            childId, "r", 0, 1, story.id(), story.title(), 1, StoryQuestion.Type.FIND, "q", "a",
+            "a", true, 0, "2027-01-11", NOW)));
+  }
+
+  @Test
+  void childWithFewestStoriesLeftGetsTheNextOne() {
+    when(voice.configured()).thenReturn(false);
+    writesStories();
+    StoryBook.seed(mongo, NOW);
+    mongo.updateMulti(new Query(), new Update().set("status", Status.APPROVED), Story.class);
+    mongo.insert(new Child("pip", "family", "Pip", "fox", 3, "x", DayOfWeek.FRIDAY, NOW,
+        null, null));
+    readAllBut(2, "ziggy", "5-6");
+    readAllBut(1, "pip", "3-4");
+
+    assertThat(worker.run()).isTrue();
+
+    verify(storyWriter).write(eq("3-4"), eq(21), any(), any(), any());
+  }
+
+  @Test
+  void storiesAreWrittenBeforeChildRunsOutButOnlyFewInDay() {
+    when(voice.configured()).thenReturn(false);
+    when(judge.judge(any())).thenReturn(new Verdict(Status.APPROVED, Set.of(), null));
+    writesStories();
+    StoryBook.seed(mongo, NOW);
+    mongo.updateMulti(new Query(), new Update().set("status", Status.APPROVED), Story.class);
+    assertThat(worker.run()).as("twenty are left to read").isFalse();
+
+    readAllBut(WordWorker.KEEP_UNREAD - 1, "ziggy", "5-6");
+    assertThat(worker.run()).isTrue();
+    verify(storyWriter).write(eq("5-6"), eq(21), any(), any(), any());
+    assertThat(worker.run()).as("checks it next").isTrue();
+    assertThat(story("new-21").status()).isEqualTo(Status.APPROVED);
+    assertThat(worker.run()).as("two weeks' worth again").isFalse();
+
+    mongo.updateMulti(Query.query(Criteria.where("from").is(StoryWriter.FROM)),
+        new Update().set("status", Status.LEFT_OUT), Story.class);
+    while (worker.run()) {
+      mongo.updateMulti(Query.query(Criteria.where("from").is(StoryWriter.FROM)),
+          new Update().set("status", Status.LEFT_OUT), Story.class);
+    }
+    assertThat(mongo.count(Query.query(Criteria.where("from").is(StoryWriter.FROM)),
+        Story.class)).as("a run of bad ones stops for the day")
+        .isEqualTo(WordWorker.STORIES_A_DAY);
+  }
+
+  @Test
+  void copyOfChildBeingTriedOutIsNotWorkedFor() {
+    when(voice.configured()).thenReturn(false);
+    writesStories();
+    mongo.remove(new Query(), Child.class);
+    mongo.insert(new Child("try:a:a", "try:a", "Pip", "fox", 3, null, DayOfWeek.FRIDAY, NOW,
+        null, null));
+    assertThat(worker.run()).isFalse();
   }
 
   @Test

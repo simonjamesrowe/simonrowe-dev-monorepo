@@ -1,0 +1,697 @@
+== g3-nouns | Kinds of word | Nouns
+! A noun is the name of a person, a place or a thing. Try putting "the" or "a" in front of it.
+
+pick Click on the noun.
+- The [kettle] was very hot.
+- We ran quickly to the [park].
+- My [brother] is asleep.
+- That [puddle] looks deep.
+- A huge [spider] hid behind me.
+- The [baker] sings loudly.
+- Our [teacher] smiled kindly.
+
+pick Click on both nouns.
+- The [cat] slept on the [chair].
+- A noisy [seagull] stole my [chips].
+- The [farmer] opened the rusty [gate].
+- Her [shoes] were full of [sand].
+- The tiny [mouse] nibbled some [cheese].
+
+sort What kind of noun is underlined? : common noun / proper noun
+- We flew to [Scotland] last summer. = proper noun
+> Scotland is the name of one special place, so it is a proper noun and has a capital letter.
+- The [library] opens at nine. = common noun
+> There are lots of libraries, so it is a common noun and has no capital letter.
+- My friend [Oliver] plays the drums. = proper noun
+> Oliver is one person's name, so it is a proper noun and has a capital letter.
+- We play football on [Saturday]. = proper noun
+> The days of the week are proper nouns, so they always have a capital letter.
+
+== g3-verbs | Kinds of word | Verbs
+! A verb is what someone or something does or is. Find who the sentence is about, then ask what they do.
+
+pick Click on the verb.
+- The dog [chased] its tail.
+- Mum [painted] the fence green.
+- The river [flows] under the bridge.
+- We [baked] a chocolate cake.
+- Snow [covered] the rooftops.
+- The baby [giggled] at the puppet.
+- Grandad [snores] very loudly.
+- The rocket [zoomed] into space.
+
+pick Click on the verb. It is a "being" word this time.
+- The soup [is] too salty.
+> "Is" comes from the verb "to be". It doesn't look like an action, but it is still a verb.
+- My gloves [were] soaking wet.
+> "Were" comes from the verb "to be". It doesn't look like an action, but it is still a verb.
+- I [am] taller than my cousin.
+> "Am" comes from the verb "to be". It doesn't look like an action, but it is still a verb.
+
+pick Click on both verbs.
+- The owl [hooted] and [flew] away.
+- She [opened] the box and [gasped].
+- Leaves [fall] in autumn and [grow] in spring.
+
+== g3-adjectives | Kinds of word | Adjectives
+! An adjective describes a noun. It tells you what someone or something is like.
+
+pick Click on the adjective.
+- The [old] clock stopped at midnight.
+- We climbed a [steep] hill.
+- A [curious] squirrel watched us.
+- The bath water was [cold].
+- He wore a [stripy] scarf.
+- The cave was [dark].
+- She told us a [funny] story.
+- The [brave] knight opened the door.
+
+pick Click on both adjectives.
+- A [small], [furry] animal ran past.
+- The [red] balloon floated over the [tall] trees.
+- The [tired] children ate [warm] bread.
+- Their [new] kitchen has a [round] table.
+
+choose Which word is an adjective?
++ sparkly
+- sparkle
+- happily
+- slept
+> You could have a "sparkly" dress, so sparkly describes a noun.
+
+choose Which word could describe a noun, such as "a ___ lion"?
++ hungry
+- hungrily
+- hunger
+- quickly
+> "A hungry lion" makes sense. "Hungrily" tells you how something is done instead.
+
+== g3-adverbs | Kinds of word | Adverbs
+! An adverb can tell you how, when, where or how often something happens. Many end in -ly, but not all of them do.
+
+pick Click on the adverb.
+- The snail moved [slowly] along the wall.
+- She [carefully] lifted the lid.
+- The crowd cheered [loudly].
+- [Suddenly], the lights flickered.
+- He whispered [quietly] to his friend.
+- The ballerina bowed [gracefully].
+
+pick Click on the adverb. It doesn't end in -ly.
+- We are going swimming [tomorrow].
+> "Tomorrow" tells you when.
+- The bus is [always] late.
+> "Always" tells you how often.
+- Come and sit [here].
+> "Here" tells you where.
+- They will arrive [soon].
+> "Soon" tells you when.
+- My sister [never] eats mushrooms.
+> "Never" tells you how often.
+
+sort What does the underlined adverb tell you? : how / when / where / how often
+- The kitten purred [softly]. = how
+- We played [outside]. = where
+- [Yesterday], it rained all day. = when
+- I [sometimes] walk to school. = how often
+
+== g3-conjunctions | Kinds of word | Conjunctions
+! A conjunction joins parts of a sentence together. Some common ones are and, but, or, so, because, when, if, before, after, while and although.
+
+pick Click on the conjunction.
+- I wanted to play outside, [but] it was raining.
+- We put on our coats [because] it was cold.
+- You can have an apple [or] you can have a pear.
+- The dog barked [when] the doorbell rang.
+- I will help you [if] you ask me nicely.
+- He was hungry, [so] he made a sandwich.
+- Dad cooked tea [while] we laid the table.
+- [Although] she was tired, she kept running.
+
+sort Which conjunction fits best? : because / but / so / if
+- We missed the bus ___ we woke up late. = because
+> Waking up late is the reason, so "because" fits.
+- I looked everywhere, ___ I couldn't find my shoe. = but
+> The second part is not what you were hoping for, so "but" fits.
+- The plants will die ___ you forget to water them. = if
+> It only happens when you forget, so "if" fits.
+- My torch stopped working, ___ I couldn't see a thing. = so
+> Not being able to see is what happened because the torch stopped, so "so" fits.
+- I love swimming, ___ I don't like getting water up my nose. = but
+> The second part goes against the first, so "but" fits.
+- She was smiling ___ she had won a prize. = because
+> The prize is the reason for the smile, so "because" fits.
+
+== g3-prepositions | Kinds of word | Prepositions
+! A preposition shows how one thing goes with another, often where it is or when it happens: under, behind, through, during, before.
+
+pick Click on the preposition.
+- The cat hid [under] the bed.
+- A rainbow stretched [across] the sky.
+- We walked [through] the forest.
+- My coat is [behind] the door.
+- The ball rolled [towards] the road.
+- She stood [between] her brothers.
+- The children were quiet [during] the film.
+- There is a clock [above] the fireplace.
+- He put the letter [inside] the envelope.
+
+sort Which preposition fits? : into / during / between / without
+- The frog jumped ___ the pond. = into
+- The shop is ___ the bank and the bakery. = between
+- Nobody spoke ___ the test. = during
+- He went out in the rain ___ a coat. = without
+- She poured the milk ___ the jug. = into
+
+== g3-pronouns | Kinds of word | Pronouns
+! A pronoun stands in for a noun, so you don't have to keep saying it: he, she, it, they, we, us, him, them. Mine, yours, his, hers, ours and theirs show who owns something.
+
+pick Click on the pronoun.
+- Ben dropped the plate and [it] smashed.
+- [They] built an enormous sandcastle.
+- Please give [me] the scissors.
+- Grandma waved, so Dad waved back at [her].
+- Can [you] hear the waves?
+
+sort Which pronoun could take the place of the underlined words? : he / she / it / they
+- [The twins] share a bedroom. = they
+- [My uncle] drives a lorry. = he
+- [The washing machine] is broken. = it
+- [My grandmother] keeps bees. = she
+- [Ravi and Jess] are late. = they
+- [The enormous old tree] fell down. = it
+
+pick Click on the word that shows who owns something.
+- That red bicycle is [mine].
+- Are these muddy boots [yours]?
+- The house on the corner is [theirs].
+
+== g3-a-an | Kinds of word | A, an and the
+! Use "an" when the next word starts with a vowel sound, and "a" when it doesn't. Listen to the sound, not just the letter.
+
+sort Which word fits? : a / an
+- I ate ___ orange. = an
+- She saw ___ elephant at the zoo. = an
+- He has ___ new bike. = a
+- It took us ___ hour to get there. = an
+> The h in "hour" is silent, so it starts with a vowel sound.
+- My aunt is wearing ___ uniform. = a
+> "Uniform" starts with a "y" sound, so it needs "a".
+- We found ___ old map. = an
+- There was ___ huge wave. = a
+- That was ___ honest answer. = an
+> The h in "honest" is silent, so it starts with a vowel sound.
+- He told us ___ interesting story. = an
+- There is ___ unicorn on her bag. = a
+> "Unicorn" starts with a "y" sound, so it needs "a".
+
+pick Click on the determiner. That is a word such as a, the, my, this or some, which comes before a noun.
+- He tripped over [the] step.
+- She borrowed [my] pencil.
+- [These] sandwiches taste strange.
+- [Every] child was laughing.
+
+== g3-sentence-kinds | Sentences | Four kinds of sentence
+! A statement tells you something. A question asks something. A command tells someone to do something. An exclamation starts with What or How and shows strong feeling.
+
+sort What kind of sentence is this? : statement / question / command / exclamation
+- Shut the door quietly. = command
+- What a beautiful sunset it was! = exclamation
+> It starts with "What" and shows strong feeling, so it is an exclamation. It isn't asking anything.
+- How many legs does a spider have? = question
+- The train leaves at six o'clock. = statement
+- Stir the mixture for two minutes. = command
+- How fast that cheetah runs! = exclamation
+> It starts with "How" and shows strong feeling, so it is an exclamation. It isn't asking anything.
+- Where have you put my keys? = question
+- Penguins cannot fly. = statement
+- Put your books away. = command
+- What a lot of noise you are making! = exclamation
+- Is it time for lunch? = question
+- My brother collects fossils. = statement
+
+== g3-clauses | Sentences | Clauses
+! A clause has a verb in it. A main clause makes sense on its own. A subordinate clause doesn't: it needs the rest of the sentence.
+
+sort Is the underlined part a main clause or a subordinate clause? : main clause / subordinate clause
+- [When the bell rang], we lined up. = subordinate clause
+- We stayed inside [because it was icy]. = subordinate clause
+- [The children cheered] when the magician appeared. = main clause
+- If you are cold, [you can borrow my jumper]. = main clause
+- Although it was late, [nobody felt tired]. = main clause
+- He brushed his teeth [before he went to bed]. = subordinate clause
+- [I like this book] because it is funny. = main clause
+- [While Dad was cooking], the phone rang. = subordinate clause
+
+choose Which of these is a sentence on its own?
++ The wind howled.
+- When the wind howled.
+- Because the wind was strong.
+- The cold, howling wind.
+> "The wind howled." has a verb and makes sense by itself.
+
+choose Which ending makes a whole sentence? "After we finished lunch, ___"
++ we played cards.
+- in the garden.
+- and the pudding.
+- because we ate.
+> It needs a main clause, with someone doing something, that makes sense on its own.
+
+choose Which of these has a subordinate clause in it?
++ We laughed because the clown fell over.
+- We laughed at the silly clown.
+- We laughed and we clapped.
+- The clown was very funny.
+> "Because the clown fell over" doesn't make sense on its own, so it is a subordinate clause.
+
+== g3-fronted | Sentences | Fronted adverbials
+! A fronted adverbial comes at the start of a sentence and tells you when, where or how. A comma goes after it.
+
+fix Put in the missing comma. : ,
+- Later that day, we went to the beach.
+- Behind the shed, a fox was sleeping.
+- Without a sound, the owl swooped down.
+- Before breakfast, Dad went for a run.
+- In the middle of the night, I heard a bang.
+- As quickly as he could, Sam packed his bag.
+- At the bottom of the sea, a wreck lay hidden.
+
+choose Which sentence starts with a fronted adverbial?
++ Early in the morning, the birds began to sing.
+- The birds began to sing early in the morning.
+- The birds sang and the sun rose.
+- Morning is my favourite time.
+> "Early in the morning" tells you when, and it comes first.
+
+choose Which sentence starts with a fronted adverbial?
++ Deep in the cave, something growled.
+- Something growled deep in the cave.
+- The cave was deep and dark.
+- Caves can be dangerous places.
+> "Deep in the cave" tells you where, and it comes first.
+
+sort What does the fronted adverbial tell you? : when / where / how
+- [Last Tuesday], we had a visitor. = when
+- [Under the bridge], a troll was waiting. = where
+- [With great care], she lit the candles. = how
+- [Every winter], the lake freezes. = when
+
+== g3-noun-phrases | Sentences | Noun phrases
+! A noun phrase is a noun with the words that go with it, such as "the old wooden boat with a hole in it".
+
+pick Click on every word in the noun phrase that tells you what the dog chased.
+- The dog chased [a] [fat] [grey] [pigeon].
+
+pick Click on every word in the noun phrase that tells you what she wore.
+- She wore [a] [long] [purple] [coat].
+
+pick Click on every word in the noun phrase that tells you what we saw.
+- We saw [the] [tallest] [building] yesterday.
+
+choose Which is the longest noun phrase in "The strict teacher with curly hair shouted"?
++ The strict teacher with curly hair
+- The strict teacher
+- curly hair shouted
+- teacher with curly hair shouted
+> All of those words go with the noun "teacher". "Shouted" is the verb, so it is not part of it.
+
+choose Which of these is a noun phrase?
++ the slippery green frog
+- jumped into the pond
+- very slowly
+- because it was wet
+> The words "the slippery green" all go with the noun "frog".
+
+choose Which of these is a noun phrase?
++ my best friend from school
+- ran all the way home
+- after the party
+- quite suddenly
+> The words all go with the noun "friend".
+
+choose Which noun phrase tells you the most about the house?
++ the crooked house at the top of the hill
+- the crooked house
+- that house
+- a small house
+> It tells you what the house is like and where it is.
+
+choose The capitals should show just the noun phrase. Which one is right?
++ THE LITTLE BLUE BOAT sank.
+- The little blue BOAT SANK.
+- THE LITTLE blue boat sank.
+- The little BLUE BOAT SANK.
+> "The little blue" all goes with the noun "boat". "Sank" is the verb.
+
+choose Which words could you add to make this noun phrase longer? "the castle ___"
++ with a ruined tower
+- fell down
+- is very old
+- quickly
+> "The castle with a ruined tower" is still just a thing. The others start to say what it does or is.
+
+choose Which words could you add to make this noun phrase longer? "a girl ___"
++ in a yellow raincoat
+- was running
+- shouted loudly
+- quietly
+> "A girl in a yellow raincoat" is still just a person. The others start to say what she did.
+
+== g3-past | Verbs | Past tense
+! The past tense tells you what has already happened. Many verbs add -ed, but some change completely, such as go and went.
+
+type Type the word in brackets in the past tense.
+- Yesterday, we ___ to the museum. (go) = went
+- Last night, I ___ a strange noise. (hear) = heard
+- She ___ all of her sandwiches. (eat) = ate
+- He ___ the ball over the fence. (throw) = threw
+- We ___ a den in the woods last week. (build) = built
+- The bird ___ away when we came near. (fly) = flew
+- Mum ___ me a new coat last winter. (buy) = bought
+- They ___ in the sea yesterday. (swim) = swam
+- I ___ my grandma a letter last week. (write) = wrote
+- The baby ___ until noon. (sleep) = slept
+
+choose Which sentence is in the past tense?
++ We caught three fish.
+- We are catching fish.
+- We catch fish every week.
+- We will catch some fish.
+> "Caught" tells you it has already happened.
+
+choose Which sentence is in the present tense?
++ The kettle is boiling.
+- The kettle boiled.
+- The kettle was boiling.
+- The kettle had boiled.
+> "Is boiling" tells you it is happening now.
+
+== g3-perfect | Verbs | Has and have
+! The present perfect uses has or have with a verb, such as "I have finished". It tells you about something that happened before now and still matters.
+
+sort Which word fits? : has / have
+- She ___ lost her front tooth. = has
+- We ___ eaten all the biscuits. = have
+- The twins ___ grown taller. = have
+- My hamster ___ escaped again. = has
+- I ___ never been to Wales. = have
+
+type Type the word in brackets so that it fits after has or have.
+- He has ___ his homework. (do) = done
+- They have ___ to the shops. (go) = gone || been
+- I have ___ that film twice. (see) = seen
+- She has ___ her leg. (break) = broken
+- We have ___ a new song. (write) = written
+- The dog has ___ my slipper. (eat) = eaten
+
+choose Which sentence uses the present perfect?
++ Isla has found her keys.
+- Isla found her keys.
+- Isla is finding her keys.
+- Isla will find her keys.
+> The present perfect needs "has" or "have" before the verb: "has found".
+
+== g3-standard | Verbs | We were, not we was
+! In standard English, the verb has to match who is doing it: I was, you were, he was, we were, they were. "Did" goes on its own, and "done" needs has or have.
+
+sort Which word is right in standard English? : was / were
+- We ___ playing in the garden. = were
+- The dogs ___ barking all night. = were
+- I ___ the last one to finish. = was
+- You ___ standing on my foot. = were
+- She ___ very pleased. = was
+
+sort Which word is right in standard English? : did / done
+- I ___ all my chores yesterday. = did
+> "Done" needs has or have before it. There isn't one here, so it is "did".
+- He has ___ a brilliant drawing. = done
+> There is a "has" before it, so it is "done".
+- They ___ their best in the match. = did
+> "Done" needs has or have before it. There isn't one here, so it is "did".
+
+choose Which sentence is in standard English?
++ We saw a hedgehog last night.
+- We seen a hedgehog last night.
+- We sawed a hedgehog last night.
+- We see a hedgehog last night.
+> "Seen" needs has or have before it, so it is "we saw".
+
+choose Which sentence is in standard English?
++ I don't want any peas.
+- I don't want no peas.
+- I doesn't want any peas.
+- I ain't want no peas.
+> "Don't" already means "not", so it goes with "any" and not "no".
+
+choose Which sentence is in standard English?
++ Those shoes are too small.
+- Them shoes are too small.
+- Them shoes is too small.
+- Those shoes is too small.
+> It is "those shoes", and more than one shoe needs "are".
+
+== g3-sentences | Punctuation | Capital letters and full stops
+! A sentence starts with a capital letter and ends with a full stop, a question mark or an exclamation mark. Names, places, days, months and the word I have capital letters too.
+
+fix Put in the missing capital letters and the mark at the end.
+- my cat is called biscuit => My cat is called Biscuit.
+- we are going to france in july => We are going to France in July.
+- where do you live => Where do you live?
+- on monday i have a piano lesson => On Monday I have a piano lesson. || On Monday, I have a piano lesson.
+- how old is your sister => How old is your sister?
+- mr patel lives in leeds => Mr Patel lives in Leeds.
+- can i have a drink => Can I have a drink?
+- the river thames flows through london => The River Thames flows through London. || The river Thames flows through London.
+- my birthday is in october => My birthday is in October.
+- why is the sky blue => Why is the sky blue?
+
+choose Which sentence has its capital letters in the right places?
++ Last Friday, Amir went to Cardiff.
+- Last friday, Amir went to cardiff.
+- last Friday, Amir went to Cardiff.
+- Last Friday, amir went to Cardiff.
+> The first word, the day, the name and the place all need capital letters.
+
+== g3-speech | Punctuation | Speech marks
+! Speech marks go round exactly the words that are spoken, with the comma, question mark or full stop that ends the speech inside them.
+
+fix Put in the missing speech marks. : "
+- "Come here," said Mum.
+- "Where is my hat?" asked Tom.
+- "I'm starving!" shouted Priya.
+- Dad said, "Put your boots on."
+- The girl whispered, "Don't wake the baby."
+- "We're nearly there," said Grandpa.
+- "Stop!" yelled the guard.
+- Ella asked, "Can I stroke your dog?"
+- "It wasn't me," said Jack.
+- The wizard cried, "You will never find it!"
+
+choose Which sentence is punctuated correctly?
++ "Hurry up," said Leo.
+- "Hurry up", said Leo.
+- "Hurry up, said Leo."
+- "Hurry up" said Leo.
+> The comma goes inside the speech marks, and the marks go only round the words Leo says.
+
+choose Which sentence is punctuated correctly?
++ "What time is it?" asked Nan.
+- "What time is it"? asked Nan.
+- "What time is it? asked Nan."
+- What time is it? "asked Nan."
+> The question mark goes inside the speech marks, and the marks go only round the words Nan says.
+
+== g3-short | Punctuation | Apostrophes for missing letters
+! When two words are squashed together, the apostrophe goes where the letters are missing: do not becomes don't.
+
+type Type the short way to write the words in brackets, with its apostrophe.
+- I ___ find my socks. (cannot) = can't
+- ___ going to be late. (We are) = We're
+- She ___ like cheese. (does not) = doesn't
+- ___ raining again. (It is) = It's
+- They ___ finished yet. (have not) = haven't
+- ___ my best friend. (You are) = You're
+- He ___ listening. (was not) = wasn't
+- I think ___ be sunny tomorrow. (it will) = it'll
+- We ___ wait to see you. (could not) = couldn't
+- ___ never been on a boat. (I have) = I've
+- They ___ come with us. (will not) = won't
+> "Will not" is an odd one: it changes to "won't".
+
+choose What does "they're" mean in "They're over there"?
++ they are
+- they were
+- their
+- they have
+> The apostrophe shows that the "a" of "are" is missing.
+
+== g3-own | Punctuation | Apostrophes for owning
+! For one owner, add 's: the dog's bowl. If a plural already ends in s, just add an apostrophe: the dogs' bowls. If it doesn't, add 's: the children's toys.
+
+fix Put in the missing apostrophe. : '
+- The cat's tail is fluffy.
+- I borrowed Hassan's ruler.
+- The baby's pram has a flat tyre.
+- We found the children's coats.
+- My sister's room is a mess. || My sisters' room is a mess.
+- The lion's roar was deafening. || The lions' roar was deafening.
+- That is the men's changing room.
+
+type Type the word in brackets with its apostrophe, to show who owns it. There is more than one of them.
+- All of the ___ bikes were stolen. (boys) = boys'
+> "Boys" is a plural that already ends in s, so just add an apostrophe.
+- The ___ staffroom is upstairs. (teachers) = teachers'
+> "Teachers" is a plural that already ends in s, so just add an apostrophe.
+- My ___ house is by the sea. (grandparents) = grandparents'
+> "Grandparents" is a plural that already ends in s, so just add an apostrophe.
+
+choose Which one means that one girl owns the scarves?
++ the girl's scarves
+- the girls' scarves
+- the girls scarves
+- the girls scarve's
+> One girl owns them, so add 's to "girl".
+
+choose Which sentence is right?
++ The apples are ripe.
+- The apple's are ripe.
+- The apples' are ripe.
+- The apples are ripe's.
+> There is just more than one apple. Nobody owns anything, so there is no apostrophe.
+
+== g3-commas | Punctuation | Commas in a list
+! Put a comma between the things in a list, but not usually before the last "and".
+
+fix Put in the missing comma. : ,
+- We bought eggs, milk and bread. || We bought eggs, milk, and bread.
+- I like football, tennis and cricket. || I like football, tennis, and cricket.
+- She packed socks, shorts and a hat. || She packed socks, shorts, and a hat.
+- The flag is red, white and blue. || The flag is red, white, and blue.
+
+fix Put in both missing commas. : ,
+- We saw lions, tigers, bears and wolves. || We saw lions, tigers, bears, and wolves.
+- Mix the flour, sugar, butter and eggs. || Mix the flour, sugar, butter, and eggs.
+- Mia, Noah, Zain and Lily are in my team. || Mia, Noah, Zain, and Lily are in my team.
+- You will need glue, paper, string and paint. || You will need glue, paper, string, and paint.
+
+choose Which sentence has its commas in the right places?
++ I need a pen, a ruler, some glue and some card.
+- I need, a pen a ruler, some glue and some card.
+- I need a pen, a ruler, some glue and, some card.
+- I need a pen a ruler, some glue and some, card.
+> The commas go between the things in the list.
+
+choose Which sentence has its commas in the right places?
++ The market sells fish, fruit, flowers and cheese.
+- The market, sells fish fruit flowers and cheese.
+- The market sells, fish, fruit, flowers and cheese.
+- The market sells fish, fruit, flowers and, cheese.
+> The commas go between the things in the list, and not before the first one.
+
+== g3-families | Words | Word families
+! Words in the same family share a root and are linked in meaning, such as solve, solution and dissolve.
+
+choose Which word is in the same family as "sign"?
++ signature
+- sing
+- sight
+- singer
+> A signature is your name, signed by you.
+
+choose Which word is in the same family as "hero"?
++ heroic
+- heron
+- here
+- herd
+> "Heroic" means like a hero.
+
+choose Which word is in the same family as "medicine"?
++ medical
+- medal
+- middle
+- melody
+> "Medical" means to do with medicine and doctors.
+
+choose Which word is in the same family as "act"?
++ reaction
+- attic
+- fact
+- pact
+> A reaction is how you act because of something.
+
+choose Which word is in the same family as "family"?
++ familiar
+- famine
+- famous
+- fumble
+> Something familiar is as well known to you as your family.
+
+choose Which word does NOT belong in this family?
++ bicycle
+- telephone
+- microphone
+- phonics
+> Telephone, microphone and phonics all have "phon", which means sound.
+
+choose Which word does NOT belong in this family?
++ night
+- light
+- lighten
+- lightning
+> Light, lighten and lightning are all to do with light.
+
+choose Which word is in the same family as "circle"?
++ circular
+- certain
+- curtain
+- cereal
+> "Circular" means shaped like a circle.
+
+choose Which word is in the same family as "real"?
++ unrealistic
+- reel
+- realm
+- rely
+> "Unrealistic" means not like real life.
+
+choose Which word is in the same family as "write"?
++ handwriting
+- wrist
+- right
+- wriggle
+> Handwriting is what you write by hand.
+
+choose The words "submarine", "marine" and "mariner" share a root. What is it to do with?
++ the sea
+- being under something
+- fighting
+- travelling fast
+> "Mar" comes from the Latin word for sea.
+
+== g3-prefixes | Words | Prefixes
+! A prefix goes at the front of a word and changes its meaning. Un-, dis-, mis- and in- can mean not or wrongly, re- means again, and anti- means against.
+
+type Type the word that means the opposite, by adding a prefix.
+- Please don't be ___. (the opposite of kind) = unkind
+- The magician made the rabbit ___. (the opposite of appear) = disappear
+- That answer is ___. (the opposite of correct) = incorrect
+- It is ___ to walk through a wall. (the opposite of possible) = impossible
+- I ___ with you. (the opposite of agree) = disagree
+- Mum had to ___ the suitcase. (the opposite of pack) = unpack
+
+sort Which prefix fits? : re / mis / super / sub
+- We got lost because I ___read the map. = mis
+> "Misread" means read wrongly.
+- Can you ___fill my glass, please? = re
+> "Refill" means fill again.
+- The ___marine dived under the ice. = sub
+> "Sub-" means under.
+- She has ___human strength. = super
+> "Superhuman" means more than human.
+
+choose What does "antifreeze" stop?
++ something from freezing
+- something from melting
+- something from freezing twice
+- something from getting wet
+> "Anti-" means against.

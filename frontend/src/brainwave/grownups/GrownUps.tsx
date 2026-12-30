@@ -8,6 +8,7 @@ import { createFamilyApi } from '../api'
 import { APP_NAME } from '../name'
 import { Loading, Problem } from '../ui'
 import { CheckWords } from './CheckWords'
+import { CurriculumPage } from './CurriculumPage'
 import { FamilyContext, useFamily } from './family'
 import { ProgressPage } from './ProgressPage'
 import { ScanWords } from './ScanWords'
@@ -97,6 +98,7 @@ export function Pages({ onSignOut }: { onSignOut: () => void }) {
     page = (
       <Routes>
         <Route path="/" element={needsChild ?? <ProgressPage family={held} />} />
+        <Route path="/curriculum" element={needsChild ?? <CurriculumPage family={held} />} />
         <Route path="/scan" element={needsChild ?? <ScanWords family={held} />} />
         <Route path="/check" element={<CheckWords />} />
         <Route path="/stories" element={<Stories family={held} />} />
@@ -112,6 +114,7 @@ export function Pages({ onSignOut }: { onSignOut: () => void }) {
         <Link to="/" className="bw-logo" aria-label={`${APP_NAME}, back to the game`}>{APP_NAME}</Link>
         <nav aria-label="Main" className="bw-nav">
           <NavLink to={BASE} end>Progress</NavLink>
+          <NavLink to={`${BASE}/curriculum`}>Curriculum</NavLink>
           <NavLink to={`${BASE}/scan`}>Scan words</NavLink>
           <NavLink to={`${BASE}/check`}>Listen</NavLink>
           <NavLink to={`${BASE}/stories`}>Stories</NavLink>

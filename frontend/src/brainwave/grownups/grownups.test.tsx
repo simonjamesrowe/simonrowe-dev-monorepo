@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { FamilyApi } from '../api'
-import type { Family, FamilyChild, FamilyWord, ListedStory, WholeStory } from '../types'
+import type { Curriculum, Family, FamilyChild, FamilyWord, ListedStory, WholeStory } from '../types'
 import { FamilyContext } from './family'
 import { Gate, Pages } from './GrownUps'
 
@@ -18,8 +18,9 @@ const word = (over: Partial<FamilyWord> = {}): FamilyWord => ({
 })
 const child = (over: Partial<FamilyChild> = {}): FamilyChild => ({
   id: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, scanDay: 'FRIDAY', words: [], wordsAddedOn: null, choosing: false,
-  storyWeeks: 5, ...over,
+  storyWeeks: 5, stopsAt: null, topic: null, ...over,
 })
+const NONE = { skills: { strands: [], got: 0, total: 29, testSize: 8 }, mistakes: [] }
 const FAMILY: Family = {
   reminderEmail: null, children: [child(), child({ id: 'zig', nickname: 'Ziggy', mascot: 'owl', year: 6, scanDay: 'MONDAY' })],
   devices: [], voiceReady: true, voiceCharacters: 1200, voiceLimit: 200000,
@@ -28,7 +29,7 @@ const FAMILY: Family = {
 function open(path: string, over: Partial<Record<keyof FamilyApi, unknown>> = {}, family = FAMILY, onSignOut = vi.fn()) {
   const api = {
     family: vi.fn().mockResolvedValue(family),
-    progress: vi.fn().mockResolvedValue({ need: 0, got: 0, shiny: 0, days: [], mistakes: [], maths: { skills: { strands: [], got: 0, total: 29, testSize: 8 }, mistakes: [] }, reading: { read: 0, finished: 0, weeksLeft: 5, skills: [], mistakes: [] } }),
+    progress: vi.fn().mockResolvedValue({ need: 0, got: 0, shiny: 0, days: [], mistakes: [], maths: NONE, grammar: NONE, papers: [], reading: { read: 0, finished: 0, weeksLeft: 5, skills: [], mistakes: [] } }),
     addWords: vi.fn().mockResolvedValue(family),
     ...over,
   } as unknown as FamilyApi
@@ -147,7 +148,7 @@ describe('setting up', () => {
     expect(screen.getByText(/They choose their own three secret pictures/)).toBeInTheDocument()
     await userEvent.click(add)
     await waitFor(() => expect(api.addChild).toHaveBeenCalledWith({
-      nickname: 'Pip', mascot: 'fox', year: 6, scanDay: 'MONDAY',
+      nickname: 'Pip', mascot: 'fox', year: 6, scanDay: 'MONDAY', stopsAt: null,
     }))
   })
 
@@ -205,7 +206,7 @@ it('shows how a child is getting on with maths and reading, fractions and all', 
         skills: { strands: [{ name: 'Fractions', skills: [skill, { ...skill, key: 'z', name: 'Never tried', state: 'NEED', started: false }] }], got: 1, total: 29, testSize: 8 },
         mistakes: [{ skill: 'Adding fractions', question: '{1/5} + {2/5} = ?', typed: null, answer: '{3/5}', day: '2026-12-29', rightSince: false }],
       },
-      reading: {
+      grammar: NONE, papers: [], reading: {
         read: 1, finished: 0, weeksLeft: 2, skills: [{ name: 'Prove it', asked: 4, right: 3 }],
         mistakes: [{ story: 'The Kite', skill: 'Prove it', question: 'Which sentence shows it?', typed: null, answer: 'Up it went.', day: '2026-12-29', rightSince: true }],
       },
@@ -215,10 +216,10 @@ it('shows how a child is getting on with maths and reading, fractions and all', 
   expect(screen.getByRole('listitem')).toHaveTextContent('Adding fractions Got it')
   const row = screen.getByRole('row', { name: /Adding fractions/ })
   expect(row).toHaveTextContent('1/5 + 2/5 = ?')
-  expect(row).toHaveTextContent('Shown how')
+  expect(row).toHaveTextContent('No answer')
   expect(screen.getByText(/Reading: 1 story read, 0 with every question right/)).toBeInTheDocument()
   expect(screen.getByRole('row', { name: 'Prove it 4 3' })).toBeInTheDocument()
-  expect(screen.getByRole('row', { name: /The Kite.*Asked to see it Up it went\..*Yes/ })).toBeInTheDocument()
+  expect(screen.getByRole('row', { name: /The Kite.*No answer Up it went\..*Yes/ })).toBeInTheDocument()
 })
 
 describe('signing in', () => {
@@ -292,4 +293,55 @@ describe('stories', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Put this question back' }))
     expect(api.takeOutQuestion).toHaveBeenLastCalledWith('kite', 1, false)
   })
+})
+
+describe('trying the game as a child', () => {
+  it('opens the game on a copy, with the child’s token and nothing else changed', async () => {
+    const { api } = open('/grown-ups', { tryAs: vi.fn().mockResolvedValue({ token: 'trying' }) })
+    await userEvent.click(await screen.findByRole('button', { name: 'See what Pip sees' }))
+    await waitFor(() => expect(sessionStorage.getItem('brainwave.child')).toBe('trying'))
+    expect(api.tryAs).toHaveBeenCalledWith('pip')
+    expect(localStorage.getItem('brainwave.laptop')).toBeNull()
+  })
+
+  it('saves everything held about them as a file with their name', async () => {
+    const saved: string[] = []
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function save(this: HTMLAnchorElement) { saved.push(this.download) })
+    open('/grown-ups', { download: vi.fn().mockResolvedValue(new Blob(['zip'])) })
+    await userEvent.click(await screen.findByRole('button', { name: 'Download Pip’s data' }))
+    await waitFor(() => expect(saved).toEqual(['Pip.zip']))
+    click.mockRestore()
+  })
+})
+
+describe('choosing what comes next', () => {
+  const CURRICULUM: Curriculum = {
+    spelling: [{ key: 'dis', name: 'Words that start with dis', met: 4, got: 3 }],
+    maths: { got: 1, total: 2, testSize: 8, strands: [{ name: 'Fractions', skills: [
+      { key: 'y3-shaded', name: 'Fractions of a shape', notepad: false, state: 'GOT', started: true },
+      { key: 'y3-equal', name: 'Fractions that are the same', notepad: false, state: 'NEED', started: false },
+    ] }] },
+    grammar: NONE.skills, reading: [{ name: 'Find it', asked: 0, right: 0 }],
+  }
+
+  it('shows everything in the curriculum, and sets one thing as next', async () => {
+    const chosen = { ...FAMILY, children: [child({ topic: { subject: 'MATHS', key: 'y3-equal', name: 'Fractions that are the same' } })] }
+    const { api } = open('/grown-ups/curriculum', { curriculum: vi.fn().mockResolvedValue(CURRICULUM), setTopic: vi.fn().mockResolvedValue(chosen) })
+    expect(await screen.findByText('3 of 4')).toBeInTheDocument()
+    expect(screen.getByText('Known')).toBeInTheDocument()
+    expect(screen.getByText('The game is choosing what comes next.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Set Fractions that are the same as next' }))
+    expect(api.setTopic).toHaveBeenCalledWith('pip', { subject: 'MATHS', key: 'y3-equal' })
+    expect(await screen.findByRole('button', { name: 'Let the game choose' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Let the game choose' }))
+    expect(api.setTopic).toHaveBeenLastCalledWith('pip', null)
+  })
+})
+
+it('sets a finishing time', async () => {
+  const { api } = open('/grown-ups/settings', { changeChild: vi.fn().mockResolvedValue(FAMILY) })
+  await userEvent.click(await screen.findByRole('button', { name: 'Change Pip' }))
+  await userEvent.selectOptions(screen.getByLabelText(/Stop playing at/), '19:30')
+  await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
+  expect(api.changeChild).toHaveBeenCalledWith('pip', expect.objectContaining({ stopsAt: '19:30' }))
 })

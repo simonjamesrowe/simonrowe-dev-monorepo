@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Runs the reading game, by the same rules as {@link MathsService}: an answer sent twice pays
+ * Runs the reading game, by the same rules as {@link SkillGame}: an answer sent twice pays
  * once, and neither the answer nor where to find it is sent until the question is over.
  */
 @Service
@@ -84,6 +84,11 @@ public class ReadingService {
    */
   public record Question(int position, int go, String skill, Ask ask, String text,
       List<String> choices, String hint, List<Integer> look) {
+
+    static Question first(final int position, final StoryQuestion asked) {
+      return new Question(position, 1, asked.type().label(), asked.ask(), asked.text(),
+          asked.choices(), null, List.of());
+    }
   }
 
   /** The answer, why, and the sentences that show it. */
@@ -154,7 +159,7 @@ public class ReadingService {
 
   /** Opens a story: the one chosen, or the one to read next. */
   RoundView start(final Player player, final String storyId) {
-    final Child child = play.child(player);
+    final Child child = play.starting(player);
     final Map<String, Past> past = StoryPlanner.past(shelf.firstGoes(child.id()));
     final List<Story> stories = shelf.forChild(child);
     final LocalDate today = SchoolDay.today(clock);
@@ -172,13 +177,16 @@ public class ReadingService {
               new ResponseStatusException(HttpStatus.NOT_FOUND, "There is no such story"));
     }
     final List<StoryQuestion> questions = StoryPlanner
-        .questions(chosen, past.get(chosen.id()), today).stream().map(question -> {
-          final List<String> choices = new ArrayList<>(question.choices());
-          Collections.shuffle(choices, random);
-          return question.withChoices(choices);
-        }).toList();
+        .questions(chosen, past.get(chosen.id()), today).stream().map(this::mixed).toList();
     return view(mongo.save(new ReadingRound(child.id(), UUID.randomUUID().toString(),
         chosen.id(), questions, 0, clock.instant())));
+  }
+
+  /** The question with its choices in another order, because the right one is stored first. */
+  StoryQuestion mixed(final StoryQuestion question) {
+    final List<String> choices = new ArrayList<>(question.choices());
+    Collections.shuffle(choices, random);
+    return question.withChoices(choices);
   }
 
   /** The story being read, or null when none has been started. */
@@ -214,12 +222,7 @@ public class ReadingService {
       if (given.note() != null) {
         return new Answered(null, given.note(), null, 0, false, true, view(round));
       }
-      final int worth = (go == 1 ? Points.FIRST_GO : Points.SECOND_LOOK) * WORTH;
-      attempt = record(new ReadingAttempt(id, child.familyId(), child.id(), roundId, position,
-          go, story.id(), story.title(), question.number(), question.type(), question.text(),
-          question.answer(story), given.words(), given.right(),
-          given.right() ? points.allowed(child.id(), worth) : 0,
-          SchoolDay.today(clock).toString(), clock.instant()));
+      attempt = record(child, roundId, position, go, story, question, given);
     }
     // As in PlayService, everything below can be done twice with the same result.
     points.add("reading:" + id, child, attempt.points(), "reading");
@@ -236,6 +239,48 @@ public class ReadingService {
     }
     return new Answered(attempt.right(), null, again ? null : explain(question, story),
         attempt.points(), finished, again, current(player));
+  }
+
+  /**
+   * Counts one answer from a timed paper as a first go. Doing it again changes nothing.
+   *
+   * @param typed what was answered, or null when it was left out
+   */
+  ReadingAttempt count(final Child child, final String paperId, final int position,
+      final String storyId, final StoryQuestion question, final String typed) {
+    ReadingAttempt attempt =
+        mongo.findById(Attempt.id(paperId, position, 1), ReadingAttempt.class);
+    if (attempt == null) {
+      final Story story = shelf.get(storyId);
+      attempt = record(child, paperId, position, 1, story, question,
+          onPaper(question, story, typed));
+    }
+    points.add("reading:" + attempt.id(), child, attempt.points(), "reading");
+    return attempt;
+  }
+
+  /** One answer on a paper, marked. */
+  Marked marked(final String storyId, final StoryQuestion question, final String typed) {
+    final Story story = shelf.get(storyId);
+    final Given given = onPaper(question, story, typed);
+    return new Marked(question.type().label(), question.text(), given.words(), given.right(),
+        explain(question, story));
+  }
+
+  private static Given onPaper(final StoryQuestion question, final Story story,
+      final String typed) {
+    final Given given =
+        typed == null ? new Given(null, false, null) : mark(question, story, typed.strip());
+    // A slip that a round would hand back is a wrong answer here.
+    return given.note() == null ? given : new Given(typed, false, null);
+  }
+
+  Text text(final String storyId) {
+    return text(shelf.get(storyId));
+  }
+
+  private static Text text(final Story story) {
+    return new Text(story.id(), story.title(), story.from(), story.verse(), story.paragraphs());
   }
 
   private static Given mark(final StoryQuestion question, final Story story, final String typed) {
@@ -278,7 +323,14 @@ public class ReadingService {
     return new Explained(question.answer(story), question.because(), question.evidence());
   }
 
-  private ReadingAttempt record(final ReadingAttempt attempt) {
+  private ReadingAttempt record(final Child child, final String roundId, final int position,
+      final int go, final Story story, final StoryQuestion question, final Given given) {
+    final int worth = (go == 1 ? Points.FIRST_GO : Points.SECOND_LOOK) * WORTH;
+    final ReadingAttempt attempt = new ReadingAttempt(Attempt.id(roundId, position, go),
+        child.familyId(), child.id(), roundId, position, go, story.id(), story.title(),
+        question.number(), question.type(), question.text(), question.answer(story),
+        given.words(), given.right(), given.right() ? points.allowed(child.id(), worth) : 0,
+        SchoolDay.today(clock).toString(), clock.instant());
     try {
       return mongo.insert(attempt);
     } catch (DuplicateKeyException sentTwice) {
@@ -293,8 +345,7 @@ public class ReadingService {
 
   private RoundView view(final ReadingRound round) {
     final Story story = shelf.get(round.storyId());
-    final Text text = new Text(story.id(), story.title(), story.from(), story.verse(),
-        story.paragraphs());
+    final Text text = text(story);
     if (round.finished()) {
       final Map<Integer, List<ReadingAttempt>> goes = mongo.find(Query.query(
           Criteria.where("childId").is(round.childId()).and("roundId").is(round.roundId())),
@@ -326,11 +377,8 @@ public class ReadingService {
     final List<Story> stories = shelf.forChild(child);
     final List<ReadingAttempt> lately =
         all.stream().filter(go -> go.day().compareTo(from) > 0).toList();
-    final List<SkillView> skills = Arrays.stream(Type.values()).map(type -> {
-      final List<ReadingAttempt> goes = lately.stream().filter(go -> go.type() == type).toList();
-      return new SkillView(type.label(), goes.size(),
-          (int) goes.stream().filter(ReadingAttempt::right).count());
-    }).filter(skill -> skill.asked() > 0).toList();
+    final List<SkillView> skills =
+        kinds(lately).stream().filter(skill -> skill.asked() > 0).toList();
     final List<Mistake> mistakes = lately.reversed().stream().filter(go -> !go.right())
         .limit(MAX_MISTAKES).map(go -> new Mistake(go.title(), go.type().label(), go.question(),
             go.typed(), go.answer(), go.day(), all.stream().anyMatch(later -> later.right()
@@ -339,6 +387,19 @@ public class ReadingService {
     return new Report(past.size(), (int) stories.stream()
         .filter(story -> past.containsKey(story.id()) && past.get(story.id()).finished(story))
         .count(), shelf.weeksLeft(child), skills, mistakes, lately);
+  }
+
+  /** How a child has done at every kind of question, asked or not. */
+  List<SkillView> kinds(final Child child) {
+    return kinds(shelf.firstGoes(child.id()));
+  }
+
+  private static List<SkillView> kinds(final List<ReadingAttempt> all) {
+    return Arrays.stream(Type.values()).map(type -> {
+      final List<ReadingAttempt> goes = all.stream().filter(go -> go.type() == type).toList();
+      return new SkillView(type.label(), goes.size(),
+          (int) goes.stream().filter(ReadingAttempt::right).count());
+    }).toList();
   }
 
   private static ResponseStatusException moved() {

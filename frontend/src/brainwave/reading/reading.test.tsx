@@ -8,7 +8,7 @@ import type { Cover, Home, ReadingAnswered, ReadingOverview, ReadingRound, Story
 
 const HOME: Home = {
   childId: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, week: 40, today: 40, dailyLimit: 150, best: 0, words: [],
-  again: 0, got: 0, shiny: 0, suggestion: 'NEW', testSize: 10, league: [], winners: [], playNext: ['READING', 'MATHS', 'SPELLING'],
+  again: 0, got: 0, shiny: 0, suggestion: 'NEW', testSize: 10, league: [], winners: [], playNext: ['READING', 'MATHS', 'SPELLING'], topic: null, closed: false, trying: false,
 }
 const cover = (over: Partial<Cover> = {}): Cover => ({
   id: 'kite', title: 'The Kite', about: 'A kite that will not fly.', from: 'A new story', got: 0, questions: 12, ...over,

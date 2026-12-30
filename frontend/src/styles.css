@@ -20317,6 +20317,8 @@ body:has(.brainwave-app) { background: #eaf2fb; }
   --bw-sun: #ffd65c;
   --bw-coral: #ffa98c;
   --bw-plum: #7b2d6b;
+  --bw-leaf: #bfe37f;
+  --bw-leaf-dark: #4c7a1c;
   --bw-amber: #ffb400;
   --bw-good: #177a45;
   --bw-bad: #b3261e;
@@ -20332,7 +20334,7 @@ body:has(.brainwave-app) { background: #eaf2fb; }
 .brainwave-app :is(h1, h2, p, ul, fieldset) { margin: 0; padding: 0; }
 .brainwave-app :is(ul) { list-style: none; }
 .brainwave-app fieldset { border: 0; min-width: 0; }
-.brainwave-app :is(button, input, select) { font: inherit; color: inherit; }
+.brainwave-app :is(button, input, select, textarea) { font: inherit; color: inherit; }
 .brainwave-app a { color: inherit; }
 .brainwave-app button { cursor: pointer; border: 0; padding: 0; background: none; }
 .brainwave-app button:disabled { cursor: default; }
@@ -20359,7 +20361,7 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 }
 .brainwave-app .bw-logo--big { font-size: clamp(24px, 6vw, 30px); padding-bottom: 13px; margin-bottom: 10px; }
 .bw-nav { display: flex; gap: 4px; margin-left: 10px; }
-.brainwave-app .bw-nav a { padding: 7px 14px; border-radius: 9px; font-weight: 700; text-decoration: none; }
+.brainwave-app .bw-nav a { padding: 7px 14px; border-radius: 9px; white-space: nowrap; font-weight: 700; text-decoration: none; }
 .brainwave-app .bw-nav a:hover { background: var(--bw-back); }
 .brainwave-app .bw-nav a[aria-current='page'] { background: var(--bw-ink); color: #fff; }
 .bw-me { margin-left: auto; display: flex; align-items: center; gap: 9px; font-weight: 700; white-space: nowrap; }
@@ -20388,12 +20390,15 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .bw-page--test { background: var(--bw-ink); }
 .bw-page--maths { background: var(--bw-coral); color: var(--bw-ink); }
 .bw-page--read { background: var(--bw-plum); }
+.bw-page--grammar { background: var(--bw-leaf); color: var(--bw-ink); }
+.bw-page--sats { background: var(--bw-ink); }
+.bw-page--topic { background: var(--bw-foil); color: var(--bw-ink); padding-block: 18px; margin-bottom: 16px; }
 .brainwave-app .bw-page--read .bw-btn { background: #fff; color: var(--bw-ink); box-shadow: none; }
 .brainwave-app .bw-page--read .bw-btn--line { background: none; color: #fff; box-shadow: inset 0 0 0 2px #fff; }
-.bw-page:not(.bw-page--again, .bw-page--maths) :focus-visible { outline-color: #fff; }
+.bw-page:not(.bw-page--again, .bw-page--maths, .bw-page--grammar, .bw-page--topic) :focus-visible { outline-color: #fff; }
 .bw-page .bw-note { color: var(--bw-ink); margin-top: 14px; }
 .bw-panel { background: var(--bw-card); border-radius: 18px; padding: 20px 22px; }
-.bw-page + .bw-page--maths, .bw-main > .bw-panel, .bw-main > .bw-duo:not(:first-child), .bw-main > .bw-trio, .bw-main > .bw-cols { margin-top: 16px; }
+.bw-main > .bw-panel, .bw-main > .bw-duo:not(:first-child), .bw-main > .bw-trio, .bw-main > .bw-cols { margin-top: 16px; }
 .bw-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .bw-trio .bw-page { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .bw-trio .bw-btn { margin-top: auto; }
@@ -20526,6 +20531,8 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .brainwave-app .bw-strands li { border-top: 1px solid var(--bw-line); }
 .brainwave-app .bw-strands ul { margin-top: 6px; }
 .brainwave-app .bw-strands button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 6px 8px; text-align: left; }
+.brainwave-app .bw-strands li { display: flex; align-items: center; }
+.brainwave-app .bw-strands .bw-film-link { flex: none; padding: 5px 9px; border-radius: 9px; background: var(--bw-back); font-size: 15px; font-weight: 700; white-space: nowrap; text-decoration: none; }
 .brainwave-app .bw-strands button:hover:enabled { background: var(--bw-back); }
 .brainwave-app .bw-strands :focus-visible { outline-offset: -3px; }
 .brainwave-app .bw-chip--shiny { background: var(--bw-foil); }
@@ -20570,6 +20577,47 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .bw-again li { display: grid; gap: 6px; padding: 16px 0; border-top: 1px solid var(--bw-line); }
 .bw-again .bw-method { background: var(--bw-back); }
 .brainwave-app .bw-tried { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 4px; }
+
+/* grammar. A sentence is set larger than the question about it, because it is what they look at. */
+.brainwave-app .bw-passage { font-size: clamp(22px, 3.4vw, 30px); line-height: 1.5; text-wrap: pretty; }
+.brainwave-app .bw-passage u { text-decoration-color: var(--bw-ink); }
+.bw-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 2px; padding: 14px; border-radius: 16px; background: var(--bw-card); }
+.brainwave-app .bw-pick button { padding: 5px 8px; border-radius: 9px; font-size: clamp(22px, 3.4vw, 30px); line-height: 1.3; }
+.brainwave-app .bw-pick button:hover { background: var(--bw-back); }
+.brainwave-app .bw-pick button[aria-pressed='true'] { background: var(--bw-ink); color: #fff; }
+.bw-fix { display: grid; gap: 8px; text-align: center; }
+.brainwave-app .bw-fix textarea { width: 100%; padding: 16px 18px; border: 0; border-bottom: 7px solid var(--bw-leaf-dark); border-radius: 16px; background: var(--bw-card); font-size: clamp(20px, 3vw, 26px); line-height: 1.5; field-sizing: content; resize: none; }
+
+/* films */
+.bw-film { max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+.bw-film__screen { position: relative; border-radius: 18px; overflow: hidden; }
+.bw-film__screen svg { display: block; width: 100%; height: auto; max-height: 62vh; stroke: #14284b; stroke-width: 3; font-family: var(--bw-text); font-weight: 700; }
+.brainwave-app .bw-film__start { position: absolute; inset: 0; margin: auto; width: 116px; height: 116px; border-radius: 50%; background: var(--bw-ink); color: #fff; font-size: 44px; line-height: 116px; padding-left: 8px; }
+.brainwave-app .bw-film__words { min-height: 3.1em; font-size: 21px; text-align: center; text-wrap: balance; }
+.brainwave-app .bw-film__controls { flex-wrap: nowrap; }
+.brainwave-app .bw-film__controls input { flex: 1; min-width: 0; height: 32px; accent-color: var(--bw-ink); }
+.bw-film__controls .bw-soft { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* SATs practice */
+.bw-papers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin-top: 16px; }
+.bw-papers .bw-panel { display: grid; gap: 12px; align-content: start; }
+.bw-papers p { min-height: 3em; }
+.brainwave-app .bw-small { font-size: 15px; margin-top: 14px; }
+.bw-sat { max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+.bw-sat--read { max-width: none; }
+.bw-sat__top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.bw-sat__clock { font: 400 26px/1 var(--bw-big); font-variant-numeric: tabular-nums; padding: 9px 14px; border-radius: 11px; background: var(--bw-card); }
+.bw-sat__clock--low { background: #ffe08a; }
+.bw-sat__strip { display: flex; flex-wrap: wrap; gap: 6px; }
+.brainwave-app .bw-sat__strip button { min-width: 36px; height: 36px; padding: 0 6px; border-radius: 9px; background: var(--bw-card); font-size: 16px; font-weight: 700; box-shadow: inset 0 0 0 2px var(--bw-line); }
+.brainwave-app .bw-sat__strip .bw-sat__done { background: #c4eed5; box-shadow: none; }
+.brainwave-app .bw-sat__strip [aria-current] { background: var(--bw-ink); color: #fff; }
+.bw-sat__form { display: grid; gap: 16px; }
+.brainwave-app .bw-ask h2 { font: 700 clamp(26px, 5vw, 42px)/1.3 var(--bw-text); text-wrap: balance; }
+
+/* a grown-up playing as a child */
+.bw-trying { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; padding: 8px 24px; background: #ffe08a; color: #14284b; font-weight: 700; }
+.brainwave-app .bw-trying .bw-btn { min-height: 38px; padding: 5px 16px; }
 
 /* reading */
 .bw-next { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
@@ -20676,6 +20724,12 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .bw-check__word { font-size: 20px; }
 .brainwave-app .bw-supply { margin-bottom: 16px; padding: 13px 22px; }
 .brainwave-app .bw-grownups .bw-story { font-size: 17px; line-height: 1.6; }
+.brainwave-app .bw-actions { margin: 12px 0 4px; }
+.bw-map { columns: 2 400px; column-gap: 32px; margin-top: 12px; }
+.bw-map section { break-inside: avoid; padding-bottom: 14px; }
+.brainwave-app .bw-map li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 3px 0; border-top: 1px solid var(--bw-line); break-inside: avoid; }
+.brainwave-app .bw-map .bw-link { white-space: nowrap; }
+.brainwave-app .bw-map__next { margin-bottom: 16px; }
 /* Beside its questions, so that "Show where" has somewhere to show. */
 .bw-beside { position: sticky; top: 16px; max-height: calc(100vh - 110px); overflow-y: auto; }
 .bw-beside .bw-story__para:first-child { margin-top: 0; }
@@ -20689,9 +20743,11 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 /* Kept in reach at the bottom, because a story and its questions are longer than the screen. */
 .bw-decide { position: sticky; bottom: 0; margin: 16px -24px -40px; padding: 14px 24px; background: var(--bw-card); border-top: 1px solid var(--bw-line); }
 
-@media (max-width: 960px) {
+@media (max-width: 1160px) {
   .bw-top { flex-wrap: wrap; }
-  .bw-nav { order: 3; width: 100%; margin: 0; }
+  .bw-nav { order: 3; flex-wrap: wrap; width: 100%; margin: 0; }
+}
+@media (max-width: 960px) {
   .bw-reading { grid-template-columns: minmax(0, 1fr); }
   .bw-reading > article, .bw-reading__ask { grid-column: 1; grid-row: auto; }
   .bw-reading__ask { position: static; max-height: none; }

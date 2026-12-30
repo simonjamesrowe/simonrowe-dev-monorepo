@@ -6,6 +6,7 @@ import type { Subject } from './types'
 const PLACES: Record<Subject, { to: string; label: string }> = {
   SPELLING: { to: '/', label: 'Do some spellings' },
   MATHS: { to: '/maths', label: 'Do some maths' },
+  GRAMMAR: { to: '/grammar', label: 'Do some grammar' },
   READING: { to: '/reading', label: 'Read a story' },
 }
 

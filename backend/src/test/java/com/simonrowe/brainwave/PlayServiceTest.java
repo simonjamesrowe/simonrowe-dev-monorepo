@@ -74,9 +74,9 @@ class PlayServiceTest extends AbstractIntegrationTest {
     mongo.updateMulti(new Query(),
         new Update().set("clip", new Clip("c.mp3", 1, 2, clock.instant())), Word.class);
     mongo.insert(new Child("pip", "family", "Pip", "fox", 3, "x", DayOfWeek.FRIDAY,
-        clock.instant()));
+        clock.instant(), null, null));
     mongo.insert(new Child("ziggy", "family", "Ziggy", "owl", 6, "x", DayOfWeek.MONDAY,
-        clock.instant()));
+        clock.instant(), null, null));
     words = new WordLibrary(brainwave, book, clock);
     play = new PlayService(brainwave, words, new Points(brainwave, clock), clock);
   }
@@ -95,7 +95,7 @@ class PlayServiceTest extends AbstractIntegrationTest {
 
   @Test
   void sameAnswerSentTwicePaysOnceAndReturnsTheSameResult() {
-    final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT);
+    final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT, null);
     final Answered first = right(PIP, round, 0);
     final Answered again = play.answer(PIP, round.roundId(), 0, 1, "something else");
 
@@ -108,7 +108,7 @@ class PlayServiceTest extends AbstractIntegrationTest {
 
   @Test
   void answerCutOffPartWayIsFinishedWhenSentAgain() {
-    final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT);
+    final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT, null);
     final String word = wordAt(PIP, 0);
     // As left by a crash straight after the answer was stored: no points, sticker or next word.
     mongo.insert(new Attempt(Attempt.id(round.roundId(), 0, 1), "family", "pip",
@@ -125,8 +125,8 @@ class PlayServiceTest extends AbstractIntegrationTest {
 
   @Test
   void onlyTheWordBeingAskedCanBeAnswered() {
-    final RoundView old = play.start(PIP, Kind.PRACTICE, Focus.NEXT);
-    final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT);
+    final RoundView old = play.start(PIP, Kind.PRACTICE, Focus.NEXT, null);
+    final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT, null);
 
     assertThatThrownBy(() -> right(PIP, old, 0)).as("a round replaced in another tab")
         .isInstanceOf(ResponseStatusException.class).hasMessageContaining("409");
@@ -140,7 +140,7 @@ class PlayServiceTest extends AbstractIntegrationTest {
   @Test
   void pointsStopAtTheDailyLimitButPlayingDoesNot() {
     for (int rounds = 0; rounds < 3; rounds++) {
-      final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT);
+      final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT, null);
       for (int position = 0; position < round.total(); position++) {
         assertThat(right(PIP, round, position).right()).isTrue();
       }
@@ -148,18 +148,18 @@ class PlayServiceTest extends AbstractIntegrationTest {
     assertThat(points(PIP)).isEqualTo(Points.DAILY_LIMIT);
 
     clock.add(Duration.ofDays(1));
-    right(PIP, play.start(PIP, Kind.PRACTICE, Focus.NEXT), 0);
+    right(PIP, play.start(PIP, Kind.PRACTICE, Focus.NEXT, null), 0);
     assertThat(points(PIP)).isEqualTo(Points.DAILY_LIMIT + 10);
   }
 
   @Test
   void wordStillKnownTwoWeeksLaterTurnsShinyOnce() {
-    final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT);
+    final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT, null);
     final String word = wordAt(PIP, 0);
     right(PIP, round, 0);
     clock.add(Duration.ofDays(14));
 
-    final RoundView later = play.start(PIP, Kind.PRACTICE, Focus.AGAIN);
+    final RoundView later = play.start(PIP, Kind.PRACTICE, Focus.AGAIN, null);
     assertThat(wordAt(PIP, 0)).isEqualTo(word);
     final Answered shiny = right(PIP, later, 0);
 
@@ -171,7 +171,7 @@ class PlayServiceTest extends AbstractIntegrationTest {
 
   @Test
   void testSaysNothingUntilTheEnd() {
-    final RoundView test = play.start(ZIGGY, Kind.TEST, Focus.NEXT);
+    final RoundView test = play.start(ZIGGY, Kind.TEST, Focus.NEXT, null);
     assertThat(test.total()).isEqualTo(20);
     assertThat(test.question().why()).isNull();
 
@@ -198,14 +198,14 @@ class PlayServiceTest extends AbstractIntegrationTest {
 
   @Test
   void reportedRecordingIsSkippedThenShownInstead() {
-    final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT);
+    final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT, null);
     final String word = wordAt(PIP, 0);
 
     assertThat(play.soundedWrong(PIP, round.roundId(), 0).question().position()).isEqualTo(1);
     assertThat(points(PIP)).isZero();
     assertThat(words.toHear("family")).extracting(Word::id).contains(word);
 
-    play.start(PIP, Kind.PRACTICE, Focus.NEXT);
+    play.start(PIP, Kind.PRACTICE, Focus.NEXT, null);
     assertThat(wordAt(PIP, 0)).isEqualTo(word);
     assertThat(play.current(PIP).question().clip()).isNull();
     assertThat(play.current(PIP).question().show()).isEqualTo(word);
@@ -213,9 +213,9 @@ class PlayServiceTest extends AbstractIntegrationTest {
 
   @Test
   void leagueRestartsOnMondayAndRemembersWhoWon() {
-    right(PIP, play.start(PIP, Kind.PRACTICE, Focus.NEXT), 0);
+    right(PIP, play.start(PIP, Kind.PRACTICE, Focus.NEXT, null), 0);
     clock.add(Duration.ofDays(7));
-    right(ZIGGY, play.start(ZIGGY, Kind.PRACTICE, Focus.NEXT), 0);
+    right(ZIGGY, play.start(ZIGGY, Kind.PRACTICE, Focus.NEXT, null), 0);
 
     final PlayService.Home home = play.home(ZIGGY);
     assertThat(home.league()).extracting(Points.LeagueRow::nickname)
@@ -235,6 +235,40 @@ class PlayServiceTest extends AbstractIntegrationTest {
 
     clock.add(Duration.ofDays(8));
     assertThat(words.currentSet("pip")).isEmpty();
-    assertThat(play.start(PIP, Kind.PRACTICE, Focus.SCHOOL).total()).isEqualTo(8);
+    assertThat(play.start(PIP, Kind.PRACTICE, Focus.SCHOOL, null).total()).isEqualTo(8);
+  }
+
+  @Test
+  void practisingOneSpellingPatternAsksOnlyItsWordsAndLetsTheTopicGo() {
+    final Child pip = mongo.findById("pip", Child.class);
+    mongo.updateFirst(WordLibrary.byId("pip"), new Update().set("topic",
+        new Child.Topic(Subject.SPELLING, "list-3-4", "The list")), Child.class);
+    final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT, "list-3-4");
+    for (int position = 0; position < round.total(); position++) {
+      assertThat(mongo.findById("pip", Child.class).topic()).isNotNull();
+      assertThat(words.known(pip).statutory()).contains(wordAt(PIP, position));
+      right(PIP, round, position);
+    }
+    assertThat(play.home(PIP).topic()).isNull();
+  }
+
+  @Test
+  void afterTheFinishingTimeNothingNewStartsUntilTheMorning() {
+    final RoundView round = play.start(PIP, Kind.PRACTICE, Focus.NEXT, null);
+    // The clock starts at ten in the morning.
+    mongo.updateFirst(WordLibrary.byId("pip"), new Update().set("stopsAt", "19:30"),
+        Child.class);
+    assertThat(play.home(PIP).closed()).isFalse();
+    clock.add(Duration.ofHours(10));
+
+    assertThat(play.home(PIP).closed()).isTrue();
+    assertThatThrownBy(() -> play.start(PIP, Kind.PRACTICE, Focus.NEXT, null))
+        .hasMessageContaining("That’s it for today");
+    assertThat(right(PIP, round, 0).points()).as("a round begun before can be finished")
+        .isEqualTo(10);
+    assertThat(play.home(ZIGGY).closed()).isFalse();
+
+    clock.add(Duration.ofHours(10));
+    assertThat(play.home(PIP).closed()).as("six in the morning").isFalse();
   }
 }
