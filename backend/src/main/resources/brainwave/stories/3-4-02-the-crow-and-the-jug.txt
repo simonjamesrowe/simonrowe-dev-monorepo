@@ -1,0 +1,122 @@
+The Crow and the Jug
+A fable by Aesop, told again
+There’s water in the jug, but it’s too far down to reach.
+
+It had not rained for a month.
+The stream was dry, the pond was cracked mud, and Crow was very thirsty.
+She flew over field after field, looking for something to drink.
+
+At last she spotted a tall jug on a garden wall.
+Crow landed beside it and looked in.
+Water glinted at the bottom!
+She pushed her head inside and stretched, but her beak could not reach.
+
+First she tried to push the jug over.
+She shoved it with her wings and she shoved it with her chest.
+It was much too heavy to tip.
+Then she thought about breaking it, but the water would only soak into the dusty ground.
+
+Crow sat on the wall and thought.
+Below her was a path made of small stones.
+Suddenly she had an idea.
+She picked up a pebble in her beak and dropped it into the jug.
+Plop!
+She dropped in another, and then another.
+
+A sparrow hopped over to watch.
+“You’re supposed to drink water,” he giggled, “not throw stones at it.”
+Crow was too busy to answer.
+
+Pebble by pebble, the water crept up the jug.
+The sun was low in the sky when it finally reached the top.
+Crow took a long, cool drink.
+
+Then she moved over and looked at the sparrow, who had stopped giggling.
+“There’s plenty left,” she said.
+
+---
+FIND Why was there so little to drink?
++ There had been no rain for a month.
+- The sparrow had drunk it all.
+- Someone had emptied the pond.
+- It had all turned to ice.
+@ It had not rained for a month
+> The first sentence tells you it had not rained for a month.
+
+FIND What was the first thing Crow did to try to get the water out?
++ She tried to push the jug over.
+- She dropped stones into the jug.
+- She broke the jug with her beak.
+- She asked the sparrow to help.
+@ First she tried to push the jug over
+> The word “First” tells you what she tried before anything else.
+
+INFER Why didn’t Crow break the jug?
++ The water would have been wasted.
+- She was afraid of getting wet.
+- The jug belonged to the sparrow.
+- She thought it was too pretty.
+@ the water would only soak into the dusty ground
+> If the jug broke, the water would soak into the ground before she could drink it.
+
+PROVE Which sentence shows that this took Crow a long time?
+@ The sun was low in the sky
+@ Pebble by pebble, the water crept up
+> The sun is low at the end of the day, so she had been working for hours.
+
+MEANING “Water glinted at the bottom!” What does glinted mean?
++ shone with little flashes of light
+- splashed about noisily
+- smelt fresh and clean
+- froze into ice
+@ Water glinted at the bottom
+> Light caught the water and made it flash, which is how she knew it was there.
+
+FIND Where did Crow get the pebbles from?
++ the path below the wall
+- the bottom of the pond
+- the dry stream
+- the sparrow’s nest
+@ Below her was a path
+> “Below her was a path made of small stones.”
+
+INFER Why did the water rise up the jug?
++ The pebbles took up space at the bottom.
+- It began to rain into the jug.
+- Crow poured more water in.
+- The sun made the water grow.
+@ Pebble by pebble, the water crept up
+> Each pebble pushed the water up a little, because they cannot both be in the same place.
+
+SUM_UP Which saying fits this story best?
++ Think, and don’t give up.
+- Look before you leap.
+- Too many cooks spoil the broth.
+- Birds of a feather flock together.
+> Crow stopped to think when pushing didn’t work, and then kept going until it did.
+
+MEANING Find one word in the third paragraph that means “pushed hard”, and copy it.
+= shoved
+@ She shoved it with her wings
+> “She shoved it with her wings and she shoved it with her chest.”
+
+INFER What did the sparrow think of Crow’s idea at first?
++ It was silly.
+- It was clever.
+- It was dangerous.
+- It was unkind.
+@ “You’re supposed to drink water,”
+> He giggled and made a joke about throwing stones at water.
+
+PROVE Which sentence shows that Crow was kind, even though the sparrow had laughed?
+@ “There’s plenty left,” she said
+@ Then she moved over and looked at the sparrow
+> She offered to share the water with him.
+
+AUTHOR Why does the author write “Pebble by pebble, the water crept up the jug”?
++ to show that it happened slowly, a little at a time
+- to show that the water was afraid of the pebbles
+- to show that Crow was in a hurry to finish
+- to show that the jug was moving along the wall
+@ Pebble by pebble, the water crept up
+> “Pebble by pebble” and “crept” both make it feel slow.

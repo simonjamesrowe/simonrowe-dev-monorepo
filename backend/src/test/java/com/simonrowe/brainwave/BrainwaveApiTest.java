@@ -17,11 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.simonrowe.AbstractIntegrationTest;
-import com.simonrowe.migration.changeunits.V076CreateBrainwave;
-import com.simonrowe.migration.changeunits.V077CreateBrainwaveMaths;
 import java.time.Instant;
 import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -306,6 +303,61 @@ class BrainwaveApiTest extends AbstractIntegrationTest {
         .formatted(round, position, go, typed);
   }
 
+  private void approveLion() throws Exception {
+    send(put(API + "/family/stories/the-lion-and-the-mouse").with(grownUp("a")),
+        "{\"status\":\"APPROVED\"}").andExpect(status().isOk());
+  }
+
+  @Test
+  void storyReachesChildOnlyOnceApprovedAndWithoutItsAnswers() throws Exception {
+    StoryBook.seed(mongo.template(), Instant.now());
+    final String child = addPip("a");
+    final String pip = signInPip(setUpLaptop("a"), child);
+
+    mockMvc.perform(get(API + "/family/stories")).andExpect(status().isUnauthorized());
+    mockMvc.perform(get(API + "/family/stories").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(status().isUnauthorized());
+    mockMvc.perform(get(API + "/family/stories").with(jwt())).andExpect(status().isForbidden());
+    asChild(get(API + "/play/reading").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.next").isEmpty());
+    asChild(get(API + "/play/reading/rounds/current").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(status().isNoContent());
+    mockMvc.perform(get(API + "/family").with(grownUp("a"))).andExpect(status().isOk())
+        .andExpect(jsonPath("$.children[0].storyWeeks").value(0))
+        .andExpect(jsonPath("$.children[0].storiesWaiting").value(20));
+
+    mockMvc.perform(get(API + "/family/stories").with(grownUp("a"))).andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(40))).andExpect(jsonPath("$[0].band").value("3-4"));
+    mockMvc.perform(get(API + "/family/stories/the-lion-and-the-mouse").with(grownUp("a")))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.questions", hasSize(12)))
+        .andExpect(jsonPath("$.questions[0].because").isNotEmpty());
+    send(put(API + "/family/stories/the-lion-and-the-mouse").with(grownUp("a")), "{}")
+        .andExpect(status().isBadRequest());
+    approveLion();
+    send(put(API + "/family/stories/the-lion-and-the-mouse/questions/2").with(grownUp("a")),
+        "{\"leftOut\":true}").andExpect(status().isOk())
+        .andExpect(jsonPath("$.questions[1].leftOut").value(true));
+
+    final String round = read(send(post(API + "/play/reading/rounds")
+        .header(PlaySessionFilter.HEADER, pip), "{}")
+        .andExpect(jsonPath("$.story.paragraphs").isNotEmpty())
+        .andExpect(jsonPath("$.question.answers").doesNotExist())
+        .andExpect(jsonPath("$.question.evidence").doesNotExist())
+        .andExpect(jsonPath("$.question.because").doesNotExist())
+        .andExpect(content().string(not(containsString("evidence")))), "$.roundId");
+    send(post(API + "/play/reading/answers").header(PlaySessionFilter.HEADER, pip), """
+        {"roundId":"%s","position":0,"go":1}""".formatted(round)).andExpect(status().isOk())
+        .andExpect(jsonPath("$.note").isNotEmpty());
+    send(post(API + "/play/reading/answers").header(PlaySessionFilter.HEADER, pip), """
+        {"roundId":"%s","position":0,"go":1,"showMe":true}""".formatted(round))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.answer.because").isNotEmpty());
+
+    mockMvc.perform(get(API + "/family/children/" + child + "/progress").with(grownUp("a")))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.days[0].answers").value(1))
+        .andExpect(jsonPath("$.reading.read").value(1))
+        .andExpect(jsonPath("$.reading.mistakes[0].story").value("The Lion and the Mouse"));
+  }
+
   @Test
   void removingChildRemovesEverythingAboutThem() throws Exception {
     final String child = addPip("a");
@@ -318,12 +370,18 @@ class BrainwaveApiTest extends AbstractIntegrationTest {
         .header(PlaySessionFilter.HEADER, pip), "{\"skill\":\"y3-add\"}"), "$.roundId");
     send(post(API + "/play/maths/answers").header(PlaySessionFilter.HEADER, pip),
         answer(sums, 0, 1, "7")).andExpect(status().isOk());
+    StoryBook.seed(mongo.template(), Instant.now());
+    approveLion();
+    final String story = read(send(post(API + "/play/reading/rounds")
+        .header(PlaySessionFilter.HEADER, pip), "{}"), "$.roundId");
+    send(post(API + "/play/reading/answers").header(PlaySessionFilter.HEADER, pip), """
+        {"roundId":"%s","position":0,"go":1,"showMe":true}""".formatted(story))
+        .andExpect(status().isOk());
 
     mockMvc.perform(delete(API + "/family/children/" + child).with(grownUp("a")))
         .andExpect(status().isOk()).andExpect(jsonPath("$.children", hasSize(0)));
 
-    Stream.concat(V076CreateBrainwave.COLLECTIONS.stream(),
-        V077CreateBrainwaveMaths.COLLECTIONS.stream()).filter(name -> !name.equals("removals"))
+    BrainwaveTestData.collections().filter(name -> !name.equals("removals"))
         .forEach(name -> assertThat(mongo.template().getCollection(name).find())
             .as(name).noneMatch(row -> row.toJson().contains(child)));
     assertThat(mongo.template().findById(child, Removal.class)).isNotNull();

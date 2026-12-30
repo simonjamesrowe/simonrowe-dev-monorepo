@@ -48,3 +48,10 @@ export function useChildTabs(children: FamilyChild[]) {
 
 export const shortDay = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+
+/** The same as StoryShelf.LOW_WEEKS, which is when the reminder email starts. */
+const LOW_WEEKS = 3
+
+/** Children with fewer than three weeks of new stories, when there are more to approve. */
+export const shortOfStories = (family: Family) =>
+  family.children.filter((child) => child.storyWeeks < LOW_WEEKS && child.storiesWaiting > 0)

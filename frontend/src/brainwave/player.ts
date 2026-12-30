@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 /**
  * One audio element for the whole app: Safari only lets an element play by itself after it has
@@ -12,9 +12,13 @@ export function stopSound() {
   element?.pause()
 }
 
-function playUrl(url: string, fromMs: number) {
+function sound() {
   element ??= new Audio()
-  const audio = element
+  return element
+}
+
+function playUrl(url: string, fromMs: number) {
+  const audio = sound()
   const mine = ++turn
   audio.pause()
   audio.src = url
@@ -59,4 +63,43 @@ export function useClips(fetchClip: (file: string) => Promise<Blob>) {
     // Another word was asked for, or the page went, while this one was on its way.
     if (mine === turn) playUrl(url, fromMs)
   }, [load])
+}
+
+/**
+ * Reads a story aloud and says which sentence it has reached, or null when it has not started or
+ * has finished. Pausing keeps the place.
+ */
+export function useReadAloud(fetchClip: (file: string) => Promise<Blob>, clip: string | null, startsMs: number[]) {
+  const play = useClips(fetchClip)
+  const [sentence, setSentence] = useState<number | null>(null)
+  const [playing, setPlaying] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    const audio = sound()
+    const reached = () => {
+      if (audio.paused) return
+      const now = audio.currentTime * 1000
+      const next = startsMs.findIndex((start) => start > now)
+      setSentence(Math.max(0, (next < 0 ? startsMs.length : next) - 1))
+    }
+    const started = () => setPlaying(true)
+    const paused = () => setPlaying(false)
+    const ended = () => {
+      setPlaying(false)
+      setSentence(null)
+    }
+    const events = { timeupdate: reached, play: started, pause: paused, ended }
+    Object.entries(events).forEach(([name, listener]) => audio.addEventListener(name, listener))
+    return () => Object.entries(events).forEach(([name, listener]) => audio.removeEventListener(name, listener))
+  }, [startsMs])
+
+  const readFrom = useCallback((from: number) => {
+    if (!clip) return
+    setFailed(false)
+    setSentence(from)
+    play(clip, startsMs[from]).catch(() => setFailed(true))
+  }, [clip, play, startsMs])
+
+  return { sentence, playing, failed, readFrom, pause: stopSound }
 }

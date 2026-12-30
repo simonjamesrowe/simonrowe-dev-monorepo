@@ -10,7 +10,7 @@ import { Layout } from './Written'
 
 const HOME: Home = {
   childId: 'pip', nickname: 'Pip', mascot: 'fox', year: 6, week: 40, today: 40, dailyLimit: 150, best: 0, words: [],
-  again: 0, got: 0, shiny: 0, suggestion: 'NEW', testSize: 10, league: [], winners: [],
+  again: 0, got: 0, shiny: 0, suggestion: 'NEW', testSize: 10, league: [], winners: [], playNext: ['READING', 'SPELLING', 'MATHS'],
 }
 const MATHS: MathsOverview = {
   got: 1, total: 3, testSize: 11,
@@ -47,7 +47,7 @@ beforeEach(() => {
   localStorage.setItem('brainwave.laptop', 'laptop-token')
   sessionStorage.setItem('brainwave.child', 'child-token')
   calls = []
-  replies = { 'GET /home': HOME, 'GET /maths': MATHS }
+  replies = { 'GET /home': HOME, 'GET /maths': MATHS, 'GET /reading': { next: null, fresh: [], read: [], finished: 0 } }
   vi.stubGlobal('fetch', vi.fn(async (path: string, init: RequestInit = {}) => {
     const route = `${init.method ?? 'GET'} ${path.replace('/api/brainwave/play', '')}`
     calls.push({ route, body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined })

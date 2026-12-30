@@ -1,0 +1,133 @@
+The Fox and the Stork
+A fable by Aesop, told again
+Fox invites Stork to supper, but he has a mean joke planned.
+
+Fox loved playing tricks on people.
+He had tricked the badger, and he had tricked the hens.
+Now he had his eye on Stork.
+
+“Do come to supper,” he said.
+“I’m making soup.”
+
+Stork put on her best hat and arrived on time.
+The soup smelt delicious.
+But Fox had poured it into two wide, flat plates.
+Fox lapped his up in seconds.
+Stork, with her long, thin beak, could only dip the very tip into hers.
+
+“Is something the matter?” asked Fox, trying to keep his face straight.
+“Don’t you like it?”
+“It smells wonderful,” said Stork calmly.
+“You must come to me next Friday.”
+
+Fox giggled about it all week, and on Friday he hurried to Stork’s house.
+He had not eaten since breakfast, to leave plenty of room.
+A mouth-watering smell of stew drifted from the kitchen.
+
+Stork carried it in.
+It was in two tall jars with long, narrow necks.
+She slid her beak into hers and began to eat.
+Fox tried to push his nose into his.
+It would not fit.
+He licked the rim, he tipped the jar, and he even tried his paw.
+
+“Is something the matter?” asked Stork.
+“Don’t you like it?”
+
+Fox’s ears turned red.
+He opened his mouth, but he couldn’t think of a single thing to say.
+
+Then Stork went back to the kitchen.
+She came out with a wide, flat plate of stew and put it down in front of him.
+“Now we’re even,” she said.
+“Eat up, before it goes cold.”
+
+---
+FIND What did Fox make for supper?
++ soup
+- stew
+- eggs
+- cake
+@ “I’m making soup.”
+> Fox made soup. Stork made the stew.
+
+INFER Why did Fox choose wide, flat plates?
++ He knew that Stork couldn’t eat from them.
+- He didn’t have any bowls in his kitchen.
+- He wanted the soup to cool down quickly.
+- He thought that Stork would like them best.
+@ But Fox had poured it into two wide, flat plates
+@ Fox loved playing tricks
+> It was a trick. Stork’s long, thin beak was no good for a flat plate.
+
+PROVE Which sentence shows that Fox wanted to laugh?
+@ trying to keep his face straight
+@ Fox giggled about it all week
+> You try to keep your face straight when you are about to laugh.
+
+MEANING Find one word that means “not wide”, and copy it.
+= thin
+= narrow
+= thin
+@ It was in two tall jars
+> The jars had “long, narrow necks”.
+
+FIND Why had Fox eaten nothing since breakfast?
++ He wanted to be hungry for Stork’s supper.
+- He was feeling ill after the soup.
+- He had run out of food at home.
+- Stork had asked him not to eat.
+@ He had not eaten since breakfast
+> He wanted “to leave plenty of room”.
+
+MEANING “Fox, trying to keep his face straight.” What does this mean?
++ trying not to laugh
+- trying to look forwards
+- trying to wash his face
+- trying not to cry
+@ trying to keep his face straight
+> Keeping your face straight means hiding that you find something funny.
+
+INFER Why did Stork say, “Is something the matter? Don’t you like it?”
++ to give Fox a taste of how he had treated her
+- because she couldn’t see what was wrong
+- because she had burnt the stew by mistake
+- to ask him how to make better soup
+@ “Is something the matter?” asked Stork
+> They are the very same words that Fox had used when he tricked her.
+
+SUM_UP What does this story teach us?
++ Treat other people as you’d like them to treat you.
+- Always bring your own plate when you go out to supper.
+- Never eat stew that has been left to go cold.
+- It’s easier to eat from a jar than from a plate.
+> Fox found out how it feels to have the joke played on him.
+
+INFER What did it mean when Fox’s ears turned red?
++ He was embarrassed.
+- He was too hot.
+- He was very hungry.
+- He was catching a cold.
+@ Fox’s ears turned red
+> He knew what he had done, and he couldn’t think of anything to say.
+
+PROVE Which sentence shows that Stork didn’t get cross about the soup?
+@ “It smells wonderful,” said Stork calmly
+@ “You must come to me next Friday.”
+> She spoke calmly and even said something nice.
+
+FIND What did Stork do at the end?
++ She gave Fox stew on a plate.
+- She sent Fox home hungry.
+- She ate all the stew herself.
+- She threw the jars away.
+@ She came out with a wide, flat plate of stew
+> She brought him “a wide, flat plate of stew”.
+
+PREDICT What do you think Fox will do the next time Stork comes to supper?
++ serve her food in something she can eat from
+- serve her soup on a flat plate again
+- hide in the kitchen until she goes home
+- give her a jar with nothing in it
+@ “Now we’re even,” she said
+> She was fair to him in the end, and he felt ashamed of his trick.

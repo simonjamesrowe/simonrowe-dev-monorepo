@@ -1,0 +1,107 @@
+Windy Nights
+A poem by Robert Louis Stevenson, written in 1885 (poem)
+Who is that, galloping past in the dark?
+
+Whenever the moon and stars are set,
+Whenever the wind is high,
+All night long in the dark and wet,
+A man goes riding by.
+Late in the night when the fires are out,
+Why does he gallop and gallop about?
+
+Whenever the trees are crying aloud,
+And ships are tossed at sea,
+By, on the highway, low and loud,
+By at the gallop goes he.
+By at the gallop he goes, and then
+By he comes back at the gallop again.
+
+---
+FIND When does the man go riding by?
++ on dark, windy nights
+- on sunny mornings
+- when the moon is full
+- when it snows
+@ Whenever the moon and stars are set
+@ Whenever the wind is high
+@ All night long in the dark and wet
+> It is dark, wet and windy whenever he rides.
+
+INFER The poet is in bed, listening. What is he really hearing?
++ the wind
+- a ship
+- a fire
+- a bird
+@ Whenever the wind is high
+> The “man” only ever comes when the wind is blowing. The wind sounds like a horse galloping past.
+
+PROVE Which line shows that it is very late at night?
+@ Late in the night when the fires are out
+@ All night long in the dark and wet
+> People kept warm by a fire, and let it go out when they went up to bed.
+
+AUTHOR Why does the poet use the word “gallop” so many times?
++ It sounds like a horse’s hooves going by.
+- He couldn’t think of another word.
+- It makes the poem slow and sleepy.
+- It rhymes with the word “sea”.
+@ Why does he gallop and gallop about
+@ By he comes back at the gallop again
+> Say it aloud: gallop, gallop, gallop. You can hear the hooves.
+
+MEANING Find one word that means “a main road”, and copy it.
+= highway
+@ By, on the highway
+> A highway is a main road, where a rider could go fast.
+
+FIND What is happening out at sea?
++ Ships are being thrown about by the waves.
+- Ships are sailing home in calm water.
+- A man is riding on the beach.
+- The stars are shining on the waves.
+@ And ships are tossed at sea
+> “Ships are tossed at sea.” Tossed means thrown about.
+
+INFER “Whenever the trees are crying aloud.” What makes the trees sound as if they are crying?
++ the wind blowing through them
+- somebody cutting them down
+- the rider hitting them
+- birds singing in the branches
+@ Whenever the trees are crying aloud
+> A strong wind makes trees creak and moan, like someone crying.
+
+AUTHOR Which two words rhyme in the last two lines?
++ then and again
+- gallop and back
+- goes and comes
+- sea and he
+@ By at the gallop he goes, and then
+@ By he comes back at the gallop again
+> People often say “again” so that it rhymes with “then”.
+
+PROVE Which line shows that the rider doesn’t only go past once?
+@ By he comes back at the gallop again
+> He “comes back at the gallop again”.
+
+INFER How does the poem make you feel about the rider?
++ He is strange and mysterious.
+- He is funny and silly.
+- He is kind and helpful.
+- He is slow and tired.
+@ Why does he gallop and gallop about
+> The poet never finds out who he is or why he rides, and that makes him mysterious.
+
+MEANING “Whenever the wind is high.” What does high mean here?
++ strong
+- up in the sky
+- warm
+- happy
+@ Whenever the wind is high
+> A high wind is a strong wind.
+
+SUM_UP What is the whole poem about?
++ the sounds of a stormy night
+- a race between two horses
+- a sailor who is lost at sea
+- a man who looks after trees
+> The wind, the trees, the sea and the galloping are all sounds of one wild night.

@@ -2,7 +2,7 @@
 
 (Called Brainwave until 2026-12-30, and still `brainwave` in the code.)
 
-Status: **part 1 (spelling) built, not yet switched on.** How it runs: `docs/runbooks/brainwave.md`.
+Status: **parts 1 to 3 (spelling, maths, reading) built, and live at `notlearningisconcerning.simonrowe.dev`.** How it runs: `docs/runbooks/brainwave.md`.
 The name (Brainwave) and the Seaside colours were chosen by Simon on 2026-12-30. "Shiny" stays as the word
 for a sticker that is still known two weeks later.
 

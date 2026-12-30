@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate } from 'react-router-dom'
 
+import { NextUp } from './NextUp'
 import { stopSound, useClips } from './player'
 import { ALBUM, HOME, ROUND, useAddPoints, useHome, usePlay, useSend, useStartRound } from './play'
 import { compare, typeKey, type Piece } from './spelling'
@@ -315,7 +316,7 @@ function Finished({ round }: { round: RoundView }) {
       <div className="bw-row bw-row--middle">
         <button type="button" className="bw-btn" disabled={start.isPending} onClick={() => start.mutate({ focus: suggestion })}>{next}</button>
         {suggestion !== 'NEW' && <button type="button" className="bw-btn bw-btn--line" disabled={start.isPending} onClick={() => start.mutate({ focus: 'NEW' })}>New words</button>}
-        <Link className="bw-btn bw-btn--line" to="/maths">Do some maths</Link>
+        <NextUp after="SPELLING" />
         <Link className="bw-btn bw-btn--line" to="/">Back to this week</Link>
       </div>
     </div>

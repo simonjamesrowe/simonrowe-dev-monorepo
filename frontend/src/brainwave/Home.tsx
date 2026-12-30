@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-import { useHome, useMaths, useStartMaths, useStartRound } from './play'
+import { useHome, useMaths, useReading, useStartMaths, useStartReading, useStartRound } from './play'
 import { plural } from './text'
 import type { Home as HomeData } from './types'
 import { LeagueTable, Loading, Need, Problem, Sticker } from './ui'
@@ -44,7 +44,7 @@ export function Home() {
         {start.error && <Problem error={start.error} />}
       </section>
 
-      <MathsCard />
+      <div className="bw-duo"><MathsCard /><ReadingCard /></div>
 
       <div className="bw-trio">
         <section className="bw-page bw-page--new">
@@ -85,6 +85,25 @@ function MathsCard() {
       <div className="bw-row">
         <button type="button" className="bw-btn" disabled={start.isPending} onClick={() => start.mutate({})}>Start maths</button>
         <Link className="bw-btn bw-btn--line" to="/maths">Choose what to practise</Link>
+      </div>
+      {start.error && <Problem error={start.error} />}
+    </section>
+  )
+}
+
+/** Gone when there is nothing to read yet, so that no child is offered a story they can't open. */
+function ReadingCard() {
+  const reading = useReading()
+  const start = useStartReading()
+  const next = reading.data?.next
+  if (!next) return null
+  return (
+    <section className="bw-page bw-page--read">
+      <h2 className="bw-h2">Reading</h2>
+      <p><b>{next.title}</b><br />{next.about}</p>
+      <div className="bw-row">
+        <button type="button" className="bw-btn" disabled={start.isPending} onClick={() => start.mutate({ story: next.id })}>Read this story</button>
+        <Link className="bw-btn bw-btn--line" to="/reading">All your stories</Link>
       </div>
       {start.error && <Problem error={start.error} />}
     </section>

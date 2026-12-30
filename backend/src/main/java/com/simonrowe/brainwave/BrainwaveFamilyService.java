@@ -39,12 +39,14 @@ public class BrainwaveFamilyService {
   private final WordVoice voice;
   private final BrainwaveProperties properties;
   private final MathsService maths;
+  private final ReadingService reading;
+  private final StoryShelf shelf;
   private final Clock clock;
 
   public BrainwaveFamilyService(final BrainwaveMongo mongo, final WordLibrary words,
       final PlaySessions sessions, final VoiceAllowance allowance, final WordVoice voice,
       final BrainwaveProperties properties, final MathsService maths,
-      final Clock clock) {
+      final ReadingService reading, final StoryShelf shelf, final Clock clock) {
     this.mongo = mongo.template();
     this.words = words;
     this.sessions = sessions;
@@ -52,6 +54,8 @@ public class BrainwaveFamilyService {
     this.voice = voice;
     this.properties = properties;
     this.maths = maths;
+    this.reading = reading;
+    this.shelf = shelf;
     this.clock = clock;
   }
 
@@ -59,9 +63,12 @@ public class BrainwaveFamilyService {
    * A child as the grown-up set them up, with this week's school words.
    *
    * @param choosing whether the child still has to choose their secret pictures
+   * @param storyWeeks how many weeks of new stories they have left
+   * @param storiesWaiting how many stories for their years a grown-up has still to read
    */
   public record ChildView(String id, String nickname, String mascot, int year, DayOfWeek scanDay,
-      List<WordView> words, String wordsAddedOn, boolean choosing) {
+      List<WordView> words, String wordsAddedOn, boolean choosing,
+      int storyWeeks, long storiesWaiting) {
   }
 
   /** A laptop that is set up. */
@@ -97,9 +104,14 @@ public class BrainwaveFamilyService {
   public record MathsView(MathsService.Overview skills, List<MathsService.Mistake> mistakes) {
   }
 
-  /** How a child is getting on. The days cover spelling and maths together. */
+  /** How a child is getting on with reading. */
+  public record ReadingView(int read, int finished, int weeksLeft,
+      List<ReadingService.SkillView> skills, List<ReadingService.Mistake> mistakes) {
+  }
+
+  /** How a child is getting on. The days cover every subject together. */
   public record Progress(int need, int got, int shiny, List<DayPlayed> days,
-      List<Mistake> mistakes, MathsView maths) {
+      List<Mistake> mistakes, MathsView maths, ReadingView reading) {
   }
 
   /** A child's details. The child chooses their own secret pictures, the first time they play. */
@@ -123,7 +135,8 @@ public class BrainwaveFamilyService {
       return new ChildView(child.id(), child.nickname(), child.mascot(), child.year(),
           child.scanDay(), set == null ? List.of() : set.words().stream()
               .filter(held::containsKey).map(id -> WordView.of(held.get(id))).toList(),
-          set == null ? null : set.addedOn(), child.choosing());
+          set == null ? null : set.addedOn(), child.choosing(), shelf.weeksLeft(child),
+          shelf.waitingFor(child));
     }).toList();
     final List<DeviceView> devices = sessions.devices(family.id()).stream()
         .map(device -> new DeviceView(device.sessionId(), device.label(),
@@ -206,10 +219,13 @@ public class BrainwaveFamilyService {
         .is(child.id()).and("day").gt(from)).with(Sort.by(Sort.Direction.DESC, "at")),
         Attempt.class);
     final MathsService.Report sums = maths.report(child, from);
+    final ReadingService.Report stories = reading.report(child, from);
     final Map<String, List<Boolean>> days = new TreeMap<>();
     attempts.stream().filter(found -> found.go() == 1).forEach(found ->
         days.computeIfAbsent(found.day(), day -> new ArrayList<>()).add(found.right()));
     sums.firstGoes().forEach(found ->
+        days.computeIfAbsent(found.day(), day -> new ArrayList<>()).add(found.right()));
+    stories.firstGoes().forEach(found ->
         days.computeIfAbsent(found.day(), day -> new ArrayList<>()).add(found.right()));
     final List<PointsEntry> earned = mongo.find(Query.query(Criteria.where("childId")
         .is(child.id()).and("day").gt(from)), PointsEntry.class);
@@ -229,11 +245,17 @@ public class BrainwaveFamilyService {
     }).toList();
     return new Progress(count(stickers, Sticker.State.NEED), count(stickers, Sticker.State.GOT),
         count(stickers, Sticker.State.SHINY), played, mistakes,
-        new MathsView(sums.overview(), sums.mistakes()));
+        new MathsView(sums.overview(), sums.mistakes()),
+        new ReadingView(stories.read(), stories.finished(), stories.weeksLeft(),
+            stories.skills(), stories.mistakes()));
   }
 
   private static int count(final Map<String, Sticker> stickers, final Sticker.State state) {
     return (int) stickers.values().stream().filter(sticker -> sticker.state() == state).count();
+  }
+
+  List<Child> childrenOf(final String subject) {
+    return children(family(subject));
   }
 
   private List<Child> children(final Family family) {

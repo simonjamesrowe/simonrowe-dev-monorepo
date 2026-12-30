@@ -1,5 +1,6 @@
 package com.simonrowe.brainwave;
 
+import com.simonrowe.brainwave.Story.Status;
 import com.simonrowe.brainwave.Word.Source;
 import com.simonrowe.brainwave.WordWriter.Written;
 import com.simonrowe.brainwave.WordVoice.Recording;
@@ -26,9 +27,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Gets words ready before they are needed: sentences for school words, recordings for everything,
- * and new extra words before any child runs out. One small piece of work each time it runs, so a
- * restart loses almost nothing and it never holds a thread for long.
+ * Gets words and stories ready before they are needed: sentences for school words, recordings for
+ * everything, and new extra words before any child runs out. One small piece of work each time it
+ * runs, so a restart loses almost nothing and it never holds a thread for long.
  */
 @Component
 public class WordWorker {
@@ -49,19 +50,21 @@ public class WordWorker {
   private final WordBook book;
   private final WordWriter writer;
   private final WordVoice voice;
+  private final StoryVoice storyVoice;
   private final BrainwaveProperties properties;
   private final Clock clock;
   private final Rest writing = new Rest("writing sentences");
   private final Rest speaking = new Rest("recording");
 
   public WordWorker(final BrainwaveMongo mongo, final WordLibrary words, final WordBook book,
-      final WordWriter writer, final WordVoice voice, final BrainwaveProperties properties,
-      final Clock clock) {
+      final WordWriter writer, final WordVoice voice, final StoryVoice storyVoice,
+      final BrainwaveProperties properties, final Clock clock) {
     this.mongo = mongo.template();
     this.words = words;
     this.book = book;
     this.writer = writer;
     this.voice = voice;
+    this.storyVoice = storyVoice;
     this.properties = properties;
     this.clock = clock;
   }
@@ -78,6 +81,7 @@ public class WordWorker {
   boolean run() {
     return attempt(writing, this::writeSchoolSentences)
         || attempt(speaking, this::recordClips)
+        || attempt(speaking, this::recordStory)
         || attempt(writing, this::addExtraWords);
   }
 
@@ -185,6 +189,25 @@ public class WordWorker {
     mongo.updateFirst(Query.query(Criteria.where("_id").is(word.id())
         .and("sentence").is(word.sentence())), update, Word.class);
     return true;
+  }
+
+  /** Records one story that a grown-up has approved. Until then a child reads it for themselves. */
+  private boolean recordStory() {
+    if (!voice.configured()) {
+      return false;
+    }
+    final Story story = mongo.findOne(Query.query(Criteria.where("status").is(Status.APPROVED)
+        .and("recording").is(null).and("failures").lt(MAX_FAILURES))
+        .with(Sort.by("failures", "position")), Story.class);
+    if (story == null) {
+      return false;
+    }
+    mongo.updateFirst(WordLibrary.byId(story.id()), new Update().inc("failures", 1), Story.class);
+    final Optional<Story.Recording> recording = storyVoice.record(story);
+    final Update update = new Update().set("failures", recording.isEmpty() ? story.failures() : 0);
+    recording.ifPresent(made -> update.set("recording", made));
+    mongo.updateFirst(WordLibrary.byId(story.id()), update, Story.class);
+    return recording.isPresent();
   }
 
   private void countFailure(final Word word) {

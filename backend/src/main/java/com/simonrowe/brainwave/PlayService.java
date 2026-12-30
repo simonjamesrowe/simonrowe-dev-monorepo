@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -57,11 +58,20 @@ public class PlayService {
       String clip, int wordStartMs) {
   }
 
-  /** Everything the home page shows. */
+  /** What there is to play. */
+  public enum Subject {
+    SPELLING, MATHS, READING
+  }
+
+  /**
+   * Everything the home page shows.
+   *
+   * @param playNext the subjects in the order to suggest them, least played today first
+   */
   public record Home(String childId, String nickname, String mascot, int year, int week,
       int today, int dailyLimit, int best, List<WeekWord> words, int again, int got, int shiny,
       Focus suggestion, int testSize, List<Points.LeagueRow> league,
-      List<Points.Winner> winners) {
+      List<Points.Winner> winners, List<Subject> playNext) {
   }
 
   /** A sticker in the album. A word not yet met has only its number. */
@@ -146,7 +156,24 @@ public class PlayService {
         points.bestWeek(child.id()), week, RoundPlanner.due(known).size(),
         states.getOrDefault(State.GOT, 0L).intValue(),
         states.getOrDefault(State.SHINY, 0L).intValue(), suggestion(known), testSize(child),
-        points.league(children), points.winners(children));
+        points.league(children), points.winners(children), playNext(child, known));
+  }
+
+  /** School words still needed come first, then whatever has been played least today. */
+  private List<Subject> playNext(final Child child, final Known known) {
+    final Query today = Query.query(Criteria.where("childId").is(child.id())
+        .and("day").is(known.today().toString()).and("go").is(1));
+    final Map<Subject, Double> rounds = new EnumMap<>(Subject.class);
+    rounds.put(Subject.SPELLING, RoundPlanner.schoolNeeded(known).isEmpty()
+        ? mongo.count(today, Attempt.class) / (double) PRACTICE_SIZE : -1);
+    rounds.put(Subject.MATHS, mongo.count(today, MathsAttempt.class)
+        / (double) (MathsPlanner.SKILLS * MathsPlanner.EACH));
+    if (mongo.exists(StoryShelf.approvedFor(child), Story.class)) {
+      rounds.put(Subject.READING,
+          mongo.count(today, ReadingAttempt.class) / (double) StoryPlanner.ASKED);
+    }
+    return rounds.entrySet().stream().sorted(Map.Entry.comparingByValue())
+        .map(Map.Entry::getKey).toList();
   }
 
   /** What to offer next. There is always something: new words, or old ones to keep shiny. */

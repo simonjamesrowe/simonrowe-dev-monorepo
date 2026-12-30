@@ -36,9 +36,10 @@ brainwave:
   model: ${BRAINWAVE_MODEL:gpt-6-luna}
   worker-enabled: ${BRAINWAVE_WORKER_ENABLED:true}
   # Both come out of the 1,000,000 characters a month the site's narration also uses. A word is
-  # about 100 characters, so 100,000 for extra words is about 1,000 new ones a month.
-  monthly-voice-characters: ${BRAINWAVE_MONTHLY_VOICE_CHARACTERS:200000}
-  monthly-extra-voice-characters: ${BRAINWAVE_MONTHLY_EXTRA_VOICE_CHARACTERS:100000}
+  # about 100 characters and a story about 1,500, and each is recorded once. The lower limit is for
+  # extra words and stories, so a school's list can always be recorded.
+  monthly-voice-characters: ${BRAINWAVE_MONTHLY_VOICE_CHARACTERS:300000}
+  monthly-extra-voice-characters: ${BRAINWAVE_MONTHLY_EXTRA_VOICE_CHARACTERS:200000}
   app-url: ${BRAINWAVE_APP_URL:http://notlearningisconcerning.localhost:5173}
   email-from: ${BRAINWAVE_EMAIL_FROM:noreply@simonrowe.dev}
   email-enabled: ${BRAINWAVE_EMAIL_ENABLED:false}

@@ -18,6 +18,8 @@ export const ROUND = ['round']
 export const ALBUM = ['album']
 export const MATHS = ['maths']
 export const MATHS_ROUND = ['maths-round']
+export const READING = ['reading']
+export const READING_ROUND = ['reading-round']
 
 export function useHome() {
   const api = usePlay()
@@ -53,6 +55,25 @@ export function useStartMaths() {
     onSuccess: (round) => {
       client.setQueryData(MATHS_ROUND, round)
       navigate('/maths/round')
+    },
+  })
+}
+
+export function useReading() {
+  const api = usePlay()
+  return useQuery({ queryKey: READING, queryFn: api.reading })
+}
+
+/** Opens a story: the one chosen, or the next one to read. */
+export function useStartReading() {
+  const api = usePlay()
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  return useMutation({
+    mutationFn: ({ story }: { story?: string }) => api.startReading(story),
+    onSuccess: (round) => {
+      client.setQueryData(READING_ROUND, round)
+      navigate('/reading/round')
     },
   })
 }

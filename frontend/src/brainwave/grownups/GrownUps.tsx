@@ -8,10 +8,11 @@ import { createFamilyApi } from '../api'
 import { APP_NAME } from '../name'
 import { Loading, Problem } from '../ui'
 import { CheckWords } from './CheckWords'
-import { FamilyContext, useFamily } from './family'
+import { FamilyContext, shortOfStories, useFamily } from './family'
 import { ProgressPage } from './ProgressPage'
 import { ScanWords } from './ScanWords'
 import { Settings } from './Settings'
+import { Stories, StoryCheck } from './Stories'
 
 const ROLES_CLAIM = 'https://simonrowe.dev/roles'
 const ADMIN_ROLE = 'DEV_PORTAL_ADMIN'
@@ -98,6 +99,8 @@ export function Pages({ onSignOut }: { onSignOut: () => void }) {
         <Route path="/" element={needsChild ?? <ProgressPage family={held} />} />
         <Route path="/scan" element={needsChild ?? <ScanWords family={held} />} />
         <Route path="/check" element={<CheckWords />} />
+        <Route path="/stories" element={<Stories family={held} />} />
+        <Route path="/stories/:id" element={<StoryCheck />} />
         <Route path="/settings" element={<Settings family={held} onSignOut={onSignOut} />} />
         <Route path="*" element={<Navigate to={BASE} replace />} />
       </Routes>
@@ -112,6 +115,7 @@ export function Pages({ onSignOut }: { onSignOut: () => void }) {
           <NavLink to={BASE} end>Progress</NavLink>
           <NavLink to={`${BASE}/scan`}>Scan words</NavLink>
           <NavLink to={`${BASE}/check`}>Listen{toCheck > 0 && ` (${toCheck})`}</NavLink>
+          <NavLink to={`${BASE}/stories`}>Stories{family.data && shortOfStories(family.data).length > 0 && <> <span className="bw-dot" role="img" aria-label="some need reading" /></>}</NavLink>
           <NavLink to={`${BASE}/settings`}>Settings</NavLink>
         </nav>
       </header>

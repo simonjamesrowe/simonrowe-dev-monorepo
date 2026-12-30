@@ -33,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
@@ -51,6 +52,7 @@ class WordWorkerTest extends AbstractIntegrationTest {
   private final MutableClock clock = new MutableClock();
   private final WordWriter writer = mock(WordWriter.class);
   private final WordVoice voice = mock(WordVoice.class);
+  private final StoryVoice storyVoice = mock(StoryVoice.class);
   private MongoTemplate mongo;
   private WordLibrary words;
   private WordWorker worker;
@@ -60,7 +62,8 @@ class WordWorkerTest extends AbstractIntegrationTest {
     mongo = brainwave.template();
     BrainwaveTestData.empty(mongo);
     words = new WordLibrary(brainwave, book, clock);
-    worker = new WordWorker(brainwave, words, book, writer, voice, properties(100, 60), clock);
+    worker = new WordWorker(brainwave, words, book, writer, voice, storyVoice,
+        properties(100, 60), clock);
     when(voice.configured()).thenReturn(true);
     when(voice.record(any())).thenReturn(
         Optional.of(new Recording(new Clip("c.mp3", 1, 2, NOW), null)));
@@ -152,6 +155,31 @@ class WordWorkerTest extends AbstractIntegrationTest {
 
     assertThat(worker.run()).isFalse();
     assertThat(word("knight").failures()).isZero();
+  }
+
+  @Test
+  void storyIsRecordedOnceGrownUpHasApprovedIt() {
+    when(voice.configured()).thenReturn(true);
+    when(storyVoice.record(any())).thenReturn(Optional.empty())
+        .thenReturn(Optional.of(new Story.Recording("s.mp3", List.of(0), 900)));
+    final Story story = StoryBook.read(NOW).getFirst();
+    mongo.insert(story);
+    for (int id = 0; id < WordWorker.KEEP_READY; id++) {
+      insert("extra" + id, Source.EXTRA);
+    }
+    mongo.updateMulti(new Query(), new Update().set("clip", new Clip("c", 1, 2, NOW)),
+        Word.class);
+
+    assertThat(worker.run()).as("nobody has read it yet").isFalse();
+    verify(storyVoice, never()).record(any());
+
+    new StoryShelf(brainwave).decide(story.id(), Story.Status.APPROVED);
+    assertThat(worker.run()).as("the allowance had run out").isFalse();
+    assertThat(mongo.findById(story.id(), Story.class).failures()).isZero();
+
+    assertThat(worker.run()).isTrue();
+    assertThat(mongo.findById(story.id(), Story.class).recording().file()).isEqualTo("s.mp3");
+    assertThat(worker.run()).as("once is enough").isFalse();
   }
 
   @Test
