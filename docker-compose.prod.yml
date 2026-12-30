@@ -807,9 +807,8 @@ services:
       # term-time.simonrowe.dev must be listed even though its /api and /ws calls are
       # same-origin: WebSocketConfig passes this list to setAllowedOrigins, and Spring rejects
       # the STOMP handshake on the Origin header regardless of who is proxying. The symptom
-      # would be a page that loads perfectly and never answers. brainwave is the learning game's
-      # first address: it still serves the game until nginx is recreated with its forward.
-      CORS_ALLOWED_ORIGINS: https://simonrowe.dev,https://www.simonrowe.dev,https://term-time.simonrowe.dev,https://coparents.simonrowe.dev,https://meals.simonrowe.dev,https://notlearningisconcerning.simonrowe.dev,https://brainwave.simonrowe.dev
+      # would be a page that loads perfectly and never answers.
+      CORS_ALLOWED_ORIGINS: https://simonrowe.dev,https://www.simonrowe.dev,https://term-time.simonrowe.dev,https://coparents.simonrowe.dev,https://meals.simonrowe.dev,https://notlearningisconcerning.simonrowe.dev
       MANAGEMENT_SERVER_PORT: "8081"
       SPRING_THREADS_VIRTUAL_ENABLED: "true"
       OTEL_SERVICE_NAME: simonrowe-backend

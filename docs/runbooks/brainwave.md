@@ -19,13 +19,15 @@ It ships switched off: every route answers 503 until `BRAINWAVE_ENABLED=true` is
    - Allowed Web Origins: add `https://notlearningisconcerning.simonrowe.dev`
 2. **`.env`** on the Pi: `BRAINWAVE_ENABLED=true`, then
    `docker compose -f docker-compose.prod.yml up -d --no-deps backend`.
-3. **nginx**, which keeps its old configuration until it is recreated, not restarted:
-   `docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps nginx`.
+3. **nginx** loads a changed configuration when it starts, and every deploy restarts it. If the
+   checkout was changed any other way: `docker compose -f docker-compose.prod.yml restart nginx`.
 4. Open `https://notlearningisconcerning.simonrowe.dev/grown-ups`, sign in, add the children, and choose "Set up
    this laptop" on each laptop they use.
-5. **Then** add the hostname to `ENDPOINTS` in `scripts/monitor-prod.sh`, to
-   `scripts/prod-heartbeat.sh` and to `dashboard.uptime.targets`. Not before step 3: until nginx
-   knows the name it answers 404, and the watchdog would restart the live site's frontend for it.
+
+The address is probed by the watchdog (`scripts/monitor-prod.sh`), the GitHub heartbeat
+(`scripts/prod-heartbeat.sh`) and the uptime panel (`dashboard.uptime.targets`). If it ever changes
+again, change those three only once the new address is serving: until nginx knows the name, the
+watchdog would restart the live site's frontend for it.
 
 ## Who can do what
 
