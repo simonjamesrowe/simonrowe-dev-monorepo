@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param database the Mongo database holding everything about the families
  * @param mediaPath where voice recordings are kept; never under {@code uploads/}
  * @param model the model that reads a photographed word list and writes sentences
+ * @param storyModel the model that writes new stories, which takes a better one
  * @param workerEnabled whether missing sentences and recordings are made in the background
  * @param monthlyVoiceCharacters most characters sent to the voice in a calendar month
  * @param monthlyExtraVoiceCharacters most of those that extra words may use
@@ -22,6 +23,7 @@ public record BrainwaveProperties(
     String database,
     String mediaPath,
     String model,
+    String storyModel,
     boolean workerEnabled,
     long monthlyVoiceCharacters,
     long monthlyExtraVoiceCharacters,

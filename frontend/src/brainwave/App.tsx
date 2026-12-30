@@ -4,17 +4,20 @@ import { Link, Navigate, NavLink, Route, Routes, useNavigate } from 'react-route
 
 import { Album } from './Album'
 import { createPlayApi } from './api'
+import { FilmPage } from './films/FilmPage'
 import { Home } from './Home'
 import { League } from './League'
 import { Learn } from './Learn'
-import { MathsPage } from './maths/MathsPage'
-import { MathsRoundPage } from './maths/MathsRoundPage'
 import { APP_NAME } from './name'
 import { PlayContext, useHome, usePlay } from './play'
 import { ReadingPage } from './reading/ReadingPage'
 import { ReadingRoundPage } from './reading/ReadingRoundPage'
 import { RoundPage } from './RoundPage'
+import { PaperPage } from './sats/PaperPage'
+import { SatsPage } from './sats/SatsPage'
 import { childToken, laptopToken, setChildToken, setLaptopToken } from './session'
+import { SkillRoundPage } from './skills/SkillRoundPage'
+import { SkillsPage } from './skills/SkillsPage'
 import { Loading, Mascot } from './ui'
 import { WhoIsPlaying } from './WhoIsPlaying'
 
@@ -37,19 +40,21 @@ function Play() {
   const [child, setChild] = useState(childToken)
   const navigate = useNavigate()
 
-  const chooseChild = useCallback((token: string | null) => {
+  const chooseChild = useCallback((token: string | null, to = '/') => {
     setChildToken(token)
     setChild(token)
-    navigate('/')
+    navigate(to)
   }, [navigate])
+  const leave = useCallback((to?: string) => chooseChild(null, to), [chooseChild])
   const forgetLaptop = useCallback(() => {
     setLaptopToken(null)
     setLaptop(null)
   }, [])
 
+  // First, because a grown-up trying the game as a child need not have set this laptop up.
+  if (child) return <Signed key={child} token={child} onLeave={leave} />
   if (!laptop) return <NotSetUp />
-  if (!child) return <WhoIsPlaying token={laptop} onRefused={forgetLaptop} onSignedIn={chooseChild} />
-  return <Signed key={child} token={child} onLeave={() => chooseChild(null)} />
+  return <WhoIsPlaying token={laptop} onRefused={forgetLaptop} onSignedIn={chooseChild} />
 }
 
 function NotSetUp() {
@@ -67,8 +72,8 @@ function NotSetUp() {
  * Everything one child sees. It is keyed on their token and holds its own query cache, so one
  * child's words and round can never be shown to the next.
  */
-function Signed({ token, onLeave }: { token: string; onLeave: () => void }) {
-  const api = useMemo(() => createPlayApi(token, onLeave), [token, onLeave])
+function Signed({ token, onLeave }: { token: string; onLeave: (to?: string) => void }) {
+  const api = useMemo(() => createPlayApi(token, () => onLeave()), [token, onLeave])
   const [client] = useState(() => new QueryClient({
     defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
   }))
@@ -81,9 +86,15 @@ function Signed({ token, onLeave }: { token: string; onLeave: () => void }) {
   )
 }
 
-function Shell({ onLeave }: { onLeave: () => void }) {
+function Shell({ onLeave }: { onLeave: (to?: string) => void }) {
   const api = usePlay()
   const home = useHome()
+  const { trying, year } = home.data ?? {}
+  const stopTrying = async () => {
+    // Waited for, because this is what throws the copy away.
+    await api.signOut().catch(() => undefined)
+    onLeave('/grown-ups')
+  }
   const leave = () => {
     // The token is dropped here whether or not the server hears about it.
     api.signOut().catch(() => undefined)
@@ -91,16 +102,24 @@ function Shell({ onLeave }: { onLeave: () => void }) {
   }
   return (
     <>
+      {trying && home.data && (
+        <div className="bw-trying" role="status">
+          <span>You’re trying this as {home.data.nickname}. Nothing you do here counts.</span>
+          <button type="button" className="bw-btn bw-btn--line" onClick={() => void stopTrying()}>Finish</button>
+        </div>
+      )}
       <header className="bw-top">
         <Link to="/" className="bw-logo" aria-label={`${APP_NAME}, home`}>{APP_NAME}</Link>
         <nav aria-label="Main" className="bw-nav">
           <NavLink to="/" end>This week</NavLink>
           <NavLink to="/maths">Maths</NavLink>
+          <NavLink to="/grammar">Grammar</NavLink>
           <NavLink to="/reading">Reading</NavLink>
+          {year === 6 && <NavLink to="/sats">SATs</NavLink>}
           <NavLink to="/album">Album</NavLink>
           <NavLink to="/league">League</NavLink>
         </nav>
-        {home.data && (
+        {home.data && !trying && (
           <button type="button" className="bw-me" onClick={leave} aria-label={`${home.data.nickname}, change player`}>
             <span className="bw-me__points">{home.data.week} pts</span>
             <Mascot name={home.data.mascot} />
@@ -112,8 +131,15 @@ function Shell({ onLeave }: { onLeave: () => void }) {
           <Route path="/" element={<Home />} />
           <Route path="/words" element={<Learn />} />
           <Route path="/round" element={<RoundPage />} />
-          <Route path="/maths" element={<MathsPage />} />
-          <Route path="/maths/round" element={<MathsRoundPage />} />
+          {(['maths', 'grammar'] as const).map((course) => (
+            <Route key={course} path={`/${course}`}>
+              <Route index element={<SkillsPage key={course} course={course} />} />
+              <Route path="round" element={<SkillRoundPage key={course} course={course} />} />
+            </Route>
+          ))}
+          <Route path="/films/:key" element={<FilmPage />} />
+          <Route path="/sats" element={<SatsPage />} />
+          <Route path="/sats/paper/:id?" element={<PaperPage />} />
           <Route path="/reading" element={<ReadingPage />} />
           <Route path="/reading/round" element={<ReadingRoundPage />} />
           <Route path="/album" element={<Album />} />

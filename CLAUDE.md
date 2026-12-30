@@ -281,6 +281,23 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- 060-brainwave (part 4): **grammar, maths films, timed SATs papers, stories the game writes itself,
+  and a grown-up can play as a child** (`Course`, `SkillGame`, `Paper*`, `StoryWriter`, `Trials`,
+  `V080CreateBrainwaveGrammarAndPapers`, `frontend/src/brainwave/{skills,films,sats}/`). Load-bearing bits:
+  - **Maths and grammar are one engine** (`SkillGame`, one `Course` each), so `Maths*` classes became
+    `Skill*` and the package `maths` became `skills`. The stored names did not change: `maths_rounds`,
+    `maths_attempts`, `maths_skills`.
+  - **Grammar questions are written out in `brainwave/grammar/*.txt`**, and marking is exact. A second
+    answer that is just as right must be accepted or worded out. Never change or reuse a skill's key.
+  - **"See what … sees" plays a copy of the whole family** (`Trials`, family id `try:<child id>`), so
+    the game needs almost no rules for it. Anything that loops over every child must use
+    `Trials.realChildren()`, or it will do work for copies.
+  - **The films are not video files.** `FilmArt.tsx` draws in time with a recording. Change
+    `scripts.json`, then run `make-voices.mjs`: the drawing follows the scene times in `cues.json`.
+  - **`StoryWriter` writes for whoever has fewest unread stories**, three a day in all. By list order,
+    the first child had every one. `StoryJudge` still decides whether a child sees it.
+  - A paper's time is kept by the server; `brainwave.story-model` is the one caller of `gpt-6.1-terra`.
+  See `docs/runbooks/brainwave.md`.
 - 060-brainwave (part 3, reading): **forty stories with questions for Years 3 to 6, and nothing in
   the game waits for a grown-up any more** (`Story*` and `Reading*` in `com.simonrowe.brainwave`,
   `V078CreateBrainwaveReading`, `V079SettleBrainwaveWords`, `frontend/src/brainwave/reading/`).
@@ -322,8 +339,8 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   - The watchdog, heartbeat and uptime probes request the new address, added only once it was
     serving: before that the watchdog would have restarted a healthy frontend.
 - 060-brainwave (part 2, maths): **maths for Years 3 to 6, worked out in a real notepad**
-  (`com.simonrowe.brainwave.maths`, `Maths*` in `brainwave`, `V077CreateBrainwaveMaths`,
-  `frontend/src/brainwave/maths/`). Load-bearing bits:
+  (`com.simonrowe.brainwave.skills`, `Skill*` in `brainwave`, `V077CreateBrainwaveMaths`,
+  `frontend/src/brainwave/skills/`). Load-bearing bits:
   - **Code makes every question and answer, never a model.** `SkillsTest` makes 1,500 a skill and
     checks the sums with a separate evaluator (`Sum`). It is what catches a wrong answer.
   - **`Dice.from` with a condition must always end**: it tries at random, then scans. A plain retry

@@ -48,7 +48,7 @@ class ReadingServiceTest extends AbstractIntegrationTest {
     BrainwaveTestData.empty(mongo);
     StoryBook.seed(mongo, clock.instant());
     mongo.insert(new Child("pip", "family", "Pip", "fox", 3, "x", DayOfWeek.FRIDAY,
-        clock.instant()));
+        clock.instant(), null, null));
     points = new Points(brainwave, clock);
     shelf = new StoryShelf(brainwave);
     play = new PlayService(brainwave, new WordLibrary(brainwave, book, clock), points, clock);
@@ -97,13 +97,13 @@ class ReadingServiceTest extends AbstractIntegrationTest {
     assertThat(reading.overview(PIP).next()).isNull();
     assertThatThrownBy(() -> reading.start(PIP, null)).hasMessageContaining("409");
     assertThatThrownBy(() -> reading.start(PIP, LION)).hasMessageContaining("404");
-    assertThat(play.home(PIP).playNext()).doesNotContain(PlayService.Subject.READING);
+    assertThat(play.home(PIP).playNext()).doesNotContain(Subject.READING);
 
     shelf.decide(CROW, Status.APPROVED);
     final Overview page = reading.overview(PIP);
     assertThat(page.next().id()).isEqualTo(CROW);
     assertThat(page.fresh()).hasSize(1);
-    assertThat(play.home(PIP).playNext()).contains(PlayService.Subject.READING);
+    assertThat(play.home(PIP).playNext()).contains(Subject.READING);
     assertThatThrownBy(() -> reading.start(PIP, LION)).as("still not approved")
         .hasMessageContaining("404");
   }

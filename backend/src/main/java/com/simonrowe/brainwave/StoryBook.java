@@ -112,7 +112,8 @@ public final class StoryBook {
         Status.WAITING, null, 0, now);
   }
 
-  private static StoryQuestion question(final String file, final int number,
+  /** Reads one question, or throws when it does not add up. */
+  static StoryQuestion question(final String file, final int number,
       final List<String> lines, final List<String> sentences) {
     final String where = file + " question " + number;
     final String[] asked = lines.getFirst().split(" ", 2);

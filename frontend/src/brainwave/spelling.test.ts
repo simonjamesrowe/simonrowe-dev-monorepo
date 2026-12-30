@@ -64,6 +64,11 @@ it('writes the tutor only what is still going wrong, words once each', () => {
         { ...mistake, skill: 'Money', question: 'How much change?', typed: '20', answer: '25', rightSince: true },
       ],
     },
+    grammar: {
+      skills: { strands: [], got: 0, total: 22, testSize: 22 },
+      mistakes: [{ ...mistake, skill: 'Verbs', question: 'Click on the verb. The dog barked.', typed: 'dog', answer: 'barked' }],
+    },
+    papers: [],
     reading: {
       read: 1, finished: 0, weeksLeft: 2, skills: [],
       mistakes: [
@@ -77,6 +82,7 @@ it('writes the tutor only what is still going wrong, words once each', () => {
   expect(note).not.toContain('strength')
   expect(note).toContain('- Adding fractions: 1/5 + 2/5 = ? (put 3/10, answer 3/5)')
   expect(note).toContain('- Clocks: What time is it? (asked to be shown, answer ten past two)')
+  expect(note).toContain('- Verbs: Click on the verb. The dog barked. (put dog, answer barked)')
   expect(note).not.toContain('Money')
   expect(note).toContain('- The Kite, prove it: Which sentence shows it? (asked to see it, answer “Up it went.”)')
   expect(note).not.toContain('The Gate')

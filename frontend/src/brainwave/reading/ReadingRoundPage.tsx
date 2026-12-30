@@ -8,6 +8,7 @@ import { plural } from '../text'
 import type { ReadingAnswered, ReadingMark, ReadingRound, StoryQuestion } from '../types'
 import { Loading, Problem, RoundProgress, type Result } from '../ui'
 import { Book } from './ReadingPage'
+import { StoryAnswerBox } from './StoryAnswerBox'
 import { StoryText } from './StoryText'
 
 const NONE: number[] = []
@@ -138,10 +139,7 @@ function AnswerForm({ question, verse, typed, shown, sent, busy, message, onType
   question: StoryQuestion; verse: boolean; typed: string; shown: string | null; sent: string | null; busy: boolean; message: string
   onType: (typed: string) => void; onAnswer: (typed: string | null) => void
 }) {
-  const first = useRef<HTMLInputElement>(null)
-  // Without scrolling, which would lose their place in the story.
-  useEffect(() => { first.current?.focus({ preventScroll: true }) }, [])
-  const { ask, choices, go, hint } = question
+  const { ask, go, hint } = question
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (typed.trim()) onAnswer(typed)
@@ -154,30 +152,7 @@ function AnswerForm({ question, verse, typed, shown, sent, busy, message, onType
           <p>Have a second go. {hint}</p>
         </div>
       )}
-      {ask === 'CHOICE' && (
-        <fieldset className="bw-choices bw-choices--text">
-          <legend className="bw-hidden">Choose your answer</legend>
-          {choices.map((choice, index) => (
-            <label key={choice}>
-              <input ref={index === 0 ? first : undefined} type="radio" name="answer" value={choice} checked={typed === choice} onChange={() => onType(choice)} />
-              <span>{choice}</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
-      {ask === 'WORD' && (
-        <div className="bw-answer bw-answer--word">
-          <input
-            ref={first} aria-label="Your word" value={typed} onChange={(event) => onType(event.target.value)}
-            autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} maxLength={40}
-          />
-        </div>
-      )}
-      {ask === 'SENTENCE' && (
-        <p className={`bw-chosen ${shown ? 'bw-chosen--in' : ''}`} aria-live="polite">
-          {shown ?? `Click on the ${verse ? 'line of the poem' : 'sentence in the story'}.`}
-        </p>
-      )}
+      <StoryAnswerBox question={question} verse={verse} typed={typed} shown={shown} onType={onType} />
       <p className="bw-round__message" role="status">{message}</p>
       <div className="bw-row">
         <button type="submit" className="bw-btn" disabled={busy || !typed.trim()}>Check</button>
@@ -208,7 +183,8 @@ function Outcome({ answered, go, typed, onNext }: { answered: ReadingAnswered; g
   )
 }
 
-function Because({ answer: { answer, because } }: Pick<ReadingMark, 'answer'>) {
+/** The right answer to a question, and what in the story shows it. */
+export function Because({ answer: { answer, because } }: Pick<ReadingMark, 'answer'>) {
   return <div className="bw-note bw-note--got"><p><b>{answer}</b></p><p>{because}</p></div>
 }
 

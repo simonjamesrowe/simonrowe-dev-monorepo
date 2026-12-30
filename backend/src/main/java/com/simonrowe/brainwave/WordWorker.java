@@ -14,9 +14,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
+import org.bson.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Sort;
@@ -40,6 +42,9 @@ public class WordWorker {
   static final String NO_RECORDING = "This could not be recorded.";
   /** Unseen extra words kept ready for each child: more than a keen child does in a day. */
   static final int KEEP_READY = 60;
+  /** Unread stories kept ready for each child: two weeks of new ones. */
+  static final int KEEP_UNREAD = 2 * StoryPlanner.NEW_A_WEEK;
+  static final int STORIES_A_DAY = 3;
   private static final int NEW_WORDS = 25;
   private static final int CLIPS_A_RUN = 5;
   private static final Duration FIRST_REST = Duration.ofMinutes(5);
@@ -52,21 +57,24 @@ public class WordWorker {
   private final WordWriter writer;
   private final WordVoice voice;
   private final StoryJudge judge;
+  private final StoryWriter storyWriter;
   private final BrainwaveProperties properties;
   private final Clock clock;
   private final Rest writing = new Rest("writing sentences");
   private final Rest speaking = new Rest("recording");
   private final Rest checking = new Rest("checking stories");
+  private final Rest storytelling = new Rest("writing stories");
 
   public WordWorker(final BrainwaveMongo mongo, final WordLibrary words, final WordBook book,
       final WordWriter writer, final WordVoice voice, final StoryJudge judge,
-      final BrainwaveProperties properties, final Clock clock) {
+      final StoryWriter storyWriter, final BrainwaveProperties properties, final Clock clock) {
     this.mongo = mongo.template();
     this.words = words;
     this.book = book;
     this.writer = writer;
     this.voice = voice;
     this.judge = judge;
+    this.storyWriter = storyWriter;
     this.properties = properties;
     this.clock = clock;
   }
@@ -84,6 +92,7 @@ public class WordWorker {
     return attempt(writing, this::writeSchoolSentences)
         || attempt(checking, this::checkStory)
         || attempt(speaking, this::recordClips)
+        || attempt(storytelling, this::writeStory)
         || attempt(writing, this::addExtraWords);
   }
 
@@ -218,6 +227,51 @@ public class WordWorker {
     return true;
   }
 
+  /**
+   * Writes a story for a child who will soon have read everything for their years. A few a day at
+   * most, whatever becomes of them, so that a run of bad ones cannot cost much.
+   */
+  private boolean writeStory() {
+    final Instant yesterday = clock.instant().minus(Duration.ofDays(1));
+    if (mongo.count(Query.query(Criteria.where("from").is(StoryWriter.FROM).and("createdAt")
+        .gt(yesterday)), Story.class) >= STORIES_A_DAY) {
+      return false;
+    }
+    // Whoever has fewest left comes first, or one child could have all of a day's stories.
+    String band = null;
+    int fewest = KEEP_UNREAD;
+    for (final Child child : mongo.find(Trials.realChildren(), Child.class)) {
+      final int left = unread(child);
+      if (left < fewest) {
+        fewest = left;
+        band = child.band();
+      }
+    }
+    if (band == null) {
+      return false;
+    }
+    final Query ofBand = Query.query(Criteria.where("band").is(band));
+    ofBand.fields().include("title", "position");
+    final List<Document> held = mongo.find(ofBand, Document.class, Story.COLLECTION);
+    mongo.insert(storyWriter.write(band,
+        1 + held.stream().mapToInt(story -> story.getInteger("position")).max().orElse(0),
+        held.stream().map(story -> story.getString("title")).collect(Collectors.toSet()),
+        new Random(), clock.instant()));
+    return true;
+  }
+
+  /** How many stories for their years a child has not read, with any still to be checked. */
+  private int unread(final Child child) {
+    final Query readable = Query.query(Criteria.where("band").is(child.band()).orOperator(
+        Criteria.where("status").is(Status.APPROVED), Criteria.where("status")
+            .is(Status.WAITING).and("failures").lt(MAX_FAILURES)));
+    final Set<String> unread =
+        new HashSet<>(mongo.findDistinct(readable, "_id", Story.class, String.class));
+    mongo.findDistinct(Query.query(Criteria.where("childId").is(child.id())), "storyId",
+        ReadingAttempt.class, String.class).forEach(unread::remove);
+    return unread.size();
+  }
+
   private void countFailure(final Word word) {
     final Update update = new Update().inc("failures", 1);
     if (word.failures() + 1 >= MAX_FAILURES && word.sentence() != null) {
@@ -230,7 +284,7 @@ public class WordWorker {
     if (!voice.configured()) {
       return false; // An extra word is only ever used spoken, so there is nothing to prepare.
     }
-    for (final Child child : mongo.findAll(Child.class)) {
+    for (final Child child : mongo.find(Trials.realChildren(), Child.class)) {
       final Set<String> seen = words.stickersOf(child.id()).stream().map(Sticker::wordId)
           .collect(Collectors.toSet());
       for (final String band : WordLibrary.bands(child)) {

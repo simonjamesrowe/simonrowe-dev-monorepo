@@ -7,6 +7,8 @@ import type { ChildDetails, Family, FamilyChild, Weekday } from '../types'
 import { Mascot, Problem } from '../ui'
 import { shortDay, useFamilyApi, useFamilyChange } from './family'
 
+/** Every quarter of an hour from 4 o’clock until 10. */
+const FINISHES = Array.from({ length: 25 }, (_, quarter) => `${16 + Math.floor(quarter / 4)}:${String(quarter % 4 * 15).padStart(2, '0')}`)
 const DAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
 
 export function Settings({ family, onSignOut }: { family: Family; onSignOut: () => void }) {
@@ -23,7 +25,7 @@ export function Settings({ family, onSignOut }: { family: Family; onSignOut: () 
                 {editing === child.id ? <ChildForm child={child} onDone={() => setEditing(null)} /> : (
                   <div className="bw-row">
                     <span className="bw-face"><Mascot name={child.mascot} /></span>
-                    <span className="bw-grow"><b>{child.nickname}</b><br /><span className="bw-soft">Year {child.year}{child.choosing && '. Hasn’t chosen secret pictures yet'}</span></span>
+                    <span className="bw-grow"><b>{child.nickname}</b><br /><span className="bw-soft">Year {child.year}{child.stopsAt && `. Stops at ${child.stopsAt}`}{child.choosing && '. Hasn’t chosen secret pictures yet'}</span></span>
                     <button type="button" className="bw-btn bw-btn--line" aria-label={`Change ${child.nickname}`} onClick={() => setEditing(child.id)}>Change</button>
                   </div>
                 )}
@@ -55,7 +57,7 @@ export function Settings({ family, onSignOut }: { family: Family; onSignOut: () 
 function ChildForm({ child, onDone }: { child?: FamilyChild; onDone: () => void }) {
   const [details, setDetails] = useState<ChildDetails>({
     nickname: child?.nickname ?? '', mascot: child?.mascot ?? MASCOTS[0], year: child?.year ?? 3,
-    scanDay: child?.scanDay ?? 'FRIDAY',
+    scanDay: child?.scanDay ?? 'FRIDAY', stopsAt: child?.stopsAt ?? null,
   })
   const [removing, setRemoving] = useState(false)
   const set = (change: Partial<ChildDetails>) => setDetails((held) => ({ ...held, ...change }))
@@ -88,6 +90,13 @@ function ChildForm({ child, onDone }: { child?: FamilyChild; onDone: () => void 
           </select>
         </label>
       </div>
+      <label className="bw-field">Stop playing at
+        <select value={details.stopsAt ?? ''} onChange={(event) => set({ stopsAt: event.target.value || null })}>
+          <option value="">No finishing time</option>
+          {FINISHES.map((time) => <option key={time} value={time}>{time}</option>)}
+        </select>
+        <span className="bw-soft">After this they can finish what they’ve started, but not start anything new until the morning.</span>
+      </label>
       <fieldset className="bw-faces">
         <legend>Animal</legend>
         {MASCOTS.map((mascot) => (

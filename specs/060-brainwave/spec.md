@@ -74,14 +74,26 @@ the words before they reach a child.
   use it, and never asks for working on screen. Those questions earn double.
 - A round is six questions, two each on three skills. A child can also choose one skill, or take the
   arithmetic test: one go each, marked at the end.
-- Built 2026-12-30: 29 skills for Year 3 and 33 for Year 6. Films are still to come.
+- Built 2026-12-30: 29 skills for Year 3 and 33 for Year 6.
+
+### Grammar and punctuation
+- Played by the same rules as maths: 22 skills for Years 3 and 4, 24 for Years 5 and 6.
+- Questions are written out, not made by code or a model: click on the word, type the word that fits,
+  put in the missing punctuation, choose the right sentence, sort into kinds.
+- Marking is exact, so every question has been checked for a second answer that is just as right.
+
+### SATs practice
+- Year 6 only. Four papers at the real pace: grammar and punctuation (50 questions, 45 minutes),
+  reading (36, 60), arithmetic (36, 30), maths reasoning (35, 40), and a shorter go at each.
+- A child can go back and change an answer. Nothing is marked until the end, and there is no scaled score.
 
 ### Films
 - 20 to 60 seconds, one idea each, always followed by "Now you try".
-- Made the way `docs/videos/coparent-join/` is: an animated page, voiced by Google and rendered
-  to MP4 with captions. Same voice as everything else, below.
-- Made only where seeing it helps: fractions, column methods, long division, area, angles, ratio,
-  and spelling rules. Start with ten, chosen from what the children get wrong.
+- Drawn by the page in time with a recording, not a video file, with the words always on screen. Same
+  voice as everything else, below.
+- Made only where seeing it helps. The first ten (2026-12-30) are what a fraction says, equal
+  fractions, telling the time, perimeter and swapping a ten; then area of a triangle, missing angles,
+  adding fractions, percentages and ratio. More can follow what the children get wrong.
 
 ### Never running out
 Asked for by Simon on 2026-12-30: there is always something to do, reusing material where needed.
@@ -98,8 +110,9 @@ Asked for by Simon on 2026-12-30: there is always something to do, reusing mater
 - **What comes back first:** what was wrong, then what was seen longest ago. A question answered
   correctly is not repeated for two weeks unless nothing else is left.
 - **Reading is the only subject that can run short of new material.** Each story is written with twelve questions, used four at a time, so it lasts three readings.
+- **New stories are written as a child runs low** (Simon, 2026-12-30), and join only if they pass the check.
 - Start with 20 stories a year group: about six weeks of new ones at three a week. After that, old
-  ones come round with different questions. The grown-ups' page shows how many weeks are left.
+  ones come round with different questions.
 - Reused questions earn the same points. The 150 a day stops anyone farming them, and the grown-up's
   finishing time still ends the evening.
 
@@ -122,6 +135,7 @@ Asked for by Simon on 2026-12-30: there is always something to do, reusing mater
 ### Grown-ups
 - What each child gets wrong, including the actual misspellings.
 - The curriculum map (section 4), and setting a topic for the next session.
+- **See what a child sees** (Simon, 2026-12-30): play a copy of the child's game, thrown away afterwards.
 - A weekly note to copy for the tutor.
 - League visibility, daily limit, finishing time, download and delete.
 
@@ -166,8 +180,7 @@ Three dates matter:
 - **From 5 June 2028**: the Year 4 multiplication tables check.
 - A revised curriculum is due for first teaching in September 2028, so objectives are data, not code.
 
-**Gap:** Monday's SATs include a grammar and punctuation paper. It was not asked for; it is part 4.
-Writing is not covered at all.
+**Gap:** writing is not covered at all.
 
 ## 5. What it cannot do
 
@@ -261,11 +274,10 @@ Each part is usable on its own. Spelling is first because it is needed weekly.
 
 1. **Spelling at home.** Family, two children, picture sign-in, statutory lists, the weekly scan, voice,
    school-first rounds, extra words, album, points, the two-child league, the "what's next" choice, and backup and restore.
-2. **Maths.** Question generators for both years, done with a notepad. The first ten films follow.
+2. **Maths.** Question generators for both years, done with a notepad.
 3. **Reading.** Twenty stories per year with twelve questions each, prove-it questions.
-4. **SATs grammar and punctuation.** Moved ahead of friends on 2026-12-30: it is half of Monday's
-   paper and has a date, 10 May 2027.
-5. **Friends.** Invitations, consent, leagues, challenges, admin.
-6. **Grown-up tools.** Curriculum map, setting topics, download.
+4. **Grammar, films, SATs practice, new stories and grown-up tools**, in one part. Ahead of friends
+   because the SATs have a date, 10 May 2027.
+5. **Friends.** Invitations, consent, leagues, challenges, admin. Not started.
 
 Attempts are tagged with objectives from part 1, so the map has history when it arrives.

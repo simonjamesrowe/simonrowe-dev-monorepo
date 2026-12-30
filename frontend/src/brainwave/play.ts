@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
 import { BrainwaveError, type PlayApi } from './api'
-import type { Focus, Home, RoundKind } from './types'
+import type { Course, Focus, Home, PaperKind, RoundKind } from './types'
 
 export const PlayContext = createContext<PlayApi | null>(null)
 
@@ -16,8 +16,10 @@ export function usePlay(): PlayApi {
 export const HOME = ['home']
 export const ROUND = ['round']
 export const ALBUM = ['album']
-export const MATHS = ['maths']
-export const MATHS_ROUND = ['maths-round']
+export const SKILLS = (course: Course) => ['skills', course]
+export const SKILL_ROUND = (course: Course) => ['skill-round', course]
+export const PAPERS = ['papers']
+export const PAPER = ['paper']
 export const READING = ['reading']
 export const READING_ROUND = ['reading-round']
 
@@ -32,7 +34,8 @@ export function useStartRound() {
   const client = useQueryClient()
   const navigate = useNavigate()
   return useMutation({
-    mutationFn: ({ kind = 'PRACTICE', focus = 'NEXT' }: { kind?: RoundKind; focus?: Focus }) => api.start(kind, focus),
+    mutationFn: ({ kind = 'PRACTICE', focus = 'NEXT', pattern }: { kind?: RoundKind; focus?: Focus; pattern?: string }) =>
+      api.start(kind, focus, pattern),
     onSuccess: (round) => {
       client.setQueryData(ROUND, round)
       navigate('/round')
@@ -40,21 +43,40 @@ export function useStartRound() {
   })
 }
 
-export function useMaths() {
+export function useSkills(course: Course) {
   const api = usePlay()
-  return useQuery({ queryKey: MATHS, queryFn: api.maths })
+  return useQuery({ queryKey: SKILLS(course), queryFn: () => api.skills(course) })
 }
 
-/** Starts maths, on one skill or a mixture, and opens it. */
-export function useStartMaths() {
+/** Starts maths or grammar, on one skill or a mixture, and opens it. */
+export function useStartSkills(course: Course) {
   const api = usePlay()
   const client = useQueryClient()
   const navigate = useNavigate()
   return useMutation({
-    mutationFn: ({ kind = 'PRACTICE', skill }: { kind?: RoundKind; skill?: string }) => api.startMaths(kind, skill),
+    mutationFn: ({ kind = 'PRACTICE', skill }: { kind?: RoundKind; skill?: string }) => api.startSkills(course, kind, skill),
     onSuccess: (round) => {
-      client.setQueryData(MATHS_ROUND, round)
-      navigate('/maths/round')
+      client.setQueryData(SKILL_ROUND(course), round)
+      navigate(`/${course}/round`)
+    },
+  })
+}
+
+export function usePapers() {
+  const api = usePlay()
+  return useQuery({ queryKey: PAPERS, queryFn: api.papers })
+}
+
+/** Starts a timed paper and opens it. */
+export function useStartPaper() {
+  const api = usePlay()
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  return useMutation({
+    mutationFn: ({ kind, full }: { kind: PaperKind; full: boolean }) => api.startPaper(kind, full),
+    onSuccess: (paper) => {
+      client.setQueryData(PAPER, paper)
+      navigate('/sats/paper')
     },
   })
 }

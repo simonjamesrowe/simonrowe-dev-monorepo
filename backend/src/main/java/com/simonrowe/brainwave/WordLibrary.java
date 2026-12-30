@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -25,6 +26,8 @@ public class WordLibrary {
 
   /** A set of school words is "this week's" for this many days after it is added. */
   private static final int SET_DAYS = 8;
+  /** Fewer words than this do not make a round. */
+  private static final int FEWEST_WORDS = 5;
 
   private final MongoTemplate mongo;
   private final WordBook book;
@@ -104,6 +107,25 @@ public class WordLibrary {
     }
   }
 
+  /** Some words that go together: a spelling pattern, or the list the curriculum names. */
+  record Pattern(String key, String name, List<String> words) {
+  }
+
+  /** The patterns in a child's own years with enough words ready to practise, list first. */
+  List<Pattern> patterns(final Child child) {
+    final Map<String, List<String>> ready = mongo.find(Query.query(Criteria.where("band")
+        .is(child.band()).and("source").ne(Source.LEFT_OUT)), Word.class).stream()
+        .filter(Word::playable).collect(Collectors.groupingBy(Word::pattern,
+            Collectors.mapping(Word::id, Collectors.toList())));
+    final List<Pattern> patterns = new ArrayList<>();
+    final String listed = "list-" + child.band();
+    patterns.add(new Pattern(listed, "The national word list for Years %s".formatted(
+        child.band().replace("-", " and ")), ready.getOrDefault(listed, List.of())));
+    book.patterns(child.band()).forEach(pattern -> patterns.add(new Pattern(pattern.key(),
+        "Words with " + pattern.label(), ready.getOrDefault(pattern.key(), List.of()))));
+    return patterns.stream().filter(pattern -> pattern.words().size() >= FEWEST_WORDS).toList();
+  }
+
   /** The bands a child works through: their own, then for Years 5 and 6 the one below. */
   static List<String> bands(final Child child) {
     return child.band().equals(WordBook.UPPER)
@@ -131,6 +153,21 @@ public class WordLibrary {
         .map(Word::id).toList();
     return new RoundPlanner.Known(SchoolDay.today(clock), school, statutory, extras,
         stickers(child.id(), words));
+  }
+
+  /** The same, but only the words with one spelling pattern. */
+  RoundPlanner.Known known(final Child child, final String pattern) {
+    final RoundPlanner.Known all = known(child);
+    final Set<String> wanted = Set.copyOf(mongo.findDistinct(
+        Query.query(Criteria.where("pattern").is(pattern)), "_id", Word.class, String.class));
+    final Map<String, Sticker> stickers = new LinkedHashMap<>(all.stickers());
+    stickers.keySet().retainAll(wanted);
+    return new RoundPlanner.Known(all.today(), only(all.school(), wanted),
+        only(all.statutory(), wanted), only(all.extras(), wanted), stickers);
+  }
+
+  private static List<String> only(final List<String> words, final Set<String> wanted) {
+    return words.stream().filter(wanted::contains).toList();
   }
 
   /** The child's stickers, leaving out extra words that cannot be played for now. */

@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
 
-import { useHome, useMaths, useReading, useStartMaths, useStartReading, useStartRound } from './play'
+import { filmOf } from './films/films'
+import { useHome, useReading, useSkills, useStartReading, useStartRound, useStartSkills } from './play'
+import { COURSES } from './skills/courses'
 import { plural } from './text'
-import type { Home as HomeData } from './types'
+import type { Course, Home as HomeData, Topic } from './types'
 import { LeagueTable, Loading, Need, Problem, Sticker } from './ui'
 
 function heading({ words }: HomeData): string {
@@ -18,11 +20,13 @@ export function Home() {
   if (home.error && !home.data) return <Problem error={home.error} onRetry={() => void home.refetch()} />
   if (!home.data) return <Loading />
 
-  const { words, suggestion, again, testSize, league, childId } = home.data
+  if (home.data.closed) return <Closed home={home.data} />
+  const { words, suggestion, again, testSize, league, childId, topic, year } = home.data
   const left = words.filter((word) => !word.rightToday).length
   const go = (focus: HomeData['suggestion']) => start.mutate({ focus })
   return (
     <>
+      {topic && <TopicCard topic={topic} />}
       <section className="bw-page bw-page--spell">
         <h1 className="bw-h1">{heading(home.data)}</h1>
         <p className="bw-lead">
@@ -44,7 +48,8 @@ export function Home() {
         {start.error && <Problem error={start.error} />}
       </section>
 
-      <div className="bw-duo"><MathsCard /><ReadingCard /></div>
+      <div className="bw-duo"><SkillsCard course="maths" /><SkillsCard course="grammar" /></div>
+      <div className="bw-duo"><ReadingCard />{year === 6 && <SatsCard />}</div>
 
       <div className="bw-trio">
         <section className="bw-page bw-page--new">
@@ -72,21 +77,72 @@ export function Home() {
   )
 }
 
-function MathsCard() {
-  const maths = useMaths()
-  const start = useStartMaths()
+/** It is after the time a grown-up chose. What has been won can still be looked at. */
+function Closed({ home: { league, childId, today } }: { home: HomeData }) {
   return (
-    <section className="bw-page bw-page--maths">
-      <h2 className="bw-h2">Maths</h2>
+    <>
+      <section className="bw-page bw-page--test">
+        <h1 className="bw-h1">That’s it for today</h1>
+        <p className="bw-lead">{today > 0 ? `You got ${plural(today, 'point')} today.` : 'Come back tomorrow.'} You can still look at your album and the league.</p>
+        <div className="bw-row"><Link className="bw-btn bw-btn--line" to="/album">Look at my album</Link></div>
+      </section>
+      <section className="bw-panel">
+        <h2 className="bw-h2">This week’s league</h2>
+        <LeagueTable rows={league} me={childId} />
+      </section>
+    </>
+  )
+}
+
+/** What a grown-up asked for next. It goes once a whole round of it has been played. */
+function TopicCard({ topic: { subject, key, name } }: { topic: Topic }) {
+  const spelling = useStartRound()
+  const maths = useStartSkills('maths')
+  const grammar = useStartSkills('grammar')
+  const film = subject === 'MATHS' && filmOf(key)
+  const go = () => {
+    if (subject === 'SPELLING') spelling.mutate({ pattern: key })
+    else (subject === 'MATHS' ? maths : grammar).mutate({ skill: key })
+  }
+  const error = spelling.error ?? maths.error ?? grammar.error
+  return (
+    <section className="bw-page bw-page--topic">
+      <div className="bw-row">
+        <div className="bw-grow"><p>A grown-up picked this for you</p><h2 className="bw-h1 bw-h1--small">{subject === 'SPELLING' ? 'Spellings: ' : ''}{name}</h2></div>
+        {film && <Link className="bw-btn bw-btn--line" to={`/films/${key}`}>Watch the film first</Link>}
+        <button type="button" className="bw-btn" disabled={spelling.isPending || maths.isPending || grammar.isPending} onClick={go}>Start this one</button>
+      </div>
+      {error && <Problem error={error} />}
+    </section>
+  )
+}
+
+function SkillsCard({ course }: { course: Course }) {
+  const { name, start: begin, notepad } = COURSES[course]
+  const { data } = useSkills(course)
+  const start = useStartSkills(course)
+  return (
+    <section className={`bw-page bw-page--${course}`}>
+      <h2 className="bw-h2">{name}</h2>
       <p>
-        Six questions, picked for you. Have your notepad ready.
-        {maths.data && maths.data.got > 0 && ` You’ve got ${maths.data.got} of ${plural(maths.data.total, 'skill')}.`}
+        Six questions, picked for you.{notepad && ' Have your notepad ready.'}
+        {data && data.got > 0 && ` You’ve got ${data.got} of ${plural(data.total, 'skill')}.`}
       </p>
       <div className="bw-row">
-        <button type="button" className="bw-btn" disabled={start.isPending} onClick={() => start.mutate({})}>Start maths</button>
-        <Link className="bw-btn bw-btn--line" to="/maths">Choose what to practise</Link>
+        <button type="button" className="bw-btn" disabled={start.isPending} onClick={() => start.mutate({})}>{begin}</button>
+        <Link className="bw-btn bw-btn--line" to={`/${course}`} aria-label={`Choose what ${course} to practise`}>Choose what to practise</Link>
       </div>
       {start.error && <Problem error={start.error} />}
+    </section>
+  )
+}
+
+function SatsCard() {
+  return (
+    <section className="bw-page bw-page--sats">
+      <h2 className="bw-h2">SATs practice</h2>
+      <p>Timed papers in grammar, reading and maths. The short ones take 10 to 20 minutes.</p>
+      <div className="bw-row"><Link className="bw-btn bw-btn--line" to="/sats">Choose a paper</Link></div>
     </section>
   )
 }

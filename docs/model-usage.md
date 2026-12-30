@@ -29,6 +29,8 @@ on 2026-12-24.
 | 16 | Meals: quick add and recipe reading (text and photos) | `gpt-5.6-luna` | `meals.model`, env `MEALS_MODEL` | Spring AI `openai`, per-call options |
 | 17 | Meals: a photo for a recipe without one | `gpt-image-2.6-sunburst` | hardcoded, `meals/MealPhotoGenerator.IMAGE_MODEL` | Spring AI `openai` |
 | 18 | Dashboard article themes | `gpt-6-luna` | `dashboard.themes.model`, env `DASHBOARD_THEMES_MODEL` | Embabel `Ai.withLlm` |
+| 19 | The children's game: photographed word lists, example sentences, checking stories | `gpt-6-luna` | `brainwave.model`, env `BRAINWAVE_MODEL` | Spring AI `openai`, per-call options |
+| 20 | The children's game: writing a new story and its questions, at most three a day, about $0.03 each | `gpt-6.1-terra` | `brainwave.story-model`, env `BRAINWAVE_STORY_MODEL` | Spring AI `openai`, per-call options |
 
 ### The GPT-6 move (2026-10-17)
 

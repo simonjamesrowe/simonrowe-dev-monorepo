@@ -1,0 +1,913 @@
+== g6-classes | Kinds of word | Nouns, verbs, adjectives and adverbs
+! Look at the job the word does. A noun names something, a verb says what is done, an adjective describes a noun, and an adverb tells you more about a verb, an adjective or the whole sentence.
+
+sort What kind of word is underlined? : noun / verb / adjective / adverb
+- The gymnast landed [perfectly]. = adverb
+- Their [courage] surprised everyone. = noun
+- We need to [water] the plants. = verb
+> "Water" is often a noun, but here it is something you do.
+- Pour me a glass of [water], please. = noun
+- It was a [fast] train. = adjective
+> "Fast" describes the train, which is a noun.
+- She can run very [fast]. = adverb
+> "Fast" tells you how she can run.
+- The [light] in the hall is broken. = noun
+- My suitcase is [light] enough to carry. = adjective
+- Please [light] the candles. = verb
+- He is [hardly] ever late. = adverb
+- The old bridge looked [dangerous]. = adjective
+- The [danger] had passed. = noun
+- We [book] our tickets early every year. = verb
+- That is a [friendly] dog. = adjective
+> "Friendly" ends in -ly, but it describes the dog, which is a noun, so it is an adjective.
+
+pick Click on the adverb.
+- The [incredibly] tall tower swayed.
+> "Incredibly" tells you how tall, so it is an adverb telling you about an adjective.
+- We [rarely] see dolphins here.
+> "Rarely" tells you how often.
+
+== g6-determiners | Kinds of word | Determiners
+! A determiner comes before a noun and tells you which one, whose, or how many: a, the, this, those, my, their, some, every, three.
+
+pick Click on the determiner.
+- [Those] biscuits are delicious.
+- Priya lost [her] umbrella.
+- [Several] people complained.
+- He bought [an] umbrella.
+- [Each] child took one.
+- We watched [the] eclipse.
+
+pick Click on both determiners.
+- [The] postman has [two] dogs.
+- [My] aunt painted [this] picture.
+- [Some] swans built [a] nest.
+- [Every] player needs [their] boots.
+- [Our] neighbours have [four] cats.
+
+sort Which determiner fits? : a / an / these
+- The scientist made ___ unusual discovery. = an
+- It was ___ useful invention. = a
+> "Useful" starts with a "y" sound, so it needs "a".
+- ___ mushrooms are poisonous. = these
+
+== g6-prepositions | Kinds of word | Preposition or conjunction?
+! Before, after, until and since can be either. If a clause with its own verb follows, it is a subordinating conjunction. If just a noun or noun phrase follows, it is a preposition.
+
+sort What is the underlined word here? : preposition / subordinating conjunction
+- We left [before] the interval. = preposition
+> "The interval" is a noun phrase with no verb, so "before" is a preposition.
+- We left [before] the film finished. = subordinating conjunction
+> "The film finished" has a verb, so "before" is a conjunction.
+- I have lived here [since] 2019. = preposition
+- I have lived here [since] I was a baby. = subordinating conjunction
+- Wait [until] the bell rings. = subordinating conjunction
+- The shop is open [until] midnight. = preposition
+- She washed her hands [after] she fed the goats. = subordinating conjunction
+- She washed her hands [after] lunch. = preposition
+- He hasn't smiled [since] the accident. = preposition
+- [Until] we find the key, nobody can leave. = subordinating conjunction
+
+pick Click on the subordinating conjunction.
+- The match went ahead [although] the pitch was muddy.
+- [Unless] it stops raining, the fair will be cancelled.
+- She hummed [while] she worked.
+- [As] the tide went out, the rocks appeared.
+
+== g6-pronouns | Kinds of word | Pronouns
+! A pronoun stands in for a noun. A possessive pronoun shows who owns something, such as mine or theirs. A relative pronoun, such as who, which or that, starts a relative clause.
+
+sort What kind of pronoun is underlined? : personal pronoun / possessive pronoun / relative pronoun
+- The final piece of cake is [hers]. = possessive pronoun
+- The woman [who] lives next door is a pilot. = relative pronoun
+- [They] missed the last train. = personal pronoun
+- The castle, [which] was built in 1290, is haunted. = relative pronoun
+- Our tent is green, and [theirs] is blue. = possessive pronoun
+- The judge gave [him] a medal. = personal pronoun
+- The bridge [that] collapsed has been rebuilt. = relative pronoun
+- Is this towel [yours] or your brother's? = possessive pronoun
+
+type Type the pronoun that could take the place of the words in brackets.
+- The nurse helped ___. (my brother and me) = us
+- That trophy is ___. (belonging to me) = mine
+- ___ are planning a surprise. (Aisha and Dan) = they
+- The coach praised ___. (the players) = them
+
+choose In which sentence is it unclear who "he" is?
++ Sam told Oliver that he had won.
+- Sam was thrilled because he had won.
+- Olivia told Sam that he had won.
+- Sam said that Olivia had won, and he cheered.
+> "He" could be Sam or Oliver, so the writer should use a name instead.
+
+== g6-modal | Kinds of word | How likely or certain it is
+! A modal verb shows how certain, possible or necessary something is: can, could, may, might, must, shall, should, will, would. An adverb such as perhaps or certainly can do this too.
+
+pick Click on the modal verb.
+- It [might] snow tonight.
+- You [must] wear a helmet.
+- We [could] go by train instead.
+- They [will] arrive before noon.
+- Visitors [should] wash their hands.
+- She [can] speak four languages.
+
+pick Click on the adverb that shows how likely it is.
+- [Perhaps] the letter got lost.
+- We will [definitely] be there.
+- This is [possibly] the oldest tree in England.
+
+choose Which sentence is the most certain?
++ We will win on Saturday.
+- We might win on Saturday.
+- We could win on Saturday.
+- We may win on Saturday.
+> "Will" says that it is going to happen. The others only say that it is possible.
+
+choose Which sentence says that you have no choice?
++ You must hand in your phone.
+- You could hand in your phone.
+- You may hand in your phone.
+- You might hand in your phone.
+> "Must" means that it is necessary.
+
+choose Which sentence shows that something is only possible?
++ The ferry may be late.
+- The ferry will be late.
+- The ferry is late.
+- The ferry must not be late.
+> "May" means that it could happen, but it is not certain.
+
+== g6-sentence-kinds | Sentences and clauses | Four kinds of sentence
+! A statement tells you something, a question asks, and a command tells someone to do something, often starting with a verb. An exclamation starts with What or How and has a verb.
+
+sort What kind of sentence is this? The mark at the end has been left off. : statement / question / command / exclamation
+- What an extraordinary creature it is = exclamation
+> It starts with "What", has a verb and shows strong feeling. It isn't asking anything.
+- Weigh the flour carefully = command
+- How quickly the time has gone = exclamation
+> It starts with "How", has a verb and shows strong feeling. It isn't asking anything.
+- Which path leads to the summit = question
+- The volcano last erupted in 1944 = statement
+- Before you leave, turn off the lights = command
+> The main clause, "turn off the lights", tells someone what to do.
+- What have you done with the map = question
+- What a mess you have made = exclamation
+- I wonder what the answer is = statement
+> It tells you what someone is wondering. It doesn't ask it as a question.
+- Don't touch the wet paint = command
+- Nobody knew the answer = statement
+- How do bees make honey = question
+
+choose Which of these is a command?
++ Fetch the ladder from the shed.
+- Could you fetch the ladder from the shed?
+- You are fetching the ladder from the shed.
+- What a tall ladder that is!
+> It starts with a verb and tells someone what to do.
+
+== g6-clauses | Sentences and clauses | Main and subordinate clauses
+! A main clause makes sense on its own. A subordinate clause has a verb but needs a main clause. It often starts with a conjunction such as although, because, if, when, unless or while.
+
+sort Is the underlined part a main clause or a subordinate clause? : main clause / subordinate clause
+- [Although the path was steep], we kept climbing. = subordinate clause
+- Unless you hurry, [we will miss the boat]. = main clause
+- The crowd fell silent [as the curtain rose]. = subordinate clause
+- [The volunteers cleaned the beach] while the tide was out. = main clause
+- If the alarm sounds, [leave by the nearest door]. = main clause
+> "Leave by the nearest door" makes sense on its own, as a command.
+- The statue, [which had lost an arm], was very valuable. = subordinate clause
+> A relative clause is one kind of subordinate clause.
+
+sort How are the two clauses joined? : co-ordinating conjunction / subordinating conjunction
+- The sun was out [but] the wind was icy. = co-ordinating conjunction
+> And, but and or join two main clauses that are as important as each other.
+- He went to bed early [because] he had a race the next day. = subordinating conjunction
+> "Because he had a race the next day" can't stand on its own.
+- You can stay here [or] you can come with us. = co-ordinating conjunction
+> And, but and or join two main clauses that are as important as each other.
+- The dog hides [whenever] there is thunder. = subordinating conjunction
+> "Whenever there is thunder" can't stand on its own.
+- She unlocked the door [and] the cat ran out. = co-ordinating conjunction
+> And, but and or join two main clauses that are as important as each other.
+
+choose Which sentence has a subordinate clause?
++ I will text you when we land.
+- I will text you after the flight.
+- I will text you and call you.
+- I will text you from the airport.
+> "When we land" has a verb but can't stand on its own.
+
+== g6-relative | Sentences and clauses | Relative clauses
+! A relative clause tells you more about a noun. It usually starts with who, which, that, where, when or whose.
+
+sort Which word fits? : who / which / where / whose
+- The girl ___ won the race is only nine. = who
+- The parcel, ___ arrived this morning, was empty. = which
+- That is the house ___ my grandmother was born. = where
+- The boy ___ bike was stolen has a new one. = whose
+- The author, ___ lives in Kent, visited our school. = who
+- We crossed a river ___ was full of crocodiles. = which
+- He showed us the field ___ the battle was fought. = where
+- The dog ___ lead had snapped ran off. = whose
+
+choose Which sentence has a relative clause?
++ The coat that I left on the bus was new.
+- The coat was new and I left it on the bus.
+- I left my new coat on the bus.
+- Because the coat was new, I looked for it.
+> "That I left on the bus" tells you more about the noun "coat".
+
+choose Which sentence has a relative clause?
++ My cousin, who is a vet, looked after the owl.
+- My cousin and a vet looked after the owl.
+- My cousin looked after the owl because he is a vet.
+- My cousin, a vet, looked after the owl.
+> "Who is a vet" tells you more about "my cousin" and has its own verb. "A vet" on its own has no verb.
+
+choose What is the relative clause in "The cave where they hid was freezing"?
++ where they hid
+- The cave
+- was freezing
+- they hid was freezing
+> "Where they hid" tells you which cave it was.
+
+choose The relative pronoun has been left out of "The book I borrowed was brilliant". Which word could go back in?
++ that
+- who
+- whose
+- where
+> "The book that I borrowed" means the same. Sometimes the pronoun can be left out.
+
+== g6-noun-phrases | Sentences and clauses | Longer noun phrases
+! An expanded noun phrase has a noun with extra detail before it, after it or both, such as "the crumbling tower on the cliff". It has no main verb.
+
+choose Which is the longest noun phrase in "The ancient oak tree in the churchyard was struck by lightning"?
++ The ancient oak tree in the churchyard
+- The ancient oak tree
+- in the churchyard was struck
+- was struck by lightning
+> Every word up to "churchyard" goes with the noun "tree". Then the verb starts.
+
+choose Which of these is an expanded noun phrase?
++ a narrow lane between two hedges
+- wandered slowly down the lane
+- when we reached the lane
+- extremely carefully
+> All of the words go with the noun "lane", and there is no verb.
+
+choose Which of these is an expanded noun phrase?
++ the astonished look on his face
+- looked at him in astonishment
+- because he was astonished
+- with astonishment
+> All of the words go with the noun "look".
+
+choose Which words turn "the map" into a longer noun phrase?
++ the torn map with a red cross on it
+- the map was torn
+- the map showed a red cross
+- tearing the map
+> It is still the name of a thing. The others say what the map was, what it showed or what someone did.
+
+choose Which words could finish this noun phrase? "the tiny village ___"
++ at the foot of the mountain
+- was flooded
+- slept peacefully
+- because of the rain
+> "The tiny village at the foot of the mountain" is still just the name of a place.
+
+choose Which noun phrase tells you most exactly which boat it was?
++ the green fishing boat with the broken mast
+- the green boat
+- a boat of some kind
+- that boat
+> It tells you what the boat was for, its colour and what was broken.
+
+pick Click on every word in the noun phrase that is the subject of this sentence.
+- [Three] [enormous] [grey] [wolves] circled the camp.
+- [The] [last] [slice] [of] [pizza] vanished.
+- [A] [strange] [humming] [noise] woke us.
+
+pick Click on the noun that the whole noun phrase is about: "the friendly girl with the violin".
+- the friendly [girl] with the violin
+> "Friendly" and "with the violin" both tell you about the girl.
+
+pick Click on the noun that the whole noun phrase is about: "that rusty old key in the drawer".
+- that rusty old [key] in the drawer
+> "Rusty", "old" and "in the drawer" all tell you about the key.
+
+== g6-subject-object | Sentences and clauses | Subject and object
+! The subject does the verb. The object has the verb done to it. In "The dog chased the ball", the dog is the subject and the ball is the object.
+
+sort Is the underlined part the subject or the object? : subject / object
+- [The referee] blew the whistle. = subject
+- The referee blew [the whistle]. = object
+- [Heavy rain] ruined the picnic. = subject
+- Amira caught [the ball]. = object
+- After the show, [the actors] signed autographs. = subject
+- A fox stole [our chickens]. = object
+- [My little brother] broke the vase. = subject
+- Everyone enjoyed [the fireworks]. = object
+- In the morning, [Jacob] fed the ducks. = subject
+- The gardener planted [some bulbs]. = object
+
+pick Click on the one word that is the subject.
+- Suddenly, [thunder] shook the house.
+- [She] hates spiders.
+- Every day, [Hassan] feeds the horses.
+
+pick Click on the one word that is the object.
+- Squirrels bury [nuts].
+- The goalkeeper thanked [them].
+
+== g6-passive | Sentences and clauses | Active and passive
+! In the active, the subject does the verb: "The cat ate the fish." In the passive, the subject has the verb done to it: "The fish was eaten by the cat."
+
+sort Is this sentence active or passive? : active / passive
+- The window was broken by a football. = passive
+- A football broke the window. = active
+- The winners were given medals. = passive
+> The winners didn't give anything. Something was done to them.
+- The chef has burnt the toast. = active
+- The letters are delivered at noon. = passive
+> The letters don't do the delivering. It is done to them.
+- The bridge was designed in 1890. = passive
+- The pupils were painting a mural. = active
+> The pupils are the ones doing the painting, so it is active, even though it has "were" in it.
+- Our tickets had been lost. = passive
+- The storm uprooted several trees. = active
+- The thief was seen near the bank. = passive
+
+choose Which is the passive form of "The vet treated the horse"?
++ The horse was treated by the vet.
+- The vet was treating the horse.
+- The horse treated the vet.
+- The vet has treated the horse.
+> The horse comes first now, and has the verb done to it.
+
+choose Which is the active form of "The song was sung by the choir"?
++ The choir sang the song.
+- The song was sung.
+- The choir was sung by the song.
+- The song sang the choir.
+> The choir does the singing, so the choir comes first.
+
+choose Which is the passive form of "Someone stole my bike"?
++ My bike was stolen.
+- My bike stole someone.
+- Someone was stolen.
+- Someone has stolen my bike.
+> The bike comes first, and the person who did it can be left out.
+
+type Type the word in brackets so that the sentence is passive.
+- The castle was ___ by the king. (build) = built
+- The cakes were ___ by the children. (eat) = eaten
+
+== g6-progressive | Verbs | Was doing, had done
+! The progressive uses a form of "be" and an -ing verb: was running. The present perfect uses has or have: has run. The past perfect uses had: had run.
+
+sort Which form of the verb is underlined? : past progressive / present perfect / past perfect
+- We [were waiting] for the bus. = past progressive
+- By noon, the snow [had melted]. = past perfect
+- I [have finished] my project. = present perfect
+- The hens [were clucking] loudly. = past progressive
+- She realised that she [had forgotten] her passport. = past perfect
+- The museum [has closed] for repairs. = present perfect
+- He [was humming] a tune. = past progressive
+- They [had left] before we arrived. = past perfect
+
+type Type the word in brackets so that it fits.
+- The baby has ___ asleep. (fall) = fallen
+- By the time we got there, the train had ___. (go) = gone
+- The bell has ___. (ring) = rung
+- The children were ___ in the sea. (swim) = swimming
+- I had never ___ a horse before. (ride) = ridden
+- The lake has ___ solid. (freeze) = frozen
+- We have ___ all the milk. (drink) = drunk
+
+choose Which sentence uses the past perfect?
++ Nobody had noticed the open gate.
+- Nobody noticed the open gate.
+- Nobody was noticing the open gate.
+- Nobody has noticed the open gate.
+> The past perfect needs "had" before the verb: "had noticed".
+
+== g6-tense | Verbs | Keep the tense the same
+! Stay in the tense you started in, unless the time really changes. The other verbs in the sentence give you the clue.
+
+type Type the word in brackets in the tense that fits the rest.
+- The door creaked open and a cold draught ___ in. (blow) = blew
+- She grabbed her bag and ___ for the bus. (run) = ran
+- Every morning, he wakes at six and ___ the dog. (walk) = walks
+- The lion crouched, then ___ on its prey. (spring) = sprang
+- The wizard raised his staff and ___ a spell. (begin) = began
+- Each night, the owl leaves its nest and ___ for mice. (hunt) = hunts
+- We sat by the fire and ___ songs. (sing) = sang
+- He picked up the pen and ___ his name. (write) = wrote
+
+choose Which sentence keeps to one tense?
++ Mia opened the box and gasped.
+- Mia opened the box and gasps.
+- Mia opens the box and gasped.
+- Mia opening the box and gasped.
+> "Opened" and "gasped" are both in the past tense.
+
+choose Which sentence keeps to one tense?
++ The bell rings and everyone stands up.
+- The bell rang and everyone stands up.
+- The bell rings and everyone stood up.
+- The bell ringing and everyone stood up.
+> "Rings" and "stands" are both in the present tense.
+
+choose Which sentence is about the future?
++ We are going to camp by the lake.
+- We camped by the lake.
+- We were camping by the lake.
+- We had camped by the lake.
+> "Going to" shows a plan for later.
+
+== g6-subjunctive | Verbs | If I were you
+! The subjunctive is very formal. Use "were" after "if" for something imagined: "If I were king". Leave off the s after words such as demand, ask or insist: "I insist that he go."
+
+type Type the word that fits, in the subjunctive.
+- If I ___ you, I would apologise. (was or were?) = were
+- I wish it ___ warmer today. (was or were?) = were
+- If she ___ the headteacher, she would cancel homework. (was or were?) = were
+- The judge demanded that the witness ___ silent. (is or be?) = be
+- It is vital that every visitor ___ a badge. (wears or wear?) = wear
+- The rules require that he ___ on time. (arrive or arrives?) = arrive
+- I insist that she ___ first. (go or goes?) = go
+
+choose Which sentence uses the subjunctive?
++ If I were taller, I could reach it.
+- When I was small, I couldn't reach it.
+- I am tall, so I can reach it.
+- If I stretch, I can reach it.
+> "If I were" is for something imagined.
+
+choose Which sentence uses the subjunctive?
++ The doctor recommended that he rest.
+- The doctor said that he was resting.
+- The doctor told him to rest.
+- The doctor watched while he rested.
+> "That he rest" has no s on the verb, which is the subjunctive.
+
+choose Which is the most formal?
++ I request that the gates be opened.
+- Can you open the gates?
+- Please open the gates.
+- I want the gates opened.
+> "That the gates be opened" is the subjunctive, which is used in very formal writing.
+
+== g6-standard | Verbs | Standard English
+! Standard English is what you use in formal writing. The verb matches its subject: we were, she does. "Done", "seen" and "written" need has, have or had.
+
+choose Which sentence is in standard English?
++ We were waiting for ages.
+- We was waiting for ages.
+- We been waiting for ages.
+- We is waiting for ages.
+> "We" goes with "were".
+
+choose Which sentence is in standard English?
++ She did it by herself.
+- She done it by herself.
+- She did it by her own.
+- She done it by her own.
+> "Done" needs has, have or had before it.
+
+choose Which sentence is in standard English?
++ I should have gone home.
+- I should of gone home.
+- I should have went home.
+- I should of went home.
+> "Should've" sounds like "should of", but it is short for "should have".
+
+choose Which sentence is in standard English?
++ He hasn't got any money.
+- He hasn't got no money.
+- He ain't got any money.
+- He ain't got no money.
+> "Hasn't" already says no, so it goes with "any".
+
+choose Which sentence is in standard English?
++ Pass me those plates.
+- Pass me them plates.
+- Pass me that plates.
+- Pass me this plates.
+> "Those" goes with more than one thing that is over there.
+
+choose Which sentence is in standard English?
++ Jamal and I made a kite.
+- Me and Jamal made a kite.
+- Jamal and me made a kite.
+- Myself and Jamal made a kite.
+> Take Jamal away. You would say "I made a kite", so it is "Jamal and I".
+
+type Type the word in brackets in standard English.
+- They ___ the best they could. (do, in the past) = did
+- I ___ him at the park yesterday. (see, in the past) = saw
+- She has ___ the piano since she was five. (play) = played
+- You ___ very brave last night. (be, in the past) = were
+
+choose Which sentence is in standard English?
++ That is better than mine.
+- That is more better than mine.
+- That is gooder than mine.
+- That is more good than mine.
+> "Better" already means "more good".
+
+== g6-commas | Punctuation | Commas
+! Use commas between things in a list, after a fronted adverbial or a subordinate clause that comes first, and wherever one stops a sentence being misread.
+
+fix Put in the missing comma. : ,
+- After the storm, the beach was covered in seaweed.
+- When the music stopped, everyone froze.
+- As soon as he saw us, the thief ran.
+- If you see a jellyfish, don't touch it.
+- High above the clouds, a plane was circling.
+- Despite the cold, they went swimming.
+
+fix Put in both missing commas. : ,
+- The soup contains carrots, onions, lentils and garlic. || The soup contains carrots, onions, lentils, and garlic.
+- We visited Rome, Florence, Pisa and Venice. || We visited Rome, Florence, Pisa, and Venice.
+
+choose Which sentence means that you are asking Grandma to eat?
++ Shall we eat, Grandma?
+- Shall we eat Grandma?
+- Shall, we eat Grandma?
+- Shall we, eat Grandma?
+> The comma shows that you are talking to Grandma, and not planning to eat her.
+
+choose Which sentence is punctuated correctly?
++ Although it was raining, we went for a walk.
+- Although it was raining we, went for a walk.
+- Although, it was raining we went for a walk.
+- Although it was raining we went, for a walk.
+> The comma goes where the subordinate clause ends and the main clause starts.
+
+choose Which sentence says that three people went?
++ Rose, Mary and Tim went.
+- Rose Mary and Tim went.
+- Rose Mary, and Tim went.
+- Rose Mary and, Tim went.
+> With a comma after "Rose", Rose and Mary are two different people.
+
+== g6-apostrophes | Punctuation | Apostrophes
+! An apostrophe shows missing letters, or who owns something. Add 's to one owner, and to a plural that doesn't end in s. If a plural ends in s, just add the apostrophe. "It's" is always "it is" or "it has".
+
+fix Put in the missing apostrophe. : '
+- The women's team won the cup.
+- Tomorrow's weather looks dreadful.
+- I can't find the scissors.
+- Somebody's phone was ringing.
+- The children's paintings were on the wall.
+
+type Type the word in brackets with its apostrophe. There is more than one of them.
+- The ___ nest was full of eggs. (geese) = geese's
+- The ___ helmets were hung in a row. (firefighters) = firefighters'
+- Both ___ engines had stopped. (ships) = ships'
+
+sort Which word fits? : its / it's
+- The dog wagged ___ tail. = its
+> The tail belongs to the dog. "Its" has no apostrophe when it shows who owns something.
+- I think ___ going to rain. = it's
+> You could say "it is going to rain".
+- ___ been a long day. = it's
+> You could say "it has been a long day".
+- The tree has lost ___ leaves. = its
+> The leaves belong to the tree. "Its" has no apostrophe when it shows who owns something.
+
+choose Which means the kennel that belongs to more than one dog?
++ the dogs' kennel
+- the dog's kennel
+- the dogs kennel
+- the dogs's kennel
+> The plural "dogs" already ends in s, so just add an apostrophe.
+
+== g6-speech | Punctuation | Speech marks
+! Speech marks go round exactly the words spoken. The mark that ends the speech goes inside them. If the speech comes second, put a comma before it opens, and start it with a capital letter.
+
+fix Put in the missing speech marks. : "
+- "Follow me," said the guide, "and stay close."
+- The captain shouted, "Lower the sails!"
+- "Have you seen my telescope?" asked Zara.
+- "I would rather walk," she replied.
+- "If we leave now," said Dev, "we'll be home by six."
+- Mum sighed, "Not again."
+- "What a goal!" cried the commentator.
+
+fix Put in the missing comma and speech marks.
+- Dad said Dinner is ready. => Dad said, "Dinner is ready."
+- I'm lost said the tourist. => "I'm lost," said the tourist.
+- The queen replied I refuse. => The queen replied, "I refuse."
+
+choose Which sentence is punctuated correctly?
++ "Wait here," she said, "until I come back."
+- "Wait here", she said, "until I come back."
+- "Wait here," she said, "Until I come back".
+- "Wait here, she said, until I come back."
+> It is one spoken sentence split in two, so the second half has no capital letter.
+
+choose Which sentence is punctuated correctly?
++ Finn asked, "Is it far?"
+- Finn asked, "Is it far"?
+- Finn asked "is it far?"
+- Finn asked, "is it far?"
+> There is a comma before the speech, the speech starts with a capital, and the question mark is inside.
+
+== g6-parenthesis | Punctuation | Brackets, dashes and commas
+! Parenthesis is extra information dropped into a sentence. It has brackets, dashes or commas on both sides, and the sentence still makes sense without it.
+
+fix Put in a pair of brackets. : ( )
+- The Amazon (the largest rainforest) is home to jaguars.
+- My uncle (a keen cyclist) rode to Paris.
+- My cousin (the one with red hair) is a chef.
+- Mount Everest (in the Himalayas) is still growing.
+- Our class (all thirty of us) sang together.
+
+fix Put in a pair of commas. : ,
+- The mayor, a tall woman in a red coat, cut the ribbon.
+- The museum, which opened in 1905, needs a new roof.
+- My brother, unlike me, loves getting up early.
+
+choose Which sentence uses dashes correctly?
++ The cake – all four layers of it – slid onto the floor.
+- The cake – all four layers of it slid – onto the floor.
+- The cake all four layers – of it – slid onto the floor.
+- The cake all – four layers of it slid onto – the floor.
+> Take out the words between the dashes and it still makes sense: "The cake slid onto the floor."
+
+choose Which words could be put in brackets? "The blue whale a mammal can weigh 150 tonnes."
++ a mammal
+- The blue whale
+- can weigh
+- 150 tonnes
+> "The blue whale can weigh 150 tonnes" still makes sense without "a mammal".
+
+choose What are the brackets for in "Ada Lovelace (1815–1852) was a mathematician"?
++ They hold extra information.
+- They show that someone is speaking.
+- They show that letters are missing.
+- They start a list.
+> The sentence makes sense without the dates, so they are extra information.
+
+== g6-semicolons | Punctuation | Semicolons, colons and dashes
+! A semicolon can join two main clauses that are closely linked. A colon comes after a main clause, and starts a list or explains what came before.
+
+fix Put in the missing semicolon. : ;
+- It was past midnight; the streets were empty.
+- Some birds fly south; others stay all winter.
+- The kitchen was spotless; the garage was a disaster.
+- I love crime stories; my sister prefers comics.
+- The tide was rising; we had to hurry.
+
+fix Put in the missing colon. : :
+- You will need three things: a torch, a map and a whistle.
+- The reason was simple: he was afraid.
+- She had one ambition: to climb Everest.
+- Bring the following items: a towel, a hat and some sun cream.
+- There was only one problem: nobody had the key.
+
+choose Which sentence uses a semicolon correctly?
++ The lake was frozen; we skated until dark.
+- The lake; was frozen we skated until dark.
+- The lake was frozen; and skated until dark.
+- The lake was; frozen we skated until dark.
+> There is a main clause on each side of the semicolon.
+
+choose Which sentence uses a colon correctly?
++ I have two pets: a rabbit and a tortoise.
+- I have: two pets a rabbit and a tortoise.
+- I have two: pets a rabbit and a tortoise.
+- I have two pets a rabbit: and a tortoise.
+> The words before a colon must make sense on their own.
+
+== g6-hyphens | Punctuation | Hyphens
+! A hyphen joins words that work together as one description before a noun, and stops the reader getting the wrong idea.
+
+fix Put in the missing hyphen. : -
+- We saw a man-eating shark.
+> Without the hyphen, it is a man who is eating a shark.
+- He is a well-known actor.
+- It was a sugar-free drink.
+- We need a four-wheel drive.
+- They live in a three-bedroom house.
+- It was a last-minute decision.
+- My dad is a part-time teacher.
+- That is a fast-growing plant.
+
+choose Which one means that there are twenty babies, each one year old?
++ twenty one-year-old babies
+- twenty-one year-old babies
+- twenty-one-year old babies
+- twenty one year-old babies
+> The hyphens join "one", "year" and "old", which leaves "twenty" as how many there are.
+
+choose Which one means a dog that is short in the leg?
++ a short-legged dog
+- a short legged-dog
+- a-short legged dog
+- a short legged dog
+> The hyphen joins "short" and "legged" into one description of the dog.
+
+choose Which one means to cover something again?
++ re-cover
+- recover
+- re cover
+- recov-er
+> "Recover" means to get better. The hyphen shows that you mean "cover again".
+
+choose Which one is about a chicken that eats people?
++ a people-eating chicken
+- people eating chicken
+- people eating-chicken
+- people, eating chicken
+> The hyphen makes one description of the chicken. Without it, people are having chicken for dinner.
+
+== g6-synonyms | Words | Synonyms and antonyms
+! Synonyms mean nearly the same thing. Antonyms mean the opposite. Try the word in the sentence to check that it still works.
+
+choose Which word is a synonym of "brave"?
++ courageous
+- cowardly
+- careful
+- curious
+
+choose Which word is a synonym of "enormous"?
++ colossal
+- miniature
+- ordinary
+- elaborate
+
+choose Which word is a synonym of "vanish"?
++ disappear
+- arrive
+- varnish
+- reveal
+
+choose Which word is a synonym of "furious"?
++ enraged
+- calm
+- furry
+- mysterious
+
+choose Which word is an antonym of "ancient"?
++ modern
+- old
+- historic
+- antique
+
+choose Which word is an antonym of "generous"?
++ mean
+- kind
+- general
+- giving
+
+choose Which word is an antonym of "expand"?
++ shrink
+- stretch
+- explain
+- grow
+
+choose Which word is an antonym of "reluctant"?
++ willing
+- unwilling
+- relaxed
+- hesitant
+
+choose Which two words are synonyms?
++ silent and noiseless
+- silent and noisy
+- silent and listen
+- silent and gentle
+
+choose Which two words are antonyms?
++ victory and defeat
+- victory and triumph
+- victory and game
+- victory and medal
+
+choose Which word could take the place of "rapidly" in "The river rose rapidly"?
++ swiftly
+- gradually
+- rarely
+- quietly
+
+choose Which word could take the place of "peculiar" in "There was a peculiar smell"?
++ odd
+- pleasant
+- faint
+- particular
+
+== g6-parts | Words | Prefixes, suffixes and word families
+! A prefix goes at the front of a word and a suffix goes at the end. Words that share a root are in the same family and are linked in meaning.
+
+type Type the word in brackets with a suffix, so that it fits.
+- The rescue took great ___. (brave) = bravery
+- The view from the top was ___. (beauty) = beautiful
+- We had to make a quick ___. (decide) = decision
+- The spy had a ___ disguise. (convince) = convincing
+- He apologised for his ___. (careless) = carelessness
+
+sort Which prefix makes the opposite of the word in the brackets? : un / im / dis / il
+- ___ (patient) = im
+- ___ (legal) = il
+- ___ (honest) = dis
+- ___ (certain) = un
+
+choose Which word belongs to the same family as "vision"?
++ invisible
+- vicious
+- division
+- vital
+> "Vis" comes from the Latin word for seeing.
+
+choose "Port" in "transport" means carry. Which other word has that meaning in it?
++ portable
+- portion
+- transparent
+- portrait
+> "Port" here means carry. Something portable can be carried.
+
+choose What does the root "aqua" mean in "aquarium" and "aquatic"?
++ water
+- fish
+- glass
+- blue
+> An aquarium holds water, and aquatic animals live in it.
+
+choose What does the root "struct" mean in "construct" and "structure"?
++ build
+- break
+- pull
+- write
+> To construct something is to build it.
+
+choose Which suffix turns the noun "danger" into an adjective?
++ -ous
+- -ly
+- -ness
+- -ment
+> "Dangerous" describes a noun, so it is an adjective.
+
+== g6-formal | Words | Formal and informal
+! Formal writing is for people you don't know well, or for something serious. It uses full words and exact vocabulary: "request" and not "ask for", "do not" and not "don't".
+
+choose Which word is the most formal?
++ purchase
+- buy
+- get
+- grab
+
+choose Which word is the most formal?
++ children
+- kids
+- little ones
+- kiddies
+
+choose Which sentence would suit a formal letter?
++ I am writing to complain about the delay.
+- I'm fed up with this delay.
+- You guys are always late!
+- This delay is rubbish, isn't it?
+> It uses full words and says exactly what the letter is for.
+
+choose Which sentence would suit a sign in a museum?
++ Visitors are requested not to touch the exhibits.
+- Hands off, folks!
+- Don't you dare touch that.
+- Please don't go poking stuff.
+> "Are requested not to" is polite and formal.
+
+choose Which is the formal way to say "find out"?
++ discover
+- suss out
+- dig up
+- get to know
+> "Discover" is one exact word, and the others are more like speech.
+
+choose Which is the formal way to say "ask for"?
++ request
+- beg
+- go for
+- shout for
+
+choose Which sentence is informal?
++ Loads of people turned up, didn't they?
+- A large number of people attended.
+- The event was attended by many people.
+- Many people were present.
+> "Loads of", "turned up" and the question tag "didn't they?" are all like speech.
+
+type Type the word in brackets in full, as you would in formal writing. Use two words.
+- We ___ accept late entries. (won't) = will not
+- She ___ attend the meeting. (didn't) = did not
+- ___ be a short delay. (There'll) = there will
+- They ___ responded to our letter. (haven't) = have not
+
+choose Which word is the most formal way to say "end"?
++ conclude
+- stop
+- finish up
+- pack in

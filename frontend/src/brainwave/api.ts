@@ -1,7 +1,7 @@
 import type {
-  Album, Answered, ChildDetails, Family, FamilyWord, Focus, Home, ListedStory, MathsAnswered, MathsOverview,
-  MathsRound, Player, Progress, ReadingAnswered, ReadingOverview, ReadingRound, ReadWord, RoundKind, RoundView,
-  StoryStatus, WholeStory,
+  Album, Answered, ChildDetails, Course, Curriculum, Family, FamilyWord, Focus, Home, ListedStory, Paper, PaperKind,
+  PapersOverview, Player, Progress, ReadingAnswered, ReadingOverview, ReadingRound, ReadWord, RoundKind, RoundView,
+  SkillAnswered, SkillRound, SkillsOverview, StoryStatus, Topic, WholeStory,
 } from './types'
 
 export class BrainwaveError extends Error {
@@ -65,19 +65,22 @@ export function createPlayApi(token: string, onRefused: () => void) {
     signOut: async () => { await call('/play/sign-out', 'POST') },
     home: () => json<Home>('/play/home'),
     album: () => json<Album>('/play/album'),
-    start: (kind: RoundKind, focus: Focus) => json<RoundView>('/play/rounds', 'POST', { kind, focus }),
+    /** `pattern` fills the round with words of one kind. */
+    start: (kind: RoundKind, focus: Focus, pattern?: string) =>
+      json<RoundView>('/play/rounds', 'POST', { kind, focus, pattern }),
     current: () => maybe<RoundView>('/play/rounds/current'),
     answer: (roundId: string, position: number, go: number, typed: string) =>
       json<Answered>('/play/answers', 'POST', { roundId, position, go, typed }),
     soundedWrong: (roundId: string, position: number) =>
       json<RoundView>('/play/wrong-sound', 'POST', { roundId, position }),
     clip: async (file: string) => (await call(`/play/clips/${encodeURIComponent(file)}`)).blob(),
-    maths: () => json<MathsOverview>('/play/maths'),
-    startMaths: (kind: RoundKind, skill?: string) => json<MathsRound>('/play/maths/rounds', 'POST', { kind, skill }),
-    currentMaths: () => maybe<MathsRound>('/play/maths/rounds/current'),
+    skills: (course: Course) => json<SkillsOverview>(`/play/${course}`),
+    startSkills: (course: Course, kind: RoundKind, skill?: string) =>
+      json<SkillRound>(`/play/${course}/rounds`, 'POST', { kind, skill }),
+    currentSkills: (course: Course) => maybe<SkillRound>(`/play/${course}/rounds/current`),
     /** `typed` is null to be shown how it is done, or to skip it in a test. */
-    answerMaths: (roundId: string, position: number, go: number, typed: string | null) =>
-      json<MathsAnswered>('/play/maths/answers', 'POST', { roundId, position, go, typed, showMe: typed === null }),
+    answerSkills: (course: Course, roundId: string, position: number, go: number, typed: string | null) =>
+      json<SkillAnswered>(`/play/${course}/answers`, 'POST', { roundId, position, go, typed, showMe: typed === null }),
     reading: () => json<ReadingOverview>('/play/reading'),
     /** Opens the story chosen, or the one to read next. */
     startReading: (story?: string) => json<ReadingRound>('/play/reading/rounds', 'POST', { story }),
@@ -85,6 +88,15 @@ export function createPlayApi(token: string, onRefused: () => void) {
     /** `typed` is a choice, a word, or a sentence's number. It is null to be shown the answer. */
     answerReading: (roundId: string, position: number, go: number, typed: string | null) =>
       json<ReadingAnswered>('/play/reading/answers', 'POST', { roundId, position, go, typed, showMe: typed === null }),
+    papers: () => json<PapersOverview>('/play/papers'),
+    startPaper: (kind: PaperKind, full: boolean) => json<Paper>('/play/papers', 'POST', { kind, full }),
+    currentPaper: () => maybe<Paper>('/play/papers/current'),
+    pastPaper: (id: string) => json<Paper>(`/play/papers/${encodeURIComponent(id)}`),
+    /** Keeps an answer, which can be changed until the end. */
+    answerPaper: async (id: string, position: number, typed: string) => {
+      await call(`/play/papers/${encodeURIComponent(id)}/answers`, 'PUT', { position, typed })
+    },
+    finishPaper: (id: string) => json<Paper>(`/play/papers/${encodeURIComponent(id)}/finish`, 'POST'),
   }
 }
 export type PlayApi = ReturnType<typeof createPlayApi>
@@ -102,6 +114,13 @@ export function createFamilyApi(getToken: () => Promise<string>) {
     removeChild: (id: string) => json<Family>(child(id), 'DELETE'),
     forgetPictures: (id: string) => json<Family>(`${child(id)}/pictures`, 'DELETE'),
     progress: (id: string) => json<Progress>(`${child(id)}/progress`),
+    curriculum: (id: string) => json<Curriculum>(`${child(id)}/curriculum`),
+    /** Asks the child to practise this next. Null lets it go. */
+    setTopic: (id: string, topic: Pick<Topic, 'subject' | 'key'> | null) =>
+      json<Family>(`${child(id)}/topic`, 'PUT', topic ?? {}),
+    /** A token to play as a copy of the child. */
+    tryAs: (id: string) => json<{ token: string }>(`${child(id)}/try`, 'POST'),
+    download: async (id: string) => (await call(`${child(id)}/download`)).blob(),
     scan: (photo: Blob) => {
       const form = new FormData()
       form.append('photo', photo, 'words.jpg')

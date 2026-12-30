@@ -2,6 +2,7 @@ package com.simonrowe.brainwave;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -10,9 +11,9 @@ import org.springframework.data.mongodb.core.query.Query;
 public final class ChildRecords {
 
   /** Collections holding a row's child in {@code childId}. */
-  static final List<String> BY_CHILD = List.of(WordSet.COLLECTION, Attempt.COLLECTION,
-      Sticker.COLLECTION, PointsEntry.COLLECTION, PlaySession.COLLECTION, MathsAttempt.COLLECTION,
-      MathsProgress.COLLECTION, ReadingAttempt.COLLECTION);
+  static final List<String> BY_CHILD = Stream.concat(Stream.of(WordSet.COLLECTION,
+      Attempt.COLLECTION, Sticker.COLLECTION, PointsEntry.COLLECTION, PlaySession.COLLECTION,
+      ReadingAttempt.COLLECTION, Paper.COLLECTION), Course.byChild().stream()).toList();
 
   private ChildRecords() {
   }
@@ -28,11 +29,13 @@ public final class ChildRecords {
     mongo.findAll(Removal.class).forEach(removal -> erase(mongo, removal.childId()));
   }
 
-  private static void erase(final MongoTemplate mongo, final String childId) {
+  static void erase(final MongoTemplate mongo, final String childId) {
     BY_CHILD.forEach(collection -> mongo.remove(
         Query.query(Criteria.where("childId").is(childId)), collection));
     // All of these keep the child's id as their own.
-    mongo.remove(WordLibrary.byId(childId), MathsRound.class);
+    for (final Course course : Course.values()) {
+      mongo.remove(WordLibrary.byId(childId), course.rounds());
+    }
     mongo.remove(WordLibrary.byId(childId), ReadingRound.class);
     mongo.remove(WordLibrary.byId(childId), Round.class);
     mongo.remove(WordLibrary.byId(childId), Child.class);

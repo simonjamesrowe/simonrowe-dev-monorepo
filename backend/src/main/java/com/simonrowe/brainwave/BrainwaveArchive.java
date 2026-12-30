@@ -3,6 +3,7 @@ package com.simonrowe.brainwave;
 import com.simonrowe.migration.changeunits.V076CreateBrainwave;
 import com.simonrowe.migration.changeunits.V077CreateBrainwaveMaths;
 import com.simonrowe.migration.changeunits.V078CreateBrainwaveReading;
+import com.simonrowe.migration.changeunits.V080CreateBrainwaveGrammarAndPapers;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -23,7 +24,8 @@ public record BrainwaveArchive(MongoTemplate mongo, String mediaPath) {
 
   /** Every collection except the signed-in laptops: after a restore they are set up again. */
   public static final List<String> COLLECTIONS = Stream.of(V076CreateBrainwave.COLLECTIONS,
-          V077CreateBrainwaveMaths.COLLECTIONS, V078CreateBrainwaveReading.COLLECTIONS)
+          V077CreateBrainwaveMaths.COLLECTIONS, V078CreateBrainwaveReading.COLLECTIONS,
+          V080CreateBrainwaveGrammarAndPapers.COLLECTIONS)
       .flatMap(List::stream)
       .filter(name -> !name.equals(PlaySession.COLLECTION)).toList();
 
@@ -60,5 +62,6 @@ public record BrainwaveArchive(MongoTemplate mongo, String mediaPath) {
     V076CreateBrainwave.createIndexes(mongo);
     V077CreateBrainwaveMaths.createIndexes(mongo);
     V078CreateBrainwaveReading.createIndexes(mongo);
+    V080CreateBrainwaveGrammarAndPapers.createIndexes(mongo);
   }
 }

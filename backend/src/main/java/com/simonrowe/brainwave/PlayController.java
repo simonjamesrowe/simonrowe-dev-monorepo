@@ -27,13 +27,16 @@ public class PlayController {
   private final PlaySessions sessions;
   private final SecretPictures pictures;
   private final ClipStore clips;
+  private final Trials trials;
 
   public PlayController(final PlayService play, final PlaySessions sessions,
-      final SecretPictures pictures, final ClipStore clips) {
+      final SecretPictures pictures, final ClipStore clips,
+      final Trials trials) {
     this.play = play;
     this.sessions = sessions;
     this.pictures = pictures;
     this.clips = clips;
+    this.trials = trials;
   }
 
   /**
@@ -52,8 +55,8 @@ public class PlayController {
   public record SignedIn(String token) {
   }
 
-  /** A round to start. */
-  public record NewRound(Round.Kind kind, RoundPlanner.Focus focus) {
+  /** A round to start: of one spelling pattern, when one is named. */
+  public record NewRound(Round.Kind kind, RoundPlanner.Focus focus, String pattern) {
   }
 
   /** What was typed for one word. */
@@ -106,6 +109,7 @@ public class PlayController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void signOut(@AuthenticationPrincipal final Player player) {
     sessions.signOut(player);
+    trials.finish(player);
   }
 
   @GetMapping("/home")
@@ -122,7 +126,7 @@ public class PlayController {
   public RoundView start(@AuthenticationPrincipal final Player player,
       @RequestBody final NewRound request) {
     return play.start(player, request.kind() == null ? Round.Kind.PRACTICE : request.kind(),
-        request.focus() == null ? RoundPlanner.Focus.NEXT : request.focus());
+        request.focus() == null ? RoundPlanner.Focus.NEXT : request.focus(), request.pattern());
   }
 
   /** The round being played, or 204 when there is none. */

@@ -17,8 +17,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.simonrowe.AbstractIntegrationTest;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +49,9 @@ class BrainwaveApiTest extends AbstractIntegrationTest {
 
   @Autowired
   private WordBook book;
+
+  @Autowired
+  private Trials trials;
 
   @BeforeEach
   void startEmpty() {
@@ -388,6 +399,161 @@ class BrainwaveApiTest extends AbstractIntegrationTest {
     assertThat(mongo.template().findById(child, Removal.class)).isNotNull();
     mockMvc.perform(get(API + "/play/home").header(PlaySessionFilter.HEADER, pip))
         .andExpect(status().isUnauthorized());
+  }
+
+  private String tryAsPip(final String subject, final String child) throws Exception {
+    return read(mockMvc.perform(post(API + "/family/children/" + child + "/try")
+        .with(grownUp(subject))), "$.token");
+  }
+
+  @Test
+  void grownUpPlaysCopyThatStartsWhereTheChildIsAndTouchesNothingOfTheirs() throws Exception {
+    final String child = addPip("a");
+    final String pip = signInPip(setUpLaptop("a"), child);
+    final String sums = read(send(post(API + "/play/maths/rounds")
+        .header(PlaySessionFilter.HEADER, pip), "{\"skill\":\"y3-count\"}"), "$.roundId");
+    send(post(API + "/play/maths/answers").header(PlaySessionFilter.HEADER, pip),
+        answer(sums, 0, 1, rightAnswer("maths_rounds", child))).andExpect(status().isOk());
+    final List<String> before = everythingAbout(child);
+
+    mockMvc.perform(post(API + "/family/children/" + child + "/try").with(grownUp("b")))
+        .andExpect(status().isNotFound());
+    final String trying = tryAsPip("a", child);
+
+    asChild(get(API + "/play/home").header(PlaySessionFilter.HEADER, trying))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.nickname").value("Pip"))
+        .andExpect(jsonPath("$.trying").value(true)).andExpect(jsonPath("$.today").value(10));
+    asChild(get(API + "/play/maths/rounds/current").header(PlaySessionFilter.HEADER, trying))
+        .andExpect(status().isNoContent());
+    final String round = read(send(post(API + "/play/grammar/rounds")
+        .header(PlaySessionFilter.HEADER, trying), "{}"), "$.roundId");
+    send(post(API + "/play/grammar/answers").header(PlaySessionFilter.HEADER, trying), """
+        {"roundId":"%s","position":0,"go":1,"showMe":true}""".formatted(round))
+        .andExpect(status().isOk());
+
+    assertThat(everythingAbout(child)).isEqualTo(before);
+    mockMvc.perform(get(API + "/family").with(grownUp("a")))
+        .andExpect(jsonPath("$.children", hasSize(1)));
+
+    mockMvc.perform(post(API + "/play/sign-out").header(PlaySessionFilter.HEADER, trying))
+        .andExpect(status().isNoContent());
+    asChild(get(API + "/play/home").header(PlaySessionFilter.HEADER, trying))
+        .andExpect(status().isUnauthorized());
+    BrainwaveTestData.collections().forEach(name ->
+        assertThat(mongo.template().getCollection(name).find()).as(name)
+            .noneMatch(row -> row.toJson().contains("try:")));
+    assertThat(everythingAbout(child)).isEqualTo(before);
+    asChild(get(API + "/play/home").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(status().isOk());
+  }
+
+  private String rightAnswer(final String rounds, final String child) {
+    final SkillRound round = mongo.template().findById(child, SkillRound.class, rounds);
+    return round.items().getFirst().question().answer();
+  }
+
+  /** Every row but the sessions, whose last use moves whenever one is used. */
+  private List<String> everythingAbout(final String child) {
+    return BrainwaveTestData.collections().filter(name -> !name.equals("play_sessions")).sorted()
+        .flatMap(name -> mongo.template().getCollection(name).find()
+            .map(row -> name + row.toJson()).into(new ArrayList<>()).stream())
+        .filter(row -> row.contains(child) && !row.contains("try:")).toList();
+  }
+
+  @Test
+  void removingChildEndsCopyBeingPlayed() throws Exception {
+    final String child = addPip("a");
+    final String trying = tryAsPip("a", child);
+    mockMvc.perform(delete(API + "/family/children/" + child).with(grownUp("a")))
+        .andExpect(status().isOk());
+    asChild(get(API + "/play/home").header(PlaySessionFilter.HEADER, trying))
+        .andExpect(status().isUnauthorized());
+    BrainwaveTestData.collections().filter(name -> !name.equals("removals"))
+        .forEach(name -> assertThat(mongo.template().getCollection(name).find())
+            .as(name).noneMatch(row -> row.toJson().contains(child)));
+  }
+
+  @Test
+  void copyLeftOpenIsThrownAwayLater() throws Exception {
+    final String child = addPip("a");
+    tryAsPip("a", child);
+    trials.sweep();
+    assertThat(mongo.template().count(new Query(), Child.class)).as("still new").isEqualTo(2);
+    mongo.template().updateMulti(new Query(), new Update().set("createdAt",
+        Instant.now().minus(Duration.ofHours(13))), Child.class);
+    trials.sweep();
+    assertThat(mongo.template().findAll(Child.class)).extracting(Child::id)
+        .containsExactly(child);
+  }
+
+  @Test
+  void grownUpChoosesWhatComesNextAndSeesTheCurriculum() throws Exception {
+    final String child = addPip("a");
+    final String topic = API + "/family/children/" + child + "/topic";
+    final String pip = signInPip(setUpLaptop("a"), child);
+    for (final String wrong : List.of("{\"subject\":\"MATHS\",\"key\":\"y6-pie\"}",
+        "{\"subject\":\"READING\",\"key\":\"x\"}", "{\"subject\":\"SPELLING\"}")) {
+      send(put(topic).with(grownUp("a")), wrong).andExpect(status().isBadRequest());
+    }
+    send(put(topic).with(grownUp("b")), "{}").andExpect(status().isNotFound());
+    send(put(topic).with(grownUp("a")), "{\"subject\":\"MATHS\",\"key\":\"y3-add\"}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.children[0].topic.name").value("Column adding"));
+    asChild(get(API + "/play/home").header(PlaySessionFilter.HEADER, pip))
+        .andExpect(jsonPath("$.topic.key").value("y3-add"));
+    send(put(topic).with(grownUp("a")), "{}").andExpect(status().isOk())
+        .andExpect(jsonPath("$.children[0].topic").isEmpty());
+
+    mockMvc.perform(get(API + "/family/children/" + child + "/curriculum").with(grownUp("a")))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.maths.strands").isNotEmpty())
+        .andExpect(jsonPath("$.grammar.strands").isNotEmpty())
+        .andExpect(jsonPath("$.reading").isNotEmpty());
+    mockMvc.perform(get(API + "/family/children/" + child + "/curriculum").with(grownUp("b")))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void finishingTimeIsKeptAndHasToBeInTheEvening() throws Exception {
+    final String child = addPip("a");
+    for (final String bad : List.of("09:00", "15:59", "23:00", "18:60", "soon")) {
+      send(put(API + "/family/children/" + child).with(grownUp("a")),
+          PIP.replace("3}", "3,\"stopsAt\":\"" + bad + "\"}")).andExpect(status().isBadRequest());
+    }
+    send(put(API + "/family/children/" + child).with(grownUp("a")),
+        PIP.replace("3}", "3,\"stopsAt\":\"19:30\"}")).andExpect(status().isOk())
+        .andExpect(jsonPath("$.children[0].stopsAt").value("19:30"));
+    send(put(API + "/family/children/" + child).with(grownUp("a")), PIP)
+        .andExpect(status().isOk()).andExpect(jsonPath("$.children[0].stopsAt").isEmpty());
+  }
+
+  @Test
+  void downloadHoldsTheirAnswersButNoSecretsAndCannotRunAsFormula() throws Exception {
+    final String child = addPip("a");
+    final String pip = signInPip(setUpLaptop("a"), child);
+    final String round = read(send(post(API + "/play/rounds")
+        .header(PlaySessionFilter.HEADER, pip), "{}"), "$.roundId");
+    send(post(API + "/play/answers").header(PlaySessionFilter.HEADER, pip),
+        answer(round, 0, 1, "=cmd")).andExpect(status().isOk());
+
+    final String download = API + "/family/children/" + child + "/download";
+    mockMvc.perform(get(download).with(grownUp("b"))).andExpect(status().isNotFound());
+    final byte[] file = mockMvc.perform(get(download).with(grownUp("a")))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+    final Map<String, String> held = new HashMap<>();
+    try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(file))) {
+      for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+        held.put(entry.getName(), new String(zip.readAllBytes(), StandardCharsets.UTF_8));
+      }
+    }
+    assertThat(held.get("answers.csv").lines()).hasSize(2);
+    assertThat(held.get("answers.csv")).contains("\"Spelling\"", "\"'=cmd\"");
+    assertThat(held.get("answers.csv").lines().skip(1)).allMatch(line -> !line.contains("list-"));
+    assertThat(held.get("everything/details.json")).contains("Pip");
+    assertThat(held.get("everything/attempts.json")).contains("=cmd");
+    assertThat(held.keySet()).noneMatch(name -> name.contains("session"));
+    assertThat(String.join("", held.values())).doesNotContain("pictureHash", "tokenHash");
+    assertThat(ChildDownload.cell("-5")).isEqualTo("\"-5\"");
+    assertThat(ChildDownload.cell("-x")).isEqualTo("\"'-x\"");
   }
 
   @Test

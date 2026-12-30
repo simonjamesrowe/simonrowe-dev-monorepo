@@ -4,8 +4,8 @@
 and the link in the reminder email. The package, API paths, settings, database and volume are
 still `brainwave`, because the children's progress is stored under it. The old address forwards here.
 
-A learning game for children in Years 3 to 6 (spec `specs/060-brainwave/`). Parts 1 to 3 are
-spelling, maths and reading.
+A learning game for children in Years 3 to 6 (spec `specs/060-brainwave/`). It has spelling, maths, grammar,
+reading and, for Year 6, timed SATs practice.
 It has a database of its own (`brainwave`) and a volume of its own (`brainwave-media`).
 
 ## Switching it on
@@ -50,6 +50,10 @@ choose for them; the same button puts that right.
 **The pictures are not a password.** They stop a brother or sister playing as someone else, on a
 laptop a grown-up has already set up.
 
+**To see what a child sees**, open Progress and choose "See what … sees". The game opens on a copy of the
+whole family, with a yellow bar across the top. Play anything: nothing reaches the child or the league. **Finish** throws the copy away, and so does the clock after twelve hours. A
+copy has no finishing time, so it works after the children's bedtime. `Trials` makes the copies, under a family id starting `try:`.
+
 **No analytics, session replay or consent bar** run on this hostname, and Auth0 is only loaded by
 the grown-ups' pages.
 
@@ -89,7 +93,7 @@ shown, then covered as soon as typing starts.
 
 ## How the maths works
 
-- **Every question is made by code**, in `com.simonrowe.brainwave.maths`: 29 skills for Years 3 and 4,
+- **Every question is made by code**, in `com.simonrowe.brainwave.skills`: 29 skills for Years 3 and 4,
   33 for Years 5 and 6. No model is involved, so nothing is paid for and no answer is guessed.
   `SkillsTest` makes 1,500 of each and works every sum out a second way.
 - A round is two questions on each of three skills: ones to go over, ones being learnt, then new ones.
@@ -104,6 +108,39 @@ shown, then covered as soon as typing starts.
 - Fractions are written `{3/4}` in every text, and the browser stacks them. A written method is text,
   three characters to a square.
 
+## How the grammar works
+
+- It is played by the same rules as maths (`SkillGame`), with its own rounds, answers and progress.
+- **Every question is written out** in `backend/src/main/resources/brainwave/grammar/`, because language cannot
+  be made up by code as a sum can: 579 of them, on 22 skills for Years 3 and 4 and 24 for Years 5 and 6. The format is described
+  on `GrammarBook`, which stops the app starting if a file breaks it.
+- **When adding questions, look for a second answer that is just as right** and either reword the
+  question or accept both. Marking is exact, so a fair answer that was not thought of is marked wrong. Two
+  independent readings, neither shown the answers, found thirteen like that in the first set.
+- Straight, curly, single and double speech marks all count.
+- As in maths, **never change or reuse a skill's key** (`g3-verbs`).
+
+## The films
+
+Ten, for what is easier seen than read. Each is under a minute, and is offered beside its skill on the maths page,
+and at the end of a round where that skill went wrong. There is no video file: `FilmArt.tsx` draws the picture in time with a recording, so it is
+sharp at any size and the words are always on screen.
+
+- `films/scripts.json` is what is said and shown. After changing it, run
+  `node frontend/src/brainwave/films/make-voices.mjs` with the Google voice key set. It
+  records only the films whose words changed, and writes when each scene starts to `cues.json`.
+- The recordings ship with the app, so playing one spends none of the monthly characters.
+
+## SATs practice
+
+Year 6 only: grammar and punctuation, reading, arithmetic, and maths reasoning, each as long as the real
+paper or as a short go. The spelling paper is the practice test under Spelling.
+
+- **Nothing in them comes from a real paper**, and each question is worth one mark, so a result is
+  not a scaled score. The questions come from the same places as everyday practice.
+- The time is kept by the server. Closing the laptop does not stop it, and what was typed is marked when time runs out.
+- Each answer also counts as ordinary practice, so what went wrong comes round again.
+
 ## How the reading works
 
 - **`StoryJudge` checks every story before a child sees it, so nobody has to approve them.** A model
@@ -114,12 +151,16 @@ shown, then covered as soon as typing starts.
   half an hour of the deploy that adds them. One that fails five times stays "Being checked".
 - **`/grown-ups/stories` is there to disagree with the check**: read any story, leave it out or put it
   in, or take out a question, as long as four are left. What a grown-up decides is never checked again.
-- There are forty stories, twenty for Years 3 and 4 and twenty for Years 5 and 6, in
+- The game starts with forty stories, twenty for Years 3 and 4 and twenty for Years 5 and 6, in
   `backend/src/main/resources/brainwave/stories/`. `V078CreateBrainwaveReading` loads them, to be checked.
   They are fables, myths and folk tales told again, four Just So stories, two poems out of copyright,
   true facts, and new stories. The format is described on `StoryBook`.
 - **Each child gets three new stories a week.** After that, old ones come round again: each has twelve
   questions and four are asked at a time, so a story lasts three readings. So reading never stops.
+- **It writes new stories itself.** When a child has fewer than six unread, `StoryWriter` writes one for their
+  years, at most three a day in all, and whoever has fewest left comes first. Code picks what it is about and drops
+  any question that breaks the rules on `StoryBook`. Then it is checked like any other. About 2p each
+  (`BRAINWAVE_STORY_MODEL`). They are marked "Written for this game".
 - **"Prove it"** is answered by clicking a sentence in the story. For the other questions, a wrong
   first answer marks the paragraph to read again, and the sentences that show the answer turn green
   at the end.
@@ -128,8 +169,16 @@ shown, then covered as soon as typing starts.
   `StoryBook.seed`, which skips the ones already there. **Never rename a file or reorder questions**: a
   child's answers are stored under the story's name and the question's number.
 
-## Points
+## The grown-ups' tools
 
+- **Curriculum** shows every skill for each child: not met yet, being learnt, to go over, got, or shiny.
+  "Set as next" puts one skill at the front of their next round. It clears itself once played.
+- **Finishing time**, in Settings, stops the game each evening until 05:00. A round
+  already started can be finished; nothing new can be begun.
+- **Download**, on Progress, is a zip of everything held about a child: a spreadsheet of answers, and the
+  raw records. It holds no pictures or sign-in tokens.
+
+## Points
 
 Questions worked out in the notepad, and every question about a story, earn double. Finishing all of
 a story's questions earns 10 more. The daily limit covers every subject together.

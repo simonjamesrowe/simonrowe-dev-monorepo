@@ -17,7 +17,7 @@ const HOME: Home = {
     { childId: 'zig', nickname: 'Ziggy', mascot: 'owl', year: 6, points: 60, days: 2 },
     { childId: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, points: 40, days: 1 },
   ],
-  winners: [], playNext: ['SPELLING', 'MATHS', 'READING'],
+  winners: [], playNext: ['SPELLING', 'MATHS', 'READING'], topic: null, closed: false, trying: false,
 }
 const question = (over: Partial<Question> = {}): Question => ({
   position: 0, go: 1, why: 'SCHOOL', sentence: 'Watch the rabbit _____.', clip: 'a.mp3', wordStartMs: 4000,

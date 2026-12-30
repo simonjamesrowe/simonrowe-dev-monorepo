@@ -1,0 +1,72 @@
+[
+  { "key": "y3-shaded", "title": "What a fraction says", "scenes": [
+    "This bar is cut into five equal parts.",
+    "Count all of them. One, two, three, four, five. So five goes on the bottom.",
+    "Two of the parts are shaded, so two goes on the top.",
+    "Two out of five. That’s two fifths.",
+    "The parts have to be the same size. These aren’t, so you can’t call them fifths."
+  ] },
+  { "key": "y3-equal", "title": "Same amount, smaller pieces", "scenes": [
+    "Here’s a bar with one half shaded.",
+    "Now cut each half into three.",
+    "There are six parts now, and three of them are shaded. That’s three sixths.",
+    "Nothing was added and nothing was taken away. One half and three sixths are the same amount.",
+    "There are three times as many parts, and three times as many shaded. So whatever you do to the bottom, do the same to the top."
+  ] },
+  { "key": "y3-clock", "title": "Past and to", "scenes": [
+    "The short hand shows the hour. The long hand counts the minutes.",
+    "Each number is worth five minutes. Go round from twelve to four. Five, ten, fifteen, twenty.",
+    "The short hand has just gone past three. So it’s twenty past three.",
+    "Once the long hand is past the bottom, count what’s left instead. From eight, up to twelve. Five, ten, fifteen, twenty.",
+    "The short hand has nearly got to four. So it’s twenty to four."
+  ] },
+  { "key": "y3-perimeter", "title": "All the way round", "scenes": [
+    "An ant is going to walk all the way round this rectangle. How far will it go?",
+    "Along the top is eight centimetres. Then down the side is five.",
+    "Nobody has labelled the other two. But the bottom matches the top, so that’s eight. And the last side is five.",
+    "Now add all four sides. Eight, add five, add eight, add five, is twenty-six centimetres."
+  ] },
+  { "key": "y3-subtract", "title": "Swapping a ten", "scenes": [
+    "Let’s take twenty-seven away from fifty-two. Fifty-two is five tens and two ones.",
+    "Start with the ones. We need to take away seven, but there are only two.",
+    "So swap one ten for ten ones. It’s still fifty-two. Now it’s four tens and twelve ones.",
+    "Now take away seven ones. That leaves five.",
+    "Then take away two tens. That leaves two. So the answer is twenty-five."
+  ] },
+  { "key": "y6-area", "title": "Why a triangle is half", "scenes": [
+    "This shape is a parallelogram. Its base is ten centimetres and its height is six.",
+    "Cut off this end, and slide it across. Now it’s a rectangle.",
+    "Nothing was lost, so the area is the same. Ten times six is sixty square centimetres.",
+    "Slide it back, and cut from corner to corner. That makes two triangles, exactly the same.",
+    "So each triangle is half of it. Ten times six is sixty, and half of sixty is thirty.",
+    "Always use the height that goes straight up. Never the sloping side."
+  ] },
+  { "key": "y6-angles", "title": "Three corners, one straight line", "scenes": [
+    "This triangle has three angles. Fifty degrees, sixty degrees and seventy degrees.",
+    "Tear off all three corners.",
+    "Now put them together. They make a straight line.",
+    "A straight line is one hundred and eighty degrees. So the angles in a triangle always add up to one hundred and eighty.",
+    "That means two angles tell you the third. Fifty add sixty is one hundred and ten. One hundred and eighty, take away one hundred and ten, is seventy."
+  ] },
+  { "key": "y6-fraction-add", "title": "Make the pieces match", "scenes": [
+    "What’s one half add one third? The pieces are different sizes, so we can’t just count them.",
+    "Six is in the two times table and the three times table. So cut both bars into sixths.",
+    "One half is three sixths. One third is two sixths.",
+    "Now all the pieces match, so we can count them. Three sixths add two sixths is five sixths.",
+    "Don’t add the bottoms. The bottom only says how big the pieces are."
+  ] },
+  { "key": "y6-percent", "title": "Ten per cent first", "scenes": [
+    "What is thirty-five per cent of eighty? This whole bar is eighty.",
+    "Cut it into ten equal parts. Each part is ten per cent. Eighty divided by ten is eight.",
+    "Thirty per cent is three of those. Three eights are twenty-four.",
+    "Five per cent is half of one part. Half of eight is four.",
+    "Put them together. Twenty-four add four is twenty-eight."
+  ] },
+  { "key": "y6-ratio", "title": "Think in sets", "scenes": [
+    "Red and blue beads are in the ratio three to two. That means for every three red, there are two blue.",
+    "Three and two make a set of five beads.",
+    "There are twenty beads altogether. How many fives are in twenty? Four. So there are four sets.",
+    "Every set has three red. Four times three is twelve red beads.",
+    "Every set has two blue, so that’s eight. And twelve add eight is twenty, so it checks."
+  ] }
+]
