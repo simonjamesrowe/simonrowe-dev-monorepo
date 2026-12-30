@@ -281,6 +281,18 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-backup-gaps: **Every CoParent collection is in the backup, and the copy made before a
+  restore now holds everything too.** Load-bearing bits:
+  - `assistantproposalbatches` (Quick add drafts) was left out on purpose and is now in; the
+    restored expiry index removes any that have expired. Only passkey challenges and unlocks stay
+    out. `CoparentBackupCoverageTest` finds the collections itself, so a new one fails the build.
+  - **`BackupService.exportStoredFiles` is the one list of private file stores**, called by the
+    nightly backup and the pre-restore copy. That copy used to hold no receipts, documents,
+    concerns evidence, school attachments or meal photos, and no manifest, so it could not be
+    restored. It leaves out embeddings, which can be made again.
+  - **A restore that fails part way keeps the copy** and the error says where it is; it used to
+    delete it and say it existed. It is in the backend container's temporary directory, so copy
+    it off before that container is replaced.
 - coparent-join-help: **The invitation email says you need an account and explains both ways to
   make one, and CoParent has a public help page with a video** (`/help`). Load-bearing bits:
   - **A password sign-up cannot join until the address is verified and the person signs in again**

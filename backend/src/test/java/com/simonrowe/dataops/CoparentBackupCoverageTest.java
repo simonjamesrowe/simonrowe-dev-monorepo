@@ -19,6 +19,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -28,6 +30,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
 /** Guards backup coverage and post-restore indexes for private CoParent records. */
@@ -55,7 +61,8 @@ class CoparentBackupCoverageTest extends AbstractIntegrationTest {
       V072CreateCoparentContacts.CONTACTS,
       V073CreateCoparentViewers.VIEWERS,
       V074CreateCoparentPasskeys.PASSKEYS,
-      V075CreateCoparentConcerns.CONCERNS);
+      V075CreateCoparentConcerns.CONCERNS,
+      AssistantProposalBatch.COLLECTION);
 
   @Autowired
   @Qualifier("coparentMongoTemplate")
@@ -80,13 +87,48 @@ class CoparentBackupCoverageTest extends AbstractIntegrationTest {
         .containsAll(COLLECTIONS);
     assertThat(collections(RestoreService.class, "COPARENT_IMPORT_ORDER"))
         .containsAll(COLLECTIONS);
-    assertThat(collections(BackupService.class, "COPARENT_BACKUP_COLLECTIONS"))
-        .doesNotContain(AssistantProposalBatch.COLLECTION);
-    assertThat(collections(RestoreService.class, "COPARENT_IMPORT_ORDER"))
-        .doesNotContain(AssistantProposalBatch.COLLECTION);
     // A passkey challenge lasts five minutes and an unlock a few hours; neither is restored.
     assertThat(collections(BackupService.class, "COPARENT_BACKUP_COLLECTIONS"))
         .doesNotContain(V074CreateCoparentPasskeys.CHALLENGES, V074CreateCoparentPasskeys.UNLOCKS);
+  }
+
+  /**
+   * Finds the collections itself, so one added later that nobody put in the backup fails here
+   * instead of going quietly unbacked. The change units' collections are read as well as the
+   * entity classes, because passkeys are stored without an entity class.
+   */
+  @Test
+  void everyCollectionInTheCoparentDatabaseIsBackedUpUnlessItOnlyHoldsSignInSecrets()
+      throws Exception {
+    restoreService.ensureCoparentIndexes();
+    final Set<String> expected = new TreeSet<>(entityCollections());
+    mongoTemplate.getCollectionNames().stream()
+        .filter(name -> !name.startsWith("system.") && !name.startsWith("mongock"))
+        .forEach(expected::add);
+    assertThat(expected).contains(V074CreateCoparentPasskeys.PASSKEYS, "expenses");
+    expected.removeAll(
+        Set.of(V074CreateCoparentPasskeys.CHALLENGES, V074CreateCoparentPasskeys.UNLOCKS));
+
+    assertThat(collections(BackupService.class, "COPARENT_BACKUP_COLLECTIONS"))
+        .containsAll(expected);
+    assertThat(collections(RestoreService.class, "COPARENT_IMPORT_ORDER"))
+        .containsAll(expected);
+  }
+
+  private static Set<String> entityCollections() throws ClassNotFoundException {
+    final ClassPathScanningCandidateComponentProvider scanner =
+        new ClassPathScanningCandidateComponentProvider(false);
+    scanner.addIncludeFilter(new AnnotationTypeFilter(
+        org.springframework.data.mongodb.core.mapping.Document.class));
+    final Set<String> names = new TreeSet<>();
+    for (final BeanDefinition definition
+        : scanner.findCandidateComponents("com.simonrowe.coparent")) {
+      // Merged, because half the classes name their collection with value and half with collection.
+      names.add(AnnotatedElementUtils.getMergedAnnotation(
+          Class.forName(definition.getBeanClassName()),
+          org.springframework.data.mongodb.core.mapping.Document.class).collection());
+    }
+    return names;
   }
 
   @Test

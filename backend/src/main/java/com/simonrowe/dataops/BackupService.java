@@ -123,7 +123,10 @@ public class BackupService {
       // last minutes or hours and are deliberately not kept.
       "passkeys",
       // A parent's private concerns log, written by them and kept nowhere else.
-      "concerns"
+      "concerns",
+      // Quick add suggestions still waiting for a parent to approve them. They expire after a
+      // week, and the restored expiry index removes any that have by the time of a restore.
+      "assistantproposalbatches"
   );
 
   /** Writes every file under {@code dir} into the archive below {@code prefix}. */
@@ -139,6 +142,25 @@ public class BackupService {
         zos.closeEntry();
       }
     }
+  }
+
+  /**
+   * Writes every private file store into the archive. Both the nightly backup and the
+   * pre-restore safety copy call this, so a store added here is in both.
+   */
+  private void exportStoredFiles(final ZipOutputStream zos) throws IOException {
+    // Term Time's PDF attachments. Not recoverable by re-ingesting: Gmail guarantees no
+    // retention window for its incremental cursor, and a message can be deleted from the
+    // mailbox entirely. The extracted text lives in Mongo, but the original does not.
+    exportDirectory(zos, Path.of(schoolAttachmentPath), "school-attachments/");
+    // CoParent expense receipts. Not re-derivable from anything: the bytes exist only here.
+    exportDirectory(zos, Path.of(coparentReceiptPath), "coparent-receipts/");
+    // CoParent family documents: passports, certificates, care plans. Not re-derivable.
+    exportDirectory(zos, Path.of(coparentDocumentPath), "coparent-documents/");
+    // Evidence on the concerns log: screenshots, photos, voice notes. Not re-derivable.
+    exportDirectory(zos, Path.of(coparentConcernPath), "coparent-concerns/");
+    // Recipe photos. The bundles they came from are not kept anywhere.
+    exportDirectory(zos, Path.of(mealImagePath), "meal-images/");
   }
 
   private void exportIndex(final ZipOutputStream zos, final String index) {
@@ -270,30 +292,8 @@ public class BackupService {
           }
         }
 
-        // Term Time's PDF attachments. Not recoverable by re-ingesting: Gmail guarantees no
-        // retention window for its incremental cursor, and a message can be deleted from the
-        // mailbox entirely. The extracted text lives in Mongo, but the original does not.
-        operationsService.updateProgress("Adding school attachments...", 68);
-        Path attachmentsDir = Path.of(schoolAttachmentPath);
-        if (Files.exists(attachmentsDir) && Files.isDirectory(attachmentsDir)) {
-          try (Stream<Path> walk = Files.walk(attachmentsDir)) {
-            for (Path file : walk.filter(Files::isRegularFile).toList()) {
-              zos.putNextEntry(
-                  new ZipEntry("school-attachments/" + attachmentsDir.relativize(file)));
-              Files.copy(file, zos);
-              zos.closeEntry();
-            }
-          }
-        }
-
-        // CoParent expense receipts. Not re-derivable from anything: the bytes exist only here.
-        exportDirectory(zos, Path.of(coparentReceiptPath), "coparent-receipts/");
-        // CoParent family documents: passports, certificates, care plans. Not re-derivable.
-        exportDirectory(zos, Path.of(coparentDocumentPath), "coparent-documents/");
-        // Evidence on the concerns log: screenshots, photos, voice notes. Not re-derivable.
-        exportDirectory(zos, Path.of(coparentConcernPath), "coparent-concerns/");
-        // Recipe photos. The bundles they came from are not kept anywhere.
-        exportDirectory(zos, Path.of(mealImagePath), "meal-images/");
+        operationsService.updateProgress("Adding stored files...", 68);
+        exportStoredFiles(zos);
 
         operationsService.updateProgress("Exporting vector embeddings...", 70);
         // Two indexes, each its own entry. The entry name has always carried the index name,
@@ -350,21 +350,45 @@ public class BackupService {
     }
   }
 
+  /**
+   * Copies the live data to a temporary file before a restore replaces it.
+   *
+   * <p>It holds every collection and stored file the nightly backup does, and a manifest, so
+   * the ordinary restore accepts it. Vector embeddings are left out: they can be made again
+   * from the collections.
+   *
+   * @return the archive, which the caller must delete once it is not needed
+   * @throws IOException if the copy cannot be written, in which case no file is left behind
+   */
   public Path createLocalBackup() throws IOException {
-    String timestamp = TIMESTAMP_FORMAT.format(Instant.now());
     Path tempFile = PrivateTempFiles.create("pre-restore-backup-", ".zip");
+    try {
+      writeLocalBackup(tempFile);
+    } catch (IOException | RuntimeException ex) {
+      deleteTempFile(tempFile);
+      throw ex;
+    }
+    LOG.info("Created local pre-restore backup at {}", tempFile);
+    return tempFile;
+  }
+
+  private void writeLocalBackup(final Path tempFile) throws IOException {
+    final String timestamp = TIMESTAMP_FORMAT.format(Instant.now());
+    final Map<String, Integer> collectionCounts = new LinkedHashMap<>();
+    int mediaFileCount = 0;
+    int narrationAudioFileCount = 0;
 
     try (OutputStream fos = new BufferedOutputStream(Files.newOutputStream(tempFile));
          ZipOutputStream zos = new ZipOutputStream(fos)) {
 
       for (String collectionName : BACKUP_COLLECTIONS) {
         exportCollection(zos, databaseName, collectionName,
-            "collections/" + collectionName + ".json", collectionName, null);
+            "collections/" + collectionName + ".json", collectionName, collectionCounts);
       }
       for (String collectionName : COPARENT_BACKUP_COLLECTIONS) {
         exportCollection(zos, coparentDatabaseName, collectionName,
             "databases/coparent/collections/" + collectionName + ".json",
-            "coparent." + collectionName, null);
+            "coparent." + collectionName, collectionCounts);
       }
 
       Path uploadsDir = Path.of(uploadsPath);
@@ -373,6 +397,10 @@ public class BackupService {
         try (Stream<Path> walk = Files.walk(uploadsDir)) {
           mediaFiles = walk.filter(Files::isRegularFile).toList();
         }
+        mediaFileCount = mediaFiles.size();
+        narrationAudioFileCount = (int) mediaFiles.stream()
+            .filter(path -> uploadsDir.relativize(path).startsWith("narrations"))
+            .count();
         for (Path mediaFile : mediaFiles) {
           String entryPath = "uploads/" + uploadsDir.relativize(mediaFile);
           zos.putNextEntry(new ZipEntry(entryPath));
@@ -380,10 +408,13 @@ public class BackupService {
           zos.closeEntry();
         }
       }
-    }
+      exportStoredFiles(zos);
 
-    LOG.info("Created local pre-restore backup at {}", tempFile);
-    return tempFile;
+      zos.putNextEntry(new ZipEntry("manifest.json"));
+      zos.write(buildManifest(timestamp, collectionCounts, mediaFileCount,
+          narrationAudioFileCount).getBytes(StandardCharsets.UTF_8));
+      zos.closeEntry();
+    }
   }
 
   private void exportCollection(
@@ -396,9 +427,7 @@ public class BackupService {
     final MongoCollection<RawBsonDocument> collection = mongoClient.getDatabase(sourceDatabase)
         .getCollection(collectionName, RawBsonDocument.class);
     final List<RawBsonDocument> docs = collection.find().into(new ArrayList<>());
-    if (collectionCounts != null) {
-      collectionCounts.put(countKey, docs.size());
-    }
+    collectionCounts.put(countKey, docs.size());
     final StringBuilder json = new StringBuilder("[\n");
     for (int index = 0; index < docs.size(); index++) {
       if (index > 0) {
