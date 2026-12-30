@@ -64,6 +64,13 @@ it('writes the tutor only what is still going wrong, words once each', () => {
         { ...mistake, skill: 'Money', question: 'How much change?', typed: '20', answer: '25', rightSince: true },
       ],
     },
+    reading: {
+      read: 1, finished: 0, weeksLeft: 2, skills: [],
+      mistakes: [
+        { ...mistake, story: 'The Kite', skill: 'Prove it', question: 'Which sentence shows it?', typed: null, answer: 'Up it went.' },
+        { ...mistake, story: 'The Gate', skill: 'Find it', question: 'Who came?', typed: 'the cat', answer: 'the dog', rightSince: true },
+      ],
+    },
   })
   expect(note).toContain('Practised on 1 day. 6 of 8 answers right first time.')
   expect(note.match(/disappear/g)).toHaveLength(1)
@@ -71,4 +78,6 @@ it('writes the tutor only what is still going wrong, words once each', () => {
   expect(note).toContain('- Adding fractions: 1/5 + 2/5 = ? (put 3/10, answer 3/5)')
   expect(note).toContain('- Clocks: What time is it? (asked to be shown, answer ten past two)')
   expect(note).not.toContain('Money')
+  expect(note).toContain('- The Kite, prove it: Which sentence shows it? (asked to see it, answer “Up it went.”)')
+  expect(note).not.toContain('The Gate')
 })

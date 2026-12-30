@@ -12,6 +12,7 @@ import { FamilyContext, useFamily } from './family'
 import { ProgressPage } from './ProgressPage'
 import { ScanWords } from './ScanWords'
 import { Settings } from './Settings'
+import { Stories, StoryCheck } from './Stories'
 
 const ROLES_CLAIM = 'https://simonrowe.dev/roles'
 const ADMIN_ROLE = 'DEV_PORTAL_ADMIN'
@@ -98,12 +99,13 @@ export function Pages({ onSignOut }: { onSignOut: () => void }) {
         <Route path="/" element={needsChild ?? <ProgressPage family={held} />} />
         <Route path="/scan" element={needsChild ?? <ScanWords family={held} />} />
         <Route path="/check" element={<CheckWords />} />
+        <Route path="/stories" element={<Stories family={held} />} />
+        <Route path="/stories/:id" element={<StoryCheck />} />
         <Route path="/settings" element={<Settings family={held} onSignOut={onSignOut} />} />
         <Route path="*" element={<Navigate to={BASE} replace />} />
       </Routes>
     )
   }
-  const toCheck = family.data?.toCheck ?? 0
   return (
     <>
       <header className="bw-top">
@@ -111,7 +113,8 @@ export function Pages({ onSignOut }: { onSignOut: () => void }) {
         <nav aria-label="Main" className="bw-nav">
           <NavLink to={BASE} end>Progress</NavLink>
           <NavLink to={`${BASE}/scan`}>Scan words</NavLink>
-          <NavLink to={`${BASE}/check`}>Listen{toCheck > 0 && ` (${toCheck})`}</NavLink>
+          <NavLink to={`${BASE}/check`}>Listen</NavLink>
+          <NavLink to={`${BASE}/stories`}>Stories</NavLink>
           <NavLink to={`${BASE}/settings`}>Settings</NavLink>
         </nav>
       </header>

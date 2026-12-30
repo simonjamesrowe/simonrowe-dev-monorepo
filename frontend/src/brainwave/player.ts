@@ -12,9 +12,13 @@ export function stopSound() {
   element?.pause()
 }
 
-function playUrl(url: string, fromMs: number) {
+function sound() {
   element ??= new Audio()
-  const audio = element
+  return element
+}
+
+function playUrl(url: string, fromMs: number) {
+  const audio = sound()
   const mine = ++turn
   audio.pause()
   audio.src = url

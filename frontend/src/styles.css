@@ -20316,6 +20316,7 @@ body:has(.brainwave-app) { background: #eaf2fb; }
   --bw-sea: #17765a;
   --bw-sun: #ffd65c;
   --bw-coral: #ffa98c;
+  --bw-plum: #7b2d6b;
   --bw-amber: #ffb400;
   --bw-good: #177a45;
   --bw-bad: #b3261e;
@@ -20386,6 +20387,9 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .bw-page--again { background: var(--bw-sun); color: var(--bw-ink); }
 .bw-page--test { background: var(--bw-ink); }
 .bw-page--maths { background: var(--bw-coral); color: var(--bw-ink); }
+.bw-page--read { background: var(--bw-plum); }
+.brainwave-app .bw-page--read .bw-btn { background: #fff; color: var(--bw-ink); box-shadow: none; }
+.brainwave-app .bw-page--read .bw-btn--line { background: none; color: #fff; box-shadow: inset 0 0 0 2px #fff; }
 .bw-page:not(.bw-page--again, .bw-page--maths) :focus-visible { outline-color: #fff; }
 .bw-page .bw-note { color: var(--bw-ink); margin-top: 14px; }
 .bw-panel { background: var(--bw-card); border-radius: 18px; padding: 20px 22px; }
@@ -20395,9 +20399,10 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .bw-trio .bw-btn { margin-top: auto; }
 .bw-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .bw-duo .bw-page { display: grid; gap: 10px; align-content: start; }
+.bw-duo > :only-child { grid-column: 1 / -1; }
 .bw-duo--maths { grid-template-columns: 1.6fr 1fr; }
 .brainwave-app .bw-duo--maths .bw-lead { margin: 0; }
-.bw-page--maths .bw-row { margin-top: 14px; }
+.bw-duo .bw-page > .bw-row { align-self: end; }
 .bw-duo .bw-btn { justify-self: start; align-self: end; }
 
 /* stickers */
@@ -20566,6 +20571,58 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .bw-again .bw-method { background: var(--bw-back); }
 .brainwave-app .bw-tried { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 4px; }
 
+/* reading */
+.bw-next { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+.bw-next__words { flex: 1; min-width: 0; }
+.bw-next__words .bw-btn + p { margin-top: 12px; }
+.bw-next > .bw-book { flex: none; width: 190px; rotate: 2deg; }
+/* A cover is a board with a darker spine. Finished, it goes shiny as a sticker does. */
+.bw-book {
+  aspect-ratio: 3 / 4; width: 100%; container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  padding: 12px 10px 10px 20px; border-radius: 4px 9px 9px 4px; text-align: left; color: #14284b; overflow: hidden;
+  background: linear-gradient(90deg, rgba(20, 40, 75, 0.32) 0 9px, rgba(20, 40, 75, 0.12) 9px 11px, transparent 11px), var(--bw-cover);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12), 0 7px 12px -5px rgba(20, 40, 75, 0.55);
+}
+.bw-book--1 { --bw-cover: #ffcdbd; }
+.bw-book--2 { --bw-cover: #ffe38a; }
+.bw-book--3 { --bw-cover: #b5e4cf; }
+.bw-book--4 { --bw-cover: #bcd5ff; }
+.bw-book--5 { --bw-cover: #ebc5e4; }
+.bw-book--shiny { --bw-cover: var(--bw-foil); }
+.bw-book__title { font-family: var(--bw-big); line-height: 1.12; }
+.bw-book__from { font-size: max(11px, 7.5cqi); line-height: 1.25; }
+.bw-books { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 18px; }
+.brainwave-app .bw-books { margin-top: 16px; }
+.bw-books li { max-width: 180px; }
+.brainwave-app .bw-books button { width: 100%; display: grid; gap: 8px; justify-items: center; font-size: 15px; font-weight: 700; }
+.bw-books button:hover:enabled .bw-book { translate: 0 -4px; }
+.bw-reading { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.bw-reading > article { grid-column: 1; grid-row: 1; }
+.bw-reading > article, .bw-reading--alone { padding: 24px 30px 30px; border-radius: 18px; background: var(--bw-card); }
+.brainwave-app .bw-reading--alone { display: block; max-width: 800px; margin: 0 auto; }
+.bw-reading--alone footer { margin-top: 26px; }
+.bw-reading__ask { grid-column: 2; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding: 4px; display: grid; gap: 14px; }
+.bw-reading__ask form, .bw-reading__outcome { display: grid; gap: 14px; justify-items: stretch; }
+.bw-reading__outcome .bw-btn { justify-self: start; }
+.brainwave-app .bw-reading__question { font: 700 22px/1.4 var(--bw-text); }
+.brainwave-app .bw-reading .bw-round__message { text-align: left; }
+.bw-choices--text { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.brainwave-app .bw-choices--text label { min-height: 54px; font-size: 18px; font-weight: 400; line-height: 1.35; }
+.brainwave-app .bw-answer--word input { width: 100%; min-height: 66px; border-color: var(--bw-plum); font-size: 28px; }
+.brainwave-app .bw-chosen { padding: 14px 16px; border-radius: 14px; border: 2.5px dashed var(--bw-soft); color: var(--bw-soft); }
+.brainwave-app .bw-chosen--in { border: 2.5px solid var(--bw-ink); background: var(--bw-card); color: var(--bw-ink); }
+.bw-story { font-size: 20px; line-height: 1.7; text-align: left; }
+.bw-story__para { position: relative; margin: 14px -10px 0; padding: 2px 10px 2px 40px; border-radius: 10px; }
+.bw-story__number { position: absolute; left: 10px; top: 7px; color: var(--bw-soft); font-size: 14px; user-select: none; }
+.bw-story [data-sentence] { padding: 2px 0; border-radius: 4px; scroll-margin-block: 25vh; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.bw-story--verse p > span { display: block; padding-left: 1.4em; text-indent: -1.4em; }
+.bw-story--pick [data-sentence] { cursor: pointer; }
+.bw-story--pick [data-sentence]:hover { background: var(--bw-back); }
+.brainwave-app .bw-story .bw-story__look { background: #fff0b8; }
+.brainwave-app .bw-story .bw-story__evidence { background: #b9ebce; }
+.brainwave-app .bw-story .bw-story__chosen { background: var(--bw-ink); color: #fff; }
+.bw-finished__book { width: 150px; }
+
 /* tables */
 .brainwave-app :is(.bw-league, .bw-table) { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .bw-league :is(th, td) { padding: 8px 10px; text-align: left; vertical-align: middle; }
@@ -20617,16 +20674,37 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .bw-check li:first-child { border-top: 0; }
 .bw-check li:not(.bw-row) > * + * { margin-top: 10px; }
 .bw-check__word { font-size: 20px; }
+.brainwave-app .bw-supply { margin-bottom: 16px; padding: 13px 22px; }
+.brainwave-app .bw-grownups .bw-story { font-size: 17px; line-height: 1.6; }
+/* Beside its questions, so that "Show where" has somewhere to show. */
+.bw-beside { position: sticky; top: 16px; max-height: calc(100vh - 110px); overflow-y: auto; }
+.bw-beside .bw-story__para:first-child { margin-top: 0; }
+.brainwave-app .bw-questions { padding-left: 24px; }
+.bw-questions > li { padding: 14px 0; border-top: 1px solid var(--bw-line); }
+.bw-questions > li:first-child { border-top: 0; }
+.brainwave-app .bw-questions ul { padding-left: 18px; list-style: disc; }
+.bw-questions__out > :not(.bw-row) { opacity: 0.5; text-decoration: line-through; }
+.brainwave-app .bw-questions .bw-link { padding: 4px 0; }
+.brainwave-app .bw-questions .bw-link[aria-pressed='true'] { color: var(--bw-ink); font-weight: 700; }
+/* Kept in reach at the bottom, because a story and its questions are longer than the screen. */
+.bw-decide { position: sticky; bottom: 0; margin: 16px -24px -40px; padding: 14px 24px; background: var(--bw-card); border-top: 1px solid var(--bw-line); }
 
 @media (max-width: 960px) {
   .bw-top { flex-wrap: wrap; }
   .bw-nav { order: 3; width: 100%; margin: 0; }
+  .bw-reading { grid-template-columns: minmax(0, 1fr); }
+  .bw-reading > article, .bw-reading__ask { grid-column: 1; grid-row: auto; }
+  .bw-reading__ask { position: static; max-height: none; }
 }
 @media (max-width: 760px) {
   .bw-top { padding: 10px 14px; }
   .brainwave-app .bw-nav a { flex: 1 1 auto; padding: 8px 4px; text-align: center; }
   .brainwave-app .bw-main { padding: 16px 14px 28px; }
   .bw-page { padding: 18px 16px; }
+  .bw-reading > article, .bw-reading--alone { padding: 18px 16px 22px; }
+  .bw-next > .bw-book { width: 96px; }
+  .bw-next { gap: 16px; }
+  .bw-beside { position: static; max-height: none; }
   .bw-duo, .bw-duo--maths, .bw-trio, .bw-cols { grid-template-columns: minmax(0, 1fr); }
   .bw-slots { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; }
   .bw-wide-only { display: none; }

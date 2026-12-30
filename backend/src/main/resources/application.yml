@@ -32,7 +32,7 @@ brainwave:
   # Voice recordings. Relative locally; production sets an absolute path on its own volume. Never
   # under uploads/, which anyone can read.
   media-path: ${BRAINWAVE_MEDIA_PATH:brainwave-media/}
-  # Reads a photographed word list and writes example sentences. Set per call.
+  # Reads a photographed word list, writes example sentences and checks stories. Set per call.
   model: ${BRAINWAVE_MODEL:gpt-6-luna}
   worker-enabled: ${BRAINWAVE_WORKER_ENABLED:true}
   # Both come out of the 1,000,000 characters a month the site's narration also uses. A word is

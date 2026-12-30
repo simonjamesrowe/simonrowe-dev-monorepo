@@ -2,7 +2,7 @@
 
 (Called Brainwave until 2026-12-30, and still `brainwave` in the code.)
 
-Status: **part 1 (spelling) built, not yet switched on.** How it runs: `docs/runbooks/brainwave.md`.
+Status: **parts 1 to 3 (spelling, maths, reading) built, and live at `notlearningisconcerning.simonrowe.dev`.** How it runs: `docs/runbooks/brainwave.md`.
 The name (Brainwave) and the Seaside colours were chosen by Simon on 2026-12-30. "Shiny" stays as the word
 for a sticker that is still known two weeks later.
 
@@ -55,15 +55,16 @@ the words before they reach a child.
 - Practice is unlimited. Points still stop at 150 a day.
 - **One recording a word.** Each is the word, the sentence, then the word. "Just the word" is cut from
   its end, because the voice asked for a single word starts or stops too sharply (measured on real clips).
-  Code checks that a recording has exactly those three parts and sends any other for a person to check.
+  Code finds the last word from the pause before it. No recording waits for a person.
 
 ### Reading
 - Short stories of 150 to 400 words, with four to six questions each.
 - Question types follow the curriculum: find it, word meaning, read between the lines, predict,
   sum up, author's choice. **Prove it** asks the child to choose the sentence with the evidence.
-- "Read it to me" highlights each sentence as it is spoken.
+- No reading aloud (Simon, 2026-12-30): the children read it themselves.
 - Sources: out-of-copyright stories (Aesop, Kipling's *Just So Stories*, Andrew Lang), and new
-  ones drafted by a model. A person reads every story and question before a child sees it.
+  ones drafted by a model. A check by a model, marked by code, decides which stories and
+  questions a child sees (Simon, 2026-12-30). Nobody has to approve them.
 
 ### Maths
 - Questions come from code, not a model, so the answer is always right and practice never runs out.
@@ -96,12 +97,9 @@ Asked for by Simon on 2026-12-30: there is always something to do, reusing mater
   whichever subject has been played least that day.
 - **What comes back first:** what was wrong, then what was seen longest ago. A question answered
   correctly is not repeated for two weeks unless nothing else is left.
-- **Reading is the only subject that can run short**, because a person reads every story first. Each
-  story is written with twelve questions, used four at a time, so it lasts three readings.
-- Start with 20 stories a year group: about six weeks of new ones at three a week. After that, keeping
-  up takes six new stories a week for both children, roughly 20 minutes of a grown-up's reading.
-  The admin page shows how many weeks are left and emails when it drops below three.
-- If nobody approves any more, reading carries on with older stories and nothing breaks.
+- **Reading is the only subject that can run short of new material.** Each story is written with twelve questions, used four at a time, so it lasts three readings.
+- Start with 20 stories a year group: about six weeks of new ones at three a week. After that, old
+  ones come round with different questions. The grown-ups' page shows how many weeks are left.
 - Reused questions earn the same points. The 150 a day stops anyone farming them, and the grown-up's
   finishing time still ends the evening.
 
@@ -129,7 +127,7 @@ Asked for by Simon on 2026-12-30: there is always something to do, reusing mater
 
 ### Admin (Simon)
 - Invite a family by email, resend, cancel, remove, and choose their league.
-- Approve voice clips, stories and films before children see them.
+- Read any story, and leave out one that the check let in. Approve films before children see them.
 - See what is live for each year, and what the voice and models cost.
 
 ## 4. Curriculum
@@ -217,9 +215,9 @@ restore has been tried. Brainwave joins the existing nightly backup to Google Dr
 | --- | --- | --- |
 | Families, children, leagues, invitations | Yes | Cannot be recreated |
 | Answers, stickers, points, challenges, league results | Yes | Cannot be recreated. This is the album, the league and the curriculum map |
-| Scanned word lists, extra words, sentences | Yes | Holds your corrections and what has been approved |
+| Scanned word lists, extra words, sentences | Yes | Holds your corrections |
 | Stories, questions, objectives, limits and settings | Yes | Edited in the admin after they are first loaded |
-| Voice clips and films | Yes, the files too | Could be made again, but that costs voice allowance and a fresh approval |
+| Voice clips and films | Yes, the files too | Could be made again, but that costs voice allowance |
 | Photos of word lists | Never stored | Read once, then dropped |
 | Children's signed-in devices | No | A parent signs in again after a restore |
 | Secret pictures, invitation links | Yes, scrambled (hashed) | A backup must not let anyone sign in or join |
@@ -264,7 +262,7 @@ Each part is usable on its own. Spelling is first because it is needed weekly.
 1. **Spelling at home.** Family, two children, picture sign-in, statutory lists, the weekly scan, voice,
    school-first rounds, extra words, album, points, the two-child league, the "what's next" choice, and backup and restore.
 2. **Maths.** Question generators for both years, done with a notepad. The first ten films follow.
-3. **Reading.** Twenty stories per year with twelve questions each, prove-it questions, read to me.
+3. **Reading.** Twenty stories per year with twelve questions each, prove-it questions.
 4. **SATs grammar and punctuation.** Moved ahead of friends on 2026-12-30: it is half of Monday's
    paper and has a date, 10 May 2027.
 5. **Friends.** Invitations, consent, leagues, challenges, admin.

@@ -16,7 +16,12 @@ public class WordVoice {
 
   /** Played from slightly before the word, so its first sound is not clipped. */
   private static final int LEAD_IN_MS = 90;
-  static final String ODD_PARTS = "The recording did not come out as word, sentence, word.";
+  /**
+   * The pause before the last word, and the longest that word takes. Measured on 97 recordings:
+   * pauses of 408 to 816 ms against 312 at most for a comma, and words of up to 900.
+   */
+  private static final int PAUSE_MS = 350;
+  private static final int LONGEST_WORD_MS = 1_500;
 
   private final NarrationProvider voice;
   private final NarrationProperties narration;
@@ -33,17 +38,13 @@ public class WordVoice {
     this.clock = clock;
   }
 
-  /** A recording, and what was odd about it, if anything. */
-  record Recording(Clip clip, String problem) {
-  }
-
   /** Whether the voice can be used on this server. */
   public boolean configured() {
     return voice.isConfigured();
   }
 
   /** Records a word, or returns empty when this month's allowance has run out. */
-  Optional<Recording> record(final Word word) {
+  Optional<Clip> record(final Word word) {
     final String markup = markup(word);
     final String name = ClipStore.nameFor(narration.voiceName(), markup);
     final Instant now = clock.instant();
@@ -53,13 +54,27 @@ public class WordVoice {
         return Optional.empty();
       }
       audio = voice.synthesizeMarkup(markup);
+      if (SpeechParts.of(audio).isEmpty()) {
+        throw new IllegalStateException("The recording of " + word.id() + " could not be read");
+      }
       clips.store(name, audio);
     }
-    final List<Part> parts = SpeechParts.of(audio);
-    final int start = parts.isEmpty() ? 0 : Math.max(0, parts.getLast().startMs() - LEAD_IN_MS);
-    return Optional.of(new Recording(
-        new Clip(name, start, SpeechParts.durationMs(audio), now),
-        parts.size() == 3 ? null : ODD_PARTS));
+    return Optional.of(new Clip(name, wordStart(SpeechParts.of(audio)),
+        SpeechParts.durationMs(audio), now));
+  }
+
+  /**
+   * Where the word on its own starts, or 0, which plays the whole recording again, when that
+   * cannot be told. A comma in the sentence splits it, so there may be more than three parts.
+   */
+  static int wordStart(final List<Part> parts) {
+    if (parts.size() < 3) {
+      return 0;
+    }
+    final Part last = parts.getLast();
+    final boolean alone = last.startMs() - parts.get(parts.size() - 2).endMs() >= PAUSE_MS
+        && last.endMs() - last.startMs() <= LONGEST_WORD_MS;
+    return alone ? Math.max(0, last.startMs() - LEAD_IN_MS) : 0;
   }
 
   static String markup(final Word word) {

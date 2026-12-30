@@ -33,13 +33,13 @@ export function useFamilyChange<T>(change: (api: FamilyApi, input: T) => Promise
 }
 
 /** The child being looked at, and the tabs to change them. */
-export function useChildTabs(children: FamilyChild[]) {
+export function useChildTabs(children: FamilyChild[], locked = false) {
   const [chosen, setChosen] = useState(children[0].id)
   const child = children.find((found) => found.id === chosen) ?? children[0]
   const tabs = (
     <div className="bw-tabs">
       {children.map((each) => (
-        <button key={each.id} type="button" aria-pressed={each.id === child.id} onClick={() => setChosen(each.id)}>{each.nickname}</button>
+        <button key={each.id} type="button" disabled={locked} aria-pressed={each.id === child.id} onClick={() => setChosen(each.id)}>{each.nickname}</button>
       ))}
     </div>
   )

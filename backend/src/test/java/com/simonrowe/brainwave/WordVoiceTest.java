@@ -1,6 +1,7 @@
 package com.simonrowe.brainwave;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -13,8 +14,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.simonrowe.brainwave.SpeechParts.Part;
+import com.simonrowe.brainwave.Word.Clip;
 import com.simonrowe.brainwave.Word.Source;
-import com.simonrowe.brainwave.WordVoice.Recording;
 import com.simonrowe.narration.NarrationProperties;
 import com.simonrowe.narration.NarrationProvider;
 import java.io.IOException;
@@ -86,15 +87,31 @@ class WordVoiceTest {
   }
 
   @Test
-  void unreadableAudioGoesToSomebodyRatherThanFailing() {
+  void unreadableAudioIsNotKept() {
     assertThat(SpeechParts.of("not an mp3 at all".getBytes())).isEmpty();
     final byte[] cut = java.util.Arrays.copyOf(recording("yacht.mp3"), 9_999);
     assertThat(SpeechParts.of(cut)).isEmpty();
 
     when(google.synthesizeMarkup(anyString())).thenReturn(cut);
-    final Recording odd =
-        voice.record(word("yacht", Source.SCHOOL, "The yacht sailed.")).orElseThrow();
-    assertThat(odd.problem()).isEqualTo(WordVoice.ODD_PARTS);
+    final Word yacht = word("yacht", Source.SCHOOL, "The yacht sailed.");
+    assertThatThrownBy(() -> voice.record(yacht)).isInstanceOf(IllegalStateException.class);
+    assertThat(clips().read(ClipStore.nameFor("en-AU-Chirp3-HD-Achird", WordVoice.markup(yacht))))
+        .as("so the next try is a new recording").isEmpty();
+  }
+
+  @Test
+  void wordOnItsOwnIsFoundWhenCommaSplitsTheSentence() {
+    final Part word = new Part(0, 700);
+    assertThat(WordVoice.wordStart(List.of(word, new Part(1200, 3000), new Part(3600, 4300))))
+        .isEqualTo(3510);
+    assertThat(WordVoice.wordStart(List.of(word, new Part(1200, 2000), new Part(2300, 3400),
+        new Part(3900, 4600)))).as("a comma in the sentence").isEqualTo(3810);
+    assertThat(WordVoice.wordStart(List.of(word, new Part(1200, 2000), new Part(2300, 3400))))
+        .as("a comma's pause, so the word is not on its own").isZero();
+    assertThat(WordVoice.wordStart(List.of(word, new Part(1200, 2000), new Part(2600, 4400))))
+        .as("too long to be one word").isZero();
+    assertThat(WordVoice.wordStart(List.of(word, new Part(1200, 3000)))).isZero();
+    assertThat(WordVoice.wordStart(List.of())).isZero();
   }
 
   @Test
@@ -103,15 +120,14 @@ class WordVoiceTest {
         .thenReturn(recording("yacht.mp3"));
     final Word yacht = word("yacht", Source.EXTRA, "The yacht sailed.");
 
-    final Recording first = voice.record(yacht).orElseThrow();
-    final Recording second = voice.record(yacht).orElseThrow();
+    final Clip first = voice.record(yacht).orElseThrow();
+    final Clip second = voice.record(yacht).orElseThrow();
 
-    assertThat(first.problem()).isNull();
-    assertThat(first.clip().file()).matches("[0-9a-f]{64}\\.mp3")
-        .isEqualTo(second.clip().file());
-    assertThat(clips().read(first.clip().file())).hasValue(recording("yacht.mp3"));
+    assertThat(first.file()).matches("[0-9a-f]{64}\\.mp3")
+        .isEqualTo(second.file());
+    assertThat(clips().read(first.file())).hasValue(recording("yacht.mp3"));
     final Part last = SpeechParts.of(recording("yacht.mp3")).getLast();
-    assertThat(first.clip().wordStartMs()).isBetween(last.startMs() - 100, last.startMs());
+    assertThat(first.wordStartMs()).isBetween(last.startMs() - 100, last.startMs());
     verify(google, times(1)).synthesizeMarkup(anyString());
     verify(allowance, times(1)).take(47, true, NOW);
   }

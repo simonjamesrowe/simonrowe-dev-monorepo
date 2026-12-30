@@ -1,0 +1,127 @@
+The Town Mouse and the Country Mouse
+A fable by Aesop, told again
+Two cousins, two homes, and one very large cat.
+
+Pip lived in a hole at the bottom of a hedge.
+One day his cousin Montague came to stay.
+Montague lived in the city, and he wore a silk scarf to prove it.
+
+Pip gave him the best supper he had: barley, a hazelnut and half a turnip.
+Montague chewed politely.
+“Is this what you eat every day?” he asked.
+“You poor thing!
+Come home with me and I’ll show you how to live.”
+
+So off they went, and by midnight they were creeping under the door of a grand house.
+Pip gasped.
+The dining table was as long as a field.
+It was covered with cheese, jelly, iced buns and a whole roast chicken.
+
+“Help yourself,” said Montague.
+Pip had just sunk his teeth into a bun when the door crashed open.
+Two dogs charged in, barking.
+The mice dived behind a jug and held their breath until the dogs had gone.
+
+“Does that happen often?” whispered Pip.
+“Only at mealtimes,” said Montague.
+
+They crept out again.
+This time a shadow fell across the jelly.
+The shadow had whiskers.
+“Run!” squealed Montague, and they shot into a crack in the wall with a cat’s claws one inch behind them.
+
+Pip straightened his ears and picked up his bag.
+“Thank you for having me,” he said.
+“You have a wonderful table.
+But I would rather eat a turnip in peace than a feast in a fright.”
+
+---
+FIND Where did Pip live?
++ in a hole under a hedge
+- in a grand house
+- behind a jug
+- in the middle of a field
+@ Pip lived in a hole
+> The first sentence says he lived “in a hole at the bottom of a hedge”.
+
+INFER What did Montague think of Pip’s supper?
++ It was plain and dull.
+- It was the best he had tasted.
+- It had gone bad.
+- It was far too much for two.
+@ “Is this what you eat every day?”
+@ “You poor thing!
+> He called Pip a “poor thing” because of what he had to eat.
+
+MEANING “The mice dived behind a jug.” What does dived mean here?
++ jumped quickly to hide
+- jumped into water
+- fell asleep
+- walked carefully
+@ The mice dived behind a jug
+> They threw themselves out of sight. There was no water in it!
+
+PROVE Which sentence gives you the first clue that a cat had come in?
+@ This time a shadow fell across the jelly
+@ The shadow had whiskers
+@ This time a shadow fell across the jelly
+> A shadow fell across the jelly, and it had whiskers. The word “cat” comes later.
+
+FIND Which of these was on the dining table?
++ iced buns
+- half a turnip
+- a hazelnut
+- barley
+@ It was covered with cheese
+> The others were all part of Pip’s supper at home.
+
+INFER “Only at mealtimes,” said Montague. Why is this funny?
++ Mealtimes are just when they want it to be safe.
+- Montague never eats any meals at all.
+- The dogs were only pretending to bark.
+- Pip had asked a question about the food.
+@ “Only at mealtimes,” said Montague
+> He makes it sound like a small problem, but it means they can never eat in peace.
+
+MEANING Find one word that means “a big, special meal”, and copy it.
+= feast
+@ than a feast in a fright
+> A feast is a big meal with lots of good things to eat.
+
+SUM_UP What had Pip learnt by the end?
++ Feeling safe matters more than fancy food.
+- City mice are braver than country mice.
+- It is rude to leave before the end of a meal.
+- Cats are more dangerous than dogs.
+@ But I would rather eat a turnip in peace
+> He would rather eat a turnip in peace than a feast in a fright.
+
+FIND How far behind them were the cat’s claws?
++ one inch
+- one step
+- half a table
+- as long as a field
+@ with a cat’s claws one inch behind them
+> The claws were “one inch behind them”, which is about as wide as two of your fingers.
+
+AUTHOR “The dining table was as long as a field.” Why does the author say this?
++ to show how huge it seemed to a mouse
+- to tell us that the house was on a farm
+- to show that the table was outside
+- to tell us exactly how long it was
+@ as long as a field
+> To a tiny country mouse, a big table looks as long as the fields he knows.
+
+PROVE Which sentence shows that Pip had good manners?
+@ “Thank you for having me,” he said
+@ “You have a wonderful table
+@ “You have a wonderful table
+> He said thank you, even after such a horrible evening.
+
+PREDICT What is Pip most likely to do next?
++ go home to his hedge
+- go back for another bun
+- buy himself a silk scarf
+- make friends with the dogs
+@ Pip straightened his ears and picked up his bag
+> He has picked up his bag and said thank you, so he is leaving.

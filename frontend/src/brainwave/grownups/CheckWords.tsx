@@ -8,7 +8,7 @@ import { FAMILY, useFamilyApi } from './family'
 
 const WORDS = ['words-to-check']
 
-/** Recordings a person should hear: the school's words, and any that were reported or look odd. */
+/** Recordings a grown-up may like to hear. Nothing here waits for them. */
 export function CheckWords() {
   const api = useFamilyApi()
   const words = useQuery({ queryKey: WORDS, queryFn: api.wordsToCheck, refetchOnMount: 'always' })
@@ -23,10 +23,10 @@ export function CheckWords() {
   return (
     <>
       <h1 className="bw-h1">Listen to the words</h1>
-      <p className="bw-lead">The voice is a computer’s, so now and then it says a word oddly. Changing the sentence makes a new recording.</p>
+      <p className="bw-lead">You don’t have to check anything here. The voice is a computer’s, so now and then it says a word oddly. When a child says so, the word is shown to them instead. Changing its sentence makes a new recording.</p>
       <section className="bw-panel">
-        <h2 className="bw-h2">Need a listen</h2>
-        {flagged.length ? list(flagged) : <p className="bw-soft">Nothing to check.</p>}
+        <h2 className="bw-h2">Not being said</h2>
+        {flagged.length ? list(flagged) : <p className="bw-soft">None.</p>}
       </section>
       {school.length > 0 && <section className="bw-panel"><h2 className="bw-h2">This week’s school words</h2>{list(school)}</section>}
     </>

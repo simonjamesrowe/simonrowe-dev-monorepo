@@ -4,8 +4,8 @@
 and the link in the reminder email. The package, API paths, settings, database and volume are
 still `brainwave`, because the children's progress is stored under it. The old address forwards here.
 
-A learning game for children in Years 3 to 6 (spec `specs/060-brainwave/`). Parts 1 and 2 are
-spelling and maths.
+A learning game for children in Years 3 to 6 (spec `specs/060-brainwave/`). Parts 1 to 3 are
+spelling, maths and reading.
 It has a database of its own (`brainwave`) and a volume of its own (`brainwave-media`).
 
 ## Switching it on
@@ -64,13 +64,17 @@ the grown-ups' pages.
   (`BRAINWAVE_MODEL`) only writes a sentence and says whether the word suits a child. Code checks the
   sentence.
 - `WordWorker` runs every 20 seconds, writing sentences, then recording. School words come first.
-- **A photo of the spelling book is read once and never stored.**
+- **A photo of the spelling book is read twice, separately, and never stored.** A word both readings
+  found, that at least one was sure of, and that is in the dictionary, goes straight to the child.
+  A grown-up is asked only about the rest. If one reading fails, they are asked about every word.
 
 ### The voice
 
 It is the site's Google voice. One recording holds the word, the sentence, then the word. "Just the
-word" plays from where the last part starts, which `SpeechParts` finds from the silences. A recording without
-exactly three parts goes to **Listen** instead of to a child.
+word" plays from where the last part starts, which `SpeechParts` finds from the silences. A comma splits
+the sentence, so there may be more than three parts: what marks the last word is the pause before it. If
+that can't be told, "Just the word" plays the whole recording. **Nobody has to listen to anything.** The
+**Listen** page shows words a child said sounded wrong, which they are shown instead of hearing.
 
 Its characters come out of the same 1,000,000 a month as the site's narration: 200,000 at most,
 100,000 of them for extra words. When it runs out, or no key is set, a word with no recording is
@@ -100,10 +104,35 @@ shown, then covered as soon as typing starts.
 - Fractions are written `{3/4}` in every text, and the browser stacks them. A written method is text,
   three characters to a square.
 
+## How the reading works
+
+- **`StoryJudge` checks every story before a child sees it, so nobody has to approve them.** A model
+  says whether it suits the age, and answers all twelve questions without being told the answers. Code
+  marks it. A question it gets wrong twice is taken out, because a child could fairly get it wrong too.
+  A story that is unsuitable, or has fewer than eight questions left, is left out, with the reason.
+- `WordWorker` checks one story at a time, about three seconds each, so all forty are ready within
+  half an hour of the deploy that adds them. One that fails five times stays "Being checked".
+- **`/grown-ups/stories` is there to disagree with the check**: read any story, leave it out or put it
+  in, or take out a question, as long as four are left. What a grown-up decides is never checked again.
+- There are forty stories, twenty for Years 3 and 4 and twenty for Years 5 and 6, in
+  `backend/src/main/resources/brainwave/stories/`. `V078CreateBrainwaveReading` loads them, to be checked.
+  They are fables, myths and folk tales told again, four Just So stories, two poems out of copyright,
+  true facts, and new stories. The format is described on `StoryBook`.
+- **Each child gets three new stories a week.** After that, old ones come round again: each has twelve
+  questions and four are asked at a time, so a story lasts three readings. So reading never stops.
+- **"Prove it"** is answered by clicking a sentence in the story. For the other questions, a wrong
+  first answer marks the paragraph to read again, and the sentences that show the answer turn green
+  at the end.
+- A story's questions all right first go, over any number of readings, turn its book shiny.
+- **To add a story**, add a file. It is only loaded by a new Mongock change unit that calls
+  `StoryBook.seed`, which skips the ones already there. **Never rename a file or reorder questions**: a
+  child's answers are stored under the story's name and the question's number.
+
 ## Points
 
-Questions worked out in the notepad earn double. The daily limit covers spelling and maths together.
 
+Questions worked out in the notepad, and every question about a story, earn double. Finishing all of
+a story's questions earns 10 more. The daily limit covers every subject together.
 
 `points` is a ledger with one line for each thing that earned any, whose id is the answer that earned it, so sending an
 answer twice pays once. Totals are always added up from it. 150 a day at most. Weeks start on

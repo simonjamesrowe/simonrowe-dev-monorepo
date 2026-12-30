@@ -16,7 +16,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * @param tricky the letters people get wrong, underlined on the sticker
  * @param sentence a sentence holding the word exactly once
  * @param clip its recording, or null until one is made
- * @param problem why a grown-up should listen to it, or null
+ * @param problem what is wrong with its recording or sentence, or null
  * @param failures how many times making its sentence or recording has failed
  */
 @Document(Word.COLLECTION)
@@ -26,7 +26,7 @@ public record Word(@Id String id, String text, Source source, String band, Strin
 
   public static final String COLLECTION = "words";
 
-  /** Said by the worker and the API when a child reports a recording. */
+  /** Set when a child reports a recording. The word is then shown instead, unless it is extra. */
   static final String SOUNDED_WRONG = "A child said this sounded wrong.";
   static final String NO_VOICE = "Shown on screen instead of spoken.";
 
@@ -45,8 +45,8 @@ public record Word(@Id String id, String text, Source source, String band, Strin
   }
 
   /**
-   * Whether a child may be given it. An extra word somebody has queried waits for a grown-up; a
-   * school or statutory word does not, because the child is tested on it whatever we think.
+   * Whether a child may be given it. An extra word with something wrong is left out; a school or
+   * statutory word is not, because the child is tested on it whatever we think.
    */
   public boolean playable() {
     return source == Source.EXTRA ? clip != null && problem == null : source != Source.LEFT_OUT;
@@ -56,10 +56,5 @@ public record Word(@Id String id, String text, Source source, String band, Strin
   public boolean spoken() {
     return clip != null && sentence != null
         && !SOUNDED_WRONG.equals(problem) && !NO_VOICE.equals(problem);
-  }
-
-  /** Whether a person has something to do here. A word to listen to waits for its recording. */
-  boolean needsSomebody() {
-    return problem != null && (clip != null || !problem.equals(WordLibrary.LISTEN));
   }
 }

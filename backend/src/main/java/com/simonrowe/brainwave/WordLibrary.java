@@ -23,9 +23,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class WordLibrary {
 
-  /** Statutory words that can be said two ways, so somebody should listen to them. */
-  static final Set<String> SAID_TWO_WAYS = Set.of("minute", "separate", "increase");
-  static final String LISTEN = "Can be said two ways. Listen to it.";
   /** A set of school words is "this week's" for this many days after it is added. */
   private static final int SET_DAYS = 8;
 
@@ -49,7 +46,7 @@ public class WordLibrary {
       if (held.add(id)) {
         missing.add(new Word(id, listed.text(), Source.STATUTORY, listed.band(),
             "list-" + listed.band(), listed.position(), book.level(id), listed.tricky(),
-            listed.sentence(), null, SAID_TWO_WAYS.contains(id) ? LISTEN : null, 0, now));
+            listed.sentence(), null, null, 0, now));
       }
     }
     if (!missing.isEmpty()) {
@@ -136,7 +133,7 @@ public class WordLibrary {
         stickers(child.id(), words));
   }
 
-  /** The child's stickers, leaving out extra words that a grown-up is still checking. */
+  /** The child's stickers, leaving out extra words that cannot be played for now. */
   private Map<String, Sticker> stickers(final String childId, final List<Word> words) {
     final Set<String> waiting = new HashSet<>();
     words.stream().filter(word -> !word.playable()).forEach(word -> waiting.add(word.id()));
@@ -150,8 +147,8 @@ public class WordLibrary {
     return mongo.find(Query.query(Criteria.where("childId").is(childId)), Sticker.class);
   }
 
-  /** Words a person should look at: this week's first, then anything flagged. */
-  List<Word> toCheck(final String familyId) {
+  /** Words a grown-up may like to hear: this week's first, then any with something wrong. */
+  List<Word> toHear(final String familyId) {
     final List<String> school = new ArrayList<>();
     mongo.find(Query.query(Criteria.where("familyId").is(familyId)), Child.class)
         .forEach(child -> currentSet(child.id()).ifPresent(set -> school.addAll(set.words())));
@@ -159,8 +156,8 @@ public class WordLibrary {
     final Map<String, Word> held = byIds(school);
     school.stream().filter(held::containsKey).forEach(id -> found.put(id, held.get(id)));
     mongo.find(Query.query(Criteria.where("problem").ne(null)
-        .and("source").ne(Source.LEFT_OUT)).with(Sort.by("_id")), Word.class).stream()
-        .filter(Word::needsSomebody).forEach(word -> found.putIfAbsent(word.id(), word));
+        .and("source").ne(Source.LEFT_OUT)).with(Sort.by("_id")), Word.class)
+        .forEach(word -> found.putIfAbsent(word.id(), word));
     return List.copyOf(found.values());
   }
 

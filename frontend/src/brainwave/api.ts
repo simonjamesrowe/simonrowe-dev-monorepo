@@ -1,6 +1,7 @@
 import type {
-  Album, Answered, ChildDetails, Family, FamilyWord, Focus, Home, MathsAnswered, MathsOverview,
-  MathsRound, Player, Progress, ReadWord, RoundKind, RoundView,
+  Album, Answered, ChildDetails, Family, FamilyWord, Focus, Home, ListedStory, MathsAnswered, MathsOverview,
+  MathsRound, Player, Progress, ReadingAnswered, ReadingOverview, ReadingRound, ReadWord, RoundKind, RoundView,
+  StoryStatus, WholeStory,
 } from './types'
 
 export class BrainwaveError extends Error {
@@ -77,6 +78,13 @@ export function createPlayApi(token: string, onRefused: () => void) {
     /** `typed` is null to be shown how it is done, or to skip it in a test. */
     answerMaths: (roundId: string, position: number, go: number, typed: string | null) =>
       json<MathsAnswered>('/play/maths/answers', 'POST', { roundId, position, go, typed, showMe: typed === null }),
+    reading: () => json<ReadingOverview>('/play/reading'),
+    /** Opens the story chosen, or the one to read next. */
+    startReading: (story?: string) => json<ReadingRound>('/play/reading/rounds', 'POST', { story }),
+    currentReading: () => maybe<ReadingRound>('/play/reading/rounds/current'),
+    /** `typed` is a choice, a word, or a sentence's number. It is null to be shown the answer. */
+    answerReading: (roundId: string, position: number, go: number, typed: string | null) =>
+      json<ReadingAnswered>('/play/reading/answers', 'POST', { roundId, position, go, typed, showMe: typed === null }),
   }
 }
 export type PlayApi = ReturnType<typeof createPlayApi>
@@ -85,6 +93,7 @@ export type PlayApi = ReturnType<typeof createPlayApi>
 export function createFamilyApi(getToken: () => Promise<string>) {
   const { call, json } = caller(async () => ({ Authorization: `Bearer ${await getToken()}` }))
   const child = (id: string) => `/family/children/${encodeURIComponent(id)}`
+  const story = (id: string) => `/family/stories/${encodeURIComponent(id)}`
   return {
     family: () => json<Family>('/family'),
     setReminder: (email: string) => json<Family>('/family/reminder', 'PUT', { email }),
@@ -103,6 +112,11 @@ export function createFamilyApi(getToken: () => Promise<string>) {
     checkWord: (id: string, change: { verdict: 'FINE' | 'NO_VOICE' | 'LEAVE_OUT' } | { sentence: string }) =>
       json<FamilyWord[]>(`/family/words/${encodeURIComponent(id)}`, 'PUT', change),
     clip: async (file: string) => (await call(`/family/clips/${encodeURIComponent(file)}`)).blob(),
+    stories: () => json<ListedStory[]>('/family/stories'),
+    story: (id: string) => json<WholeStory>(story(id)),
+    decideStory: (id: string, status: StoryStatus) => json<WholeStory>(story(id), 'PUT', { status }),
+    takeOutQuestion: (id: string, number: number, leftOut: boolean) =>
+      json<WholeStory>(`${story(id)}/questions/${number}`, 'PUT', { leftOut }),
     addDevice: (label: string) => json<{ token: string }>('/family/devices', 'POST', { label }),
     removeDevice: (id: string) => json<Family>(`/family/devices/${encodeURIComponent(id)}`, 'DELETE'),
   }

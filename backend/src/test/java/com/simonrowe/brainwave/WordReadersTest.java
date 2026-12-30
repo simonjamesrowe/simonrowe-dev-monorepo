@@ -9,7 +9,10 @@ import static org.mockito.Mockito.when;
 import com.simonrowe.brainwave.WordSheetReader.ReadWord;
 import com.simonrowe.brainwave.WordWriter.Written;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -64,28 +67,76 @@ class WordReadersTest {
     assertThat(writer.write(List.of("sign"), null)).isEmpty();
   }
 
-  @Test
-  void marksWordsToCheckInsteadOfCorrectingThem() {
-    answers("""
-        {"words":[{"letters":"K n i g h t","text":"Knight","unsure":false},
-         {"letters":"k n i g h t","text":"knight","unsure":false},
-         {"letters":"w e n s d a y","text":"wensday","unsure":false},
-         {"letters":"g n o m e","text":"gnome","unsure":true},
-         {"letters":"w e l l - k n o w n","text":"well-known","unsure":false},
-         {"letters":"r e c i e v e","text":"receive","unsure":false},
-         {"letters":"W e e k 3","text":"Week 3!","unsure":false}]}""");
+  /** The two readings of a photo happen at once, so which of them gets which answer varies. */
+  private void readings(final String one, final String other) {
+    when(model.ask(any(), any(), any(), any(), any())).thenReturn(one, other);
+  }
 
-    assertThat(reader.read(JPEG)).startsWith(new ReadWord("Knight", false),
-        new ReadWord("wensday", true), new ReadWord("gnome", true))
-        .endsWith(new ReadWord("receive", true)).hasSize(5);
+  private static String page(final String... words) {
+    return "{\"words\":[" + Stream.of(words).map(word -> {
+      final String text = word.replace("?", "");
+      return """
+          {"letters":"%s","text":"%s","unsure":%s}""".formatted(
+              String.join(" ", text.split("")), text, word.endsWith("?"));
+    }).collect(Collectors.joining(",")) + "]}";
+  }
+
+  @Test
+  void wordsBothReadingsAgreeOnNeedNobody() {
+    readings(page("Knight", "gnome", "knight", "well-known", "Week 3!"),
+        page("knight", "gnome?", "well-known"));
+
+    assertThat(reader.read(JPEG)).noneMatch(ReadWord::check)
+        .extracting(word -> word.text().toLowerCase(Locale.ROOT))
+        .containsExactly("knight", "gnome", "well-known");
+  }
+
+  @Test
+  void asksAboutWordOnlyOneReadingFoundOrThatIsNotOne() {
+    readings(page("sign", "knight", "wensday"), page("sign", "night", "wensday"));
+
+    assertThat(reader.read(JPEG)).containsExactlyInAnyOrder(new ReadWord("sign", false),
+        new ReadWord("knight", true), new ReadWord("night", true),
+        new ReadWord("wensday", true));
+  }
+
+  @Test
+  void asksAboutWordBothReadingsGuessedAt() {
+    readings(page("sign", "knight", "gnome?"), page("sign", "knight", "gnome?"));
+
+    assertThat(reader.read(JPEG)).filteredOn(ReadWord::check).extracting(ReadWord::text)
+        .containsExactly("gnome");
+  }
+
+  @Test
+  void copyingMistakePutRightNeedsNobodyUnlessItSpellsAnotherWord() {
+    answers("""
+        {"words":[{"letters":"r e c i e v e","text":"receive","unsure":false},
+         {"letters":"d e s e r t","text":"dessert","unsure":false}]}""");
+
+    assertThat(reader.read(JPEG)).containsExactly(new ReadWord("receive", false),
+        new ReadWord("dessert", true));
+  }
+
+  @Test
+  void everyWordIsAskedAboutWhenOneReadingFails() {
+    when(model.ask(any(), any(), any(), any(), any())).thenReturn(page("sign", "knight"))
+        .thenThrow(new IllegalStateException("down"));
+
+    assertThat(reader.read(JPEG)).containsExactly(new ReadWord("sign", true),
+        new ReadWord("knight", true));
+  }
+
+  @Test
+  void failsOnlyWhenBothReadingsDo() {
+    answers("sorry");
+    assertThatThrownBy(() -> reader.read(JPEG)).isInstanceOf(ResponseStatusException.class)
+        .hasMessageContaining("could not be read");
   }
 
   @Test
   void pageThatIsMostlyGuessworkIsNotRead() {
-    answers("""
-        {"words":[{"letters":"s i g n","text":"sign","unsure":true},
-         {"letters":"g n o m e","text":"gnome","unsure":true},
-         {"letters":"k n i g h t","text":"knight","unsure":false}]}""");
+    answers(page("sign?", "gnome?", "knight"));
 
     assertThat(reader.read(JPEG)).isEmpty();
   }

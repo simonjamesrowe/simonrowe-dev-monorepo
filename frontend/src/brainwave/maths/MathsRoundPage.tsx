@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate } from 'react-router-dom'
 
+import { NextUp } from '../NextUp'
 import { HOME, MATHS, MATHS_ROUND, useAddPoints, useHome, usePlay, useSend, useStartMaths } from '../play'
 import { plural } from '../text'
 import type { MathsAnswered, MathsMark, MathsMethod, MathsQuestion, MathsRound } from '../types'
@@ -260,6 +261,7 @@ function Finished({ round }: { round: MathsRound }) {
         {wrong.length > 0 && (
           <button type="button" className="bw-btn bw-btn--line" disabled={start.isPending} onClick={() => start.mutate({ skill: wrong[0].key })}>Practise {wrong[0].skill}</button>
         )}
+        <NextUp after="MATHS" />
         <Link className="bw-btn bw-btn--line" to="/maths">All the skills</Link>
         <Link className="bw-btn bw-btn--line" to="/">Back to this week</Link>
       </div>

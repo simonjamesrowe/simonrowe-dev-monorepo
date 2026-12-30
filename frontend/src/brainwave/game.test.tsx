@@ -17,7 +17,7 @@ const HOME: Home = {
     { childId: 'zig', nickname: 'Ziggy', mascot: 'owl', year: 6, points: 60, days: 2 },
     { childId: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, points: 40, days: 1 },
   ],
-  winners: [],
+  winners: [], playNext: ['SPELLING', 'MATHS', 'READING'],
 }
 const question = (over: Partial<Question> = {}): Question => ({
   position: 0, go: 1, why: 'SCHOOL', sentence: 'Watch the rabbit _____.', clip: 'a.mp3', wordStartMs: 4000,
@@ -42,6 +42,7 @@ beforeEach(() => {
   replies = {
     'GET /who': [{ childId: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, choosing: false }, { childId: 'zig', nickname: 'Ziggy', mascot: 'owl', year: 6, choosing: false }],
     'GET /home': HOME,
+    'GET /reading': { next: null, fresh: [], read: [], finished: 0 },
     'GET /clips/a.mp3': new Response('sound'),
     'POST /sign-out': new Response(null, { status: 204 }),
   }

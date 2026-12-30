@@ -203,7 +203,7 @@ class PlayServiceTest extends AbstractIntegrationTest {
 
     assertThat(play.soundedWrong(PIP, round.roundId(), 0).question().position()).isEqualTo(1);
     assertThat(points(PIP)).isZero();
-    assertThat(words.toCheck("family")).extracting(Word::id).contains(word);
+    assertThat(words.toHear("family")).extracting(Word::id).contains(word);
 
     play.start(PIP, Kind.PRACTICE, Focus.NEXT);
     assertThat(wordAt(PIP, 0)).isEqualTo(word);

@@ -12,7 +12,7 @@ public final class ChildRecords {
   /** Collections holding a row's child in {@code childId}. */
   static final List<String> BY_CHILD = List.of(WordSet.COLLECTION, Attempt.COLLECTION,
       Sticker.COLLECTION, PointsEntry.COLLECTION, PlaySession.COLLECTION, MathsAttempt.COLLECTION,
-      MathsProgress.COLLECTION);
+      MathsProgress.COLLECTION, ReadingAttempt.COLLECTION);
 
   private ChildRecords() {
   }
@@ -33,6 +33,7 @@ public final class ChildRecords {
         Query.query(Criteria.where("childId").is(childId)), collection));
     // All of these keep the child's id as their own.
     mongo.remove(WordLibrary.byId(childId), MathsRound.class);
+    mongo.remove(WordLibrary.byId(childId), ReadingRound.class);
     mongo.remove(WordLibrary.byId(childId), Round.class);
     mongo.remove(WordLibrary.byId(childId), Child.class);
   }

@@ -1,0 +1,128 @@
+The Lighthouse Cat
+A new story
+On the foggiest night of the year, the great lamp goes out.
+
+Biscuit was the only cat on Gull Rock.
+She lived in the lighthouse with old Mrs Penhale, who looked after the lamp.
+Biscuit’s job was to look after Mrs Penhale.
+
+Every evening the lamp turned slowly, sweeping its beam across the black water.
+It told the ships, “Keep away! There are rocks here!”
+
+One November night, fog rolled in from the sea.
+It was as thick as porridge.
+Mrs Penhale climbed the ninety-nine steps to check the lamp.
+Halfway up, there was a pop, and everything went dark.
+The power had failed.
+
+“Oh no,” said Mrs Penhale.
+“The Mary Rose is due tonight.
+They won’t see the rocks!”
+There was a brass bell at the top of the tower, kept for nights like this.
+She felt her way up in the darkness, one hand on the cold wall.
+Then her foot slipped.
+“My ankle,” she groaned.
+She could not go up, and she could not go down.
+
+Biscuit’s eyes were made for the dark.
+She bounded up the last forty steps.
+There hung the bell, with a long rope that swung in the draught.
+Biscuit had been told a hundred times not to play with that rope.
+
+She leapt.
+CLANG!
+She swung, she kicked, she climbed and she leapt again.
+CLANG! CLANG! CLANG!
+
+Out in the fog, the captain of the Mary Rose tilted his head.
+“Hard to the left!” he shouted, and the ship turned slowly away from the rocks.
+
+In the morning he rowed over with a whole salmon.
+“Who rang the bell?” he asked.
+Mrs Penhale just pointed.
+
+---
+FIND How many steps were there to the lamp?
++ ninety-nine
+- forty
+- a hundred
+- eleven
+@ climbed the ninety-nine steps
+> “Mrs Penhale climbed the ninety-nine steps to check the lamp.”
+
+INFER Why was the lamp so important?
++ Without it, ships could hit the rocks.
+- Without it, Biscuit would be frightened.
+- It kept the lighthouse warm at night.
+- It helped Mrs Penhale to read.
+@ It told the ships
+> The light warned ships to keep away from the rocks.
+
+AUTHOR The fog was “as thick as porridge”. What does this help you to imagine?
++ fog that you can’t see through
+- fog that is warm and tasty
+- fog that is white with sugar
+- fog that will soon be gone
+@ It was as thick as porridge
+> You can’t see through porridge, and nobody could see through that fog.
+
+PROVE Which sentence shows that Mrs Penhale was stuck on the stairs?
+@ She could not go up, and she could not go down
+> “She could not go up, and she could not go down.”
+
+FIND What made everything go dark?
++ The power failed.
+- Biscuit knocked the lamp over.
+- Mrs Penhale switched it off.
+- The wind blew it out.
+@ The power had failed
+> There was a pop, and then “the power had failed”.
+
+INFER Why could Biscuit climb the stairs so easily?
++ Cats can see well when there is little light.
+- She was carrying a small lamp.
+- Mrs Penhale was holding on to her.
+- There were only a few steps in the tower.
+@ Biscuit’s eyes were made for the dark
+> Her eyes “were made for the dark”.
+
+MEANING Find one word that means “jumped along with big, quick steps”, and copy it.
+= bounded
+@ She bounded up the last forty steps
+> “She bounded up the last forty steps.”
+
+SUM_UP Which of these is the best new title for the story?
++ The Cat Who Saved a Ship
+- How a Lighthouse Works
+- The Captain’s Supper
+- Mrs Penhale’s Birthday
+> The most important thing that happens is Biscuit ringing the bell in time.
+
+FIND What did the captain bring in the morning?
++ a salmon
+- a new bell
+- a lamp
+- a rope
+@ In the morning he rowed over
+> “He rowed over with a whole salmon.”
+
+PROVE Which sentence shows that Biscuit had been naughty with the rope before?
+@ Biscuit had been told a hundred times
+> You only tell a cat “a hundred times” not to do something if she keeps on doing it.
+
+MEANING “The captain of the Mary Rose tilted his head.” Why would he tilt his head?
++ to listen carefully
+- to go to sleep
+- to look at his feet
+- to keep his hat on
+@ tilted his head
+> To tilt is to lean to one side. People do it when they are trying to hear something.
+
+INFER “Mrs Penhale just pointed.” What was she pointing at?
++ Biscuit
+- the bell
+- the captain’s boat
+- the broken lamp
+@ Mrs Penhale just pointed
+@ “Who rang the bell?”
+> He asked who rang the bell, and it was the cat. That’s who the salmon is for!

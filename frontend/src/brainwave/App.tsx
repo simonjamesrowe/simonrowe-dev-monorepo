@@ -11,6 +11,8 @@ import { MathsPage } from './maths/MathsPage'
 import { MathsRoundPage } from './maths/MathsRoundPage'
 import { APP_NAME } from './name'
 import { PlayContext, useHome, usePlay } from './play'
+import { ReadingPage } from './reading/ReadingPage'
+import { ReadingRoundPage } from './reading/ReadingRoundPage'
 import { RoundPage } from './RoundPage'
 import { childToken, laptopToken, setChildToken, setLaptopToken } from './session'
 import { Loading, Mascot } from './ui'
@@ -94,6 +96,7 @@ function Shell({ onLeave }: { onLeave: () => void }) {
         <nav aria-label="Main" className="bw-nav">
           <NavLink to="/" end>This week</NavLink>
           <NavLink to="/maths">Maths</NavLink>
+          <NavLink to="/reading">Reading</NavLink>
           <NavLink to="/album">Album</NavLink>
           <NavLink to="/league">League</NavLink>
         </nav>
@@ -111,6 +114,8 @@ function Shell({ onLeave }: { onLeave: () => void }) {
           <Route path="/round" element={<RoundPage />} />
           <Route path="/maths" element={<MathsPage />} />
           <Route path="/maths/round" element={<MathsRoundPage />} />
+          <Route path="/reading" element={<ReadingPage />} />
+          <Route path="/reading/round" element={<ReadingRoundPage />} />
           <Route path="/album" element={<Album />} />
           <Route path="/league" element={<League />} />
           <Route path="*" element={<Navigate to="/" replace />} />

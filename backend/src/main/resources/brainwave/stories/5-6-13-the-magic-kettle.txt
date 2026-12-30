@@ -1,0 +1,140 @@
+The Magic Kettle
+A Japanese folk tale, told again from Andrew Lang’s Crimson Fairy Book
+An old man buys a kettle that will not stay a kettle.
+
+An old man who lived in the mountains was cleaning out a heap of rubbish when he found an iron kettle.
+It was rusty and dusty, but it hadn’t a single hole in it, and that pleased him, because his own leaked.
+
+He filled it and set it over the fire.
+The water had only just begun to warm when the kettle gave a wriggle.
+A round, brown head popped out at one end.
+A tail like a brush popped out at the other.
+Four paws came down with a thump, and the kettle leapt off the fire and galloped round the room.
+
+By the time the old man had shut it in a box, he was scarlet in the face and there was water up the walls.
+“This is not a restful kettle,” he said.
+
+The next day a tinker came by, and the old man sold it to him for a very small sum.
+He felt a little guilty about it.
+He did not feel guilty enough to mention the paws.
+
+That night the tinker woke up to hear somebody moving about.
+He lit his lamp.
+Sitting on the floor and looking at him was a tanuki, which is a wild animal with a face like a raccoon’s and a reputation for mischief.
+“Please don’t shut me in a box,” it said.
+“And please don’t put me on a fire.
+It hurts, you know.”
+
+“I shouldn’t dream of it,” said the tinker.
+“Are you hungry?”
+
+Nobody had ever asked the tanuki that before.
+It ate three rice cakes, and thought hard.
+
+“You’re poor,” it said, with its mouth full, “and I can dance.”
+
+So the tinker put up a tent, and hung a rope across it, and beat a drum.
+Out came the kettle on its back paws, with a paper fan in one front paw and a tiny umbrella in the other.
+It danced along the rope from one end to the other.
+It bowed.
+It wobbled on purpose, so that everybody screamed, and then it bowed again.
+People came from the next village, and then from the next town, and in the end princesses came, and brought their mothers.
+
+The tinker grew rich.
+But he noticed that his friend was sleeping longer in the mornings, and that it wobbled now when it didn’t mean to.
+
+“That’s enough,” he said one evening, and he took down the tent, although there was a queue all the way to the bridge.
+“We’ve plenty.
+You’ve danced for me, and now you’re going to rest.”
+
+He carried the kettle up to the temple in the hills, where it’s quiet.
+It has a silk cushion there, and nobody lights a fire anywhere near it.
+Every day somebody brings it rice cakes.
+
+And if a rice cake is sometimes missing in the morning, with a few crumbs on the end of the spout, the priests are too polite to say so.
+
+---
+FIND Why was the old man pleased with the kettle at first?
++ It had no holes in it.
+- It was made of gold.
+- It was clean and shiny.
+- It could walk by itself.
+@ but it hadn’t a single hole in it
+> His own kettle leaked, and this one “hadn’t a single hole in it”.
+
+INFER “This is not a restful kettle.” What is funny about this?
++ He says it so calmly after such chaos.
+- He is asleep when he says it.
+- He is talking to the tinker.
+- He hasn’t noticed the kettle moving.
+@ “This is not a restful kettle,” he said
+> It has galloped round the room and thrown water up the walls, and that is all he says.
+
+PROVE Which sentence shows that the old man wasn’t completely honest with the tinker?
+@ He did not feel guilty enough to mention the paws
+> He sold the kettle without saying what it could do.
+
+MEANING The tanuki has “a reputation for mischief”. What does this mean?
++ People say that it plays tricks.
+- People think that it is dangerous.
+- People believe that it brings good luck.
+- People have never heard of it.
+@ and a reputation for mischief
+> A reputation is what people generally think about you.
+
+FIND What did the tanuki ask the tinker not to do?
++ put it on a fire
+- give it rice cakes
+- sell it to a princess
+- make it dance
+@ “And please don’t put me on a fire
+> It asks not to be shut in a box or put on a fire.
+
+INFER Why did the tanuki offer to dance for the tinker?
++ It wanted to repay him for being kind.
+- It wanted to be famous all over Japan.
+- It was afraid of being sold again.
+- It was tired of being a kettle.
+@ Nobody had ever asked the tanuki that before
+@ “You’re poor,” it said
+> He asked if it was hungry, which nobody had ever done, and it looked for a way to help him.
+
+PROVE Which sentence shows that the tanuki knew how to excite a crowd?
+@ It wobbled on purpose, so that everybody screamed
+> It pretended to be falling, and everybody screamed.
+
+MEANING Find one word that means “bright red”, and copy it.
+= scarlet
+@ he was scarlet in the face
+> He had been chasing a galloping kettle, so his face was scarlet.
+
+INFER “It wobbled now when it didn’t mean to.” Why does this matter?
++ It showed that the tanuki was worn out.
+- It made the show much more exciting.
+- It showed that the rope was too loose.
+- It meant that people wanted their money back.
+@ and that it wobbled now when it didn’t mean to
+> At first it wobbled as a joke. Now it was too tired to balance.
+
+FIND How do we know that the show was still popular when it stopped?
++ There was a long queue.
+- The tent was brand new.
+- The drum was still beating.
+- The princesses were crying.
+@ although there was a queue all the way to the bridge
+> There was “a queue all the way to the bridge”.
+
+AUTHOR What is the author hinting at in the last sentence?
++ The kettle still comes alive at night.
+- The priests are stealing the rice cakes.
+- There are mice living in the temple.
+- Nobody has cleaned the kettle for years.
+@ And if a rice cake is sometimes missing
+> There are crumbs on the spout. The author lets you work out who has been eating.
+
+SUM_UP Why does the story end happily for both of them?
++ They looked after each other.
+- They found a treasure in the hills.
+- They won a dancing competition.
+- They tricked the old man.
+> The tanuki made the tinker rich, and the tinker gave up the money so that it could rest.

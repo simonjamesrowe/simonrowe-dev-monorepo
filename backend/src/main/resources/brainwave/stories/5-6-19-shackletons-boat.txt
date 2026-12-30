@@ -1,0 +1,143 @@
+Shackleton’s Boat
+A true story from 1916
+Twenty-eight men are stranded at the bottom of the world. Six of them go for help.
+
+The ship was gone.
+
+The ice had held the Endurance for ten months, squeezing her, and in November 1915 it let her go, and she sank.
+Her crew of twenty-eight stood on the frozen sea and watched.
+There was no radio that could reach anyone.
+Nobody knew where they were.
+
+For five months more they camped on the drifting ice, until it cracked beneath their tents.
+Then they took to three small boats, and after a week of rowing they reached Elephant Island.
+It was solid ground, the first they had stood on for more than a year.
+It was also a bare lump of rock and ice where no ships ever came.
+
+Their leader, Sir Ernest Shackleton, saw that waiting would kill them.
+There were people at the whaling stations on South Georgia.
+South Georgia was eight hundred miles away, across the stormiest ocean on Earth.
+
+The best of the boats was the James Caird, and she was less than seven metres long.
+The carpenter, Harry McNish, raised her sides with wood from packing cases and stretched canvas over the top.
+On 24 April 1916, six men climbed in.
+The others stood on the beach and cheered until the boat was out of sight.
+
+It is hard to imagine what came next.
+They were never dry.
+Spray froze on the boat until she grew so heavy that she began to sink, and they had to crawl out on the pitching deck, in the dark, and chip the ice away.
+Their sleeping bags were soaked, and the hairs from the bags got into their food.
+Once Shackleton saw a line of clear sky behind them, and he called out to the others that the weather was improving.
+Then he realised that it wasn’t the sky.
+It was the white crest of a wave, the biggest he had seen in twenty-six years at sea.
+
+The boat came through it, half full of water, and they baled for their lives.
+
+To find one small island in all that ocean, the navigator, Frank Worsley, had to measure the height of the sun.
+In sixteen days he saw it only about four times.
+Two men held him upright while he did it.
+If he had been wrong by a very little, they would have sailed past the island into thousands of miles of empty sea.
+
+He was not wrong.
+
+But they had landed on the empty side of South Georgia, and so Shackleton and two others climbed over its mountains, which nobody had ever crossed, to reach the whaling station.
+They had fifty feet of rope and a carpenter’s tool for an ice axe.
+It took them thirty-six hours.
+
+It took far longer to reach the men on Elephant Island.
+Three times Shackleton set out in a ship, and three times the ice turned him back.
+On 30 August, on his fourth attempt, he got through.
+As the shore came into view, he stood in the bows and counted the tiny figures on the beach.
+
+There were twenty-two.
+They were all there.
+
+---
+FIND How many men went in the James Caird?
++ six
+- three
+- twenty-two
+- twenty-eight
+@ On 24 April 1916, six men climbed in
+> “On 24 April 1916, six men climbed in.”
+
+INFER Why couldn’t the crew just wait to be rescued?
++ Nobody knew that they needed help.
+- Rescue ships had already sunk.
+- They wanted to look for treasure.
+- They had quarrelled with their leader.
+@ Nobody knew where they were
+@ where no ships ever came
+> They had no way of sending a message, and ships never came to that island.
+
+PROVE Which sentence shows how rarely the navigator could check where they were?
+@ In sixteen days he saw it only about four times
+> He needed the sun, and he saw it “only about four times” in sixteen days.
+
+MEANING “They baled for their lives.” What were they doing?
++ scooping water out of the boat
+- rowing as fast as they could
+- shouting for somebody to help
+- holding on to the sides
+@ and they baled for their lives
+> The boat was “half full of water”, and they had to empty it or sink.
+
+FIND What did Shackleton first think the giant wave was?
++ a strip of clear sky
+- a line of mountains
+- the sail of a ship
+- the edge of the ice
+@ Once Shackleton saw a line of clear sky
+> He thought it was “a line of clear sky” and that the weather was getting better.
+
+INFER “He was not wrong.” Why does this matter so much?
++ A small mistake would have meant death for all of them.
+- He had been wrong about everything else until then.
+- He had made a bet with the other men in the boat.
+- It proved that Shackleton was not needed any more.
+@ If he had been wrong by a very little
+@ He was not wrong
+> If they had missed the island, the men on both sides of the ocean would have been lost.
+
+PROVE Which sentence shows that ice nearly sank the James Caird?
+@ Spray froze on the boat until she grew so heavy
+> The weight of the ice nearly sank the boat.
+
+AUTHOR Why does the author begin with “The ship was gone”?
++ It drops us straight into the disaster.
+- It tells us how the story is going to end.
+- It explains why they were in the Antarctic.
+- It shows that somebody had stolen the ship.
+@ The ship was gone
+> There’s no gentle beginning. In four words, you know how bad things are.
+
+MEANING They crawled “on the pitching deck”. What does pitching mean here?
++ tipping up and down
+- made of wood
+- covered with tar
+- slowly breaking
+@ and they had to crawl out on the pitching deck
+> In rough water a boat pitches. Its front goes up and down.
+
+INFER Why did Shackleton count the figures on the beach?
++ He had to know whether everyone had lived.
+- He wasn’t sure that it was the right island.
+- He needed to know how much food to cook.
+- He wanted to see who would wave to him first.
+@ and counted the tiny figures on the beach
+> He had left twenty-two men there more than four months before.
+
+FIND On which attempt did Shackleton reach Elephant Island in a ship?
++ the fourth
+- the first
+- the second
+- the third
+@ On 30 August, on his fourth attempt
+> The ice turned him back three times, and the fourth attempt worked.
+
+SUM_UP Which sentence best sums up what Shackleton did?
++ He refused to give up until every one of his men was safe.
+- He became the first person to sail to the South Pole.
+- He built a boat that was strong enough to break the ice.
+- He discovered an island that nobody had seen before.
+> The ship was lost and the plan had failed, but all twenty-eight men were saved.
