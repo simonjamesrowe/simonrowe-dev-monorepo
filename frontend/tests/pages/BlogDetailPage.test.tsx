@@ -65,7 +65,9 @@ describe('BlogDetailPage', () => {
     renderDetail()
 
     expect(await screen.findByRole('region', { name: 'Your snippets' })).toBeInTheDocument()
-    expect(fetchSnippetsFor).toHaveBeenCalledWith(expect.any(Function), 'b-1', 'BLOG')
+    // The panel is on the page just before the effect that loads its snippets has run.
+    await waitFor(() =>
+      expect(fetchSnippetsFor).toHaveBeenCalledWith(expect.any(Function), 'b-1', 'BLOG'))
   })
 
   it('shows anyone else the post as before, without calling the snippets API', async () => {
