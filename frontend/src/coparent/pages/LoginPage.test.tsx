@@ -1,11 +1,12 @@
 import { useAuth0 } from '@auth0/auth0-react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type * as ReactRouterDom from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { clearPendingInvite, savePendingInvite } from '../lib/invitations/pendingInvite';
+import { setUnlockToken } from '../lib/passkey/unlock';
 
 import LoginPage from './LoginPage';
 
@@ -64,6 +65,25 @@ describe('LoginPage', () => {
     // max_age 0: an old single sign-on session's auth_time would make the passkey setup ask for
     // a second sign-in.
     expect(loginWithRedirectMock).toHaveBeenCalledWith({ authorizationParams: { max_age: 0 } });
+  });
+
+  it('comes back to the whole address someone was sent here from, not just its page', async () => {
+    const user = userEvent.setup();
+    const from = { pathname: '/expenses', search: '?expense=e1', hash: '' };
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/login', state: { from } }]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(loginWithRedirectMock).toHaveBeenCalledWith(
+      expect.objectContaining({ appState: { returnTo: '/expenses?expense=e1' } }),
+    );
+
+    act(() => setUnlockToken('session'));
+    expect(navigateMock).toHaveBeenCalledWith('/expenses?expense=e1', { replace: true });
+    act(() => setUnlockToken(null));
   });
 
   it('calls loginWithRedirect with signup hint on create account click', async () => {

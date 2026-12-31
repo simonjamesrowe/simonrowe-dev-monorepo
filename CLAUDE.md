@@ -281,6 +281,16 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-unlock-loop: **One unlock now opens CoParent, on the page asked for.** Load-bearing bits:
+  - **`setUnlockToken` records activity.** The idle timer starts from the last activity stored on the
+    device, so an unlock after an idle lock was locked again in the same second, on every page.
+  - **Idle signs out only once the server has said the lock is off** (`open` in `App.tsx`). While
+    the status loads, nothing is timed.
+  - **Nothing may reload an open app by itself**: the unlock is in memory. An update waits for
+    "Update now" or the next lock (`relockApp`, `lib/pwa/appUpdate.ts`). Signing out uses `lockApp`,
+    because a reload would race it.
+  - The sign-in page returns to the whole address, query string included: the emails' links need it.
+  See `docs/runbooks/coparent-passkey-lock.md`.
 - coparent-learning: **CoParent shows how each child is getting on in the learning game**: a dashboard
   section, a `/learning` page, a Sunday email and sending a well done (`LearningReports` and
   `CoparentLinks` in `com.simonrowe.brainwave`, `com.simonrowe.coparent.learning`,

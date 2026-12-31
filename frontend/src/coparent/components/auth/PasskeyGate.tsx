@@ -10,7 +10,12 @@ import {
   hasPasskeyOnDevice,
   rememberPasskeyOnDevice,
 } from '../../lib/passkey/device';
-import { lockApp, PASSKEY_STATUS_KEY, RELOCK_AFTER_HIDDEN_MS } from '../../lib/passkey/lock';
+import {
+  lockApp,
+  PASSKEY_STATUS_KEY,
+  RELOCK_AFTER_HIDDEN_MS,
+  relockApp,
+} from '../../lib/passkey/lock';
 import {
   errorCode,
   fetchPasskeyStatus,
@@ -66,12 +71,12 @@ export function PasskeyGate({ children }: { children: ReactNode }) {
         hiddenAt = Date.now();
         return;
       }
-      if (hiddenAt !== null && Date.now() - hiddenAt > RELOCK_AFTER_HIDDEN_MS) lockApp();
+      if (hiddenAt !== null && Date.now() - hiddenAt > RELOCK_AFTER_HIDDEN_MS) relockApp();
       hiddenAt = null;
     };
     // A page restored from the back-forward cache was opened again, not reloaded.
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) lockApp();
+      if (event.persisted) relockApp();
     };
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pageshow', onPageShow);
@@ -238,18 +243,27 @@ interface LockScreenProps {
 }
 
 function LockScreen({ onUnlocked, onSignOut, onSetUp }: LockScreenProps) {
-  const { ceremony, busy, error, prepare, attempt } = usePasskeySignIn(onUnlocked);
+  const { busy, error, ready, prepare, attempt, start } = usePasskeySignIn(onUnlocked);
 
   useEffect(() => {
     let cancelled = false;
-    void prepare().then((first) => {
-      // Ask straight away where the browser allows it, so opening the app goes straight to
-      // Face ID; the options are fetched before any tap because Safari only lets a tap start
-      // a passkey if nothing slow happens in between.
-      if (first && !cancelled && !signedInMomentsAgo()) void attempt(first, true);
-    });
+    let asked = false;
+    const ask = () => {
+      // Locked while in the background: nobody is there to answer, so wait until they are back.
+      if (asked || document.visibilityState === 'hidden') return;
+      asked = true;
+      void prepare().then((first) => {
+        // Ask straight away where the browser allows it, so opening the app goes straight to
+        // Face ID; the options are fetched before any tap because Safari only lets a tap start
+        // a passkey if nothing slow happens in between.
+        if (first && !cancelled && !signedInMomentsAgo()) void attempt(first, true);
+      });
+    };
+    ask();
+    document.addEventListener('visibilitychange', ask);
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', ask);
     };
     // Once per lock: re-running on every callback change would ask for Face ID again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -261,8 +275,8 @@ function LockScreen({ onUnlocked, onSignOut, onSetUp }: LockScreenProps) {
       hint="Tap to unlock"
       icon={<Fingerprint aria-hidden="true" strokeWidth={1.5} />}
       action="Unlock"
-      onAction={() => ceremony && void attempt(ceremony, false)}
-      disabled={busy || !ceremony}
+      onAction={start}
+      disabled={!ready}
       busy={busy}
       error={error}
       tools={[

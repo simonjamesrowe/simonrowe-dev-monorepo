@@ -72,6 +72,18 @@ The lock is enforced by the server, not the page: with `coparent.passkey.require
 - **The app relocks** on every fresh load, after two minutes in the background (long enough for
   the camera to take a receipt photo), when restored from the back-forward cache, and after the
   idle timeout, which now locks instead of signing out. The unlock is held in memory only.
+- **Unlocking counts as activity** (`setUnlockToken` calls `recordIdleActivity`). The idle timer
+  starts from the last activity stored on the device. Until 2026-12-31 an unlock did not move it,
+  so after an idle lock every unlock locked again in the same second, for ever, and a cold open
+  hours later unlocked and was then signed out to `/login`.
+- **Idle never signs anyone out unless the server has said the lock is off.** While the status is
+  still loading nothing is timed: guessing "no lock" there was the sign-out above.
+- **Nothing reloads an open app by itself** (`lib/pwa/appUpdate.ts`), because the unlock is in
+  memory and a reload loses it. A new version waits for "Update now", or loads when the app next
+  locks (`relockApp`). The service worker used to reload the page as soon as it took over, so the
+  first visit and the first open after each deploy both asked for Face ID twice.
+- **A started sign-in is replaced after four minutes** (`CEREMONY_FRESH_MS`), as the server
+  forgets it after five and a lock screen is often left up for hours.
 
 ## Joining a family
 
@@ -141,7 +153,10 @@ someone joins, every other active parent gets a short email saying so.
   the invited address shows the invitation on onboarding.
 - **"This invitation link no longer works"**: a newer email replaced it. Resend from Family
   setup and use the newest email.
-- **Lock screen loops**: their unlock is answering 423. Check `coparent.app-url` matches the
+- **Lock screen loops**: look in the nginx log (Loki, `{service="nginx"} |= "passkeys"`) at what
+  follows `POST /passkeys/sign-in 200`. A `DELETE /passkeys/unlock` in the same second means the
+  app locked itself again (see "Unlocking counts as activity"). With no `DELETE`,
+  their unlock is answering 423. Check `coparent.app-url` matches the
   address in the browser exactly (scheme, host and port), since the origin check rejects
   anything else and the passkey is bound to that host.
 - Passkeys cannot be listed or removed in the app yet. To remove one by hand, delete its row from
