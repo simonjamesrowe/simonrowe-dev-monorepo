@@ -3,13 +3,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Link, Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 
 import { Album } from './Album'
-import { createPlayApi } from './api'
+import { createPlayApi, tryAgain } from './api'
 import { FilmPage } from './films/FilmPage'
 import { Home } from './Home'
 import { League } from './League'
 import { Learn } from './Learn'
 import { APP_NAME } from './name'
 import { PlayContext, useHome, usePlay } from './play'
+import { PraisePopup } from './PraisePopup'
 import { ReadingPage } from './reading/ReadingPage'
 import { ReadingRoundPage } from './reading/ReadingRoundPage'
 import { RoundPage } from './RoundPage'
@@ -22,6 +23,7 @@ import { setSoundsOn, soundsOn } from './sounds'
 import { Loading, Mascot } from './ui'
 import { WhoIsPlaying } from './WhoIsPlaying'
 
+const Guide = lazy(() => import('./Guide').then((module) => ({ default: module.GuidePage })))
 // Kept out of the children's bundle: it brings Auth0 with it, which no child screen needs.
 const GrownUps = lazy(() => import('./grownups/GrownUps').then((module) => ({ default: module.GrownUps })))
 
@@ -29,6 +31,7 @@ export function App() {
   return (
     <Suspense fallback={<Loading />}>
       <Routes>
+        <Route path="/guide" element={<Guide />} />
         <Route path="/grown-ups/*" element={<GrownUps />} />
         <Route path="*" element={<Play />} />
       </Routes>
@@ -76,7 +79,7 @@ function NotSetUp() {
 function Signed({ token, onLeave }: { token: string; onLeave: (to?: string) => void }) {
   const api = useMemo(() => createPlayApi(token, () => onLeave()), [token, onLeave])
   const [client] = useState(() => new QueryClient({
-    defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+    defaultOptions: { queries: { retry: tryAgain, refetchOnWindowFocus: false } },
   }))
   return (
     <QueryClientProvider client={client}>
@@ -139,6 +142,7 @@ function Shell({ onLeave }: { onLeave: (to?: string) => void }) {
           </button>
         )}
       </header>
+      <PraisePopup />
       <main className="bw-main">
         <Routes>
           <Route path="/" element={<Home />} />

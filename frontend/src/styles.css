@@ -20503,6 +20503,13 @@ main.bw-centre { padding-top: max(24px, 6vh); }
   clip-path: polygon(50% 0, 62% 35%, 98% 36%, 69% 58%, 80% 93%, 50% 72%, 20% 93%, 31% 58%, 2% 36%, 38% 35%);
   animation: bw-fly 0.95s calc(var(--late) + var(--lands, 0s)) cubic-bezier(0.15, 0.7, 0.3, 1);
 }
+/* A "well done" from a grown-up: over the page, or in the corner while an answer is being typed. */
+.brainwave-app .bw-praised { width: min(440px, calc(100vw - 32px)); margin: auto; padding: 30px 28px; border: 0; border-radius: 24px; background: var(--bw-card); color: var(--bw-ink); text-align: center; font-size: 19px; overflow: visible; overflow-wrap: anywhere; box-shadow: 0 18px 50px rgb(20 40 75 / 35%); }
+.bw-praised::backdrop { background: rgb(20 40 75 / 45%); }
+.bw-praised > * + * { margin-top: 12px; }
+.brainwave-app .bw-praised__first { font: 400 clamp(23px, 4vw, 30px)/1.15 var(--bw-big); text-wrap: balance; }
+.brainwave-app .bw-praised--corner { position: fixed; z-index: 5; right: 16px; bottom: 16px; width: min(300px, calc(100vw - 32px)); padding: 18px 20px; font-size: 16px; }
+.brainwave-app .bw-praised--corner .bw-praised__first { font-size: 20px; }
 /* A sticker is bigger, and takes a moment to land. */
 .bw-cheer:has(.bw-sticker) { --spread: 1.8; --lands: 0.22s; }
 .bw-cheer i:nth-child(3n) { background: var(--bw-spell); scale: 0.7; }
@@ -20781,7 +20788,7 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .brainwave-app .bw-chip--good { background: #c4eed5; }
 .brainwave-app .bw-chip--look { background: #ffe08a; }
 .bw-field { display: grid; gap: 4px; font-size: 15px; }
-.brainwave-app :is(.bw-field, .bw-words) :is(input, select) { width: 100%; min-height: 44px; padding: 9px 12px; border: 2px solid var(--bw-edge); border-radius: 9px; background: var(--bw-card); font-size: 16px; }
+.brainwave-app :is(.bw-field, .bw-words) :is(input, select, textarea) { width: 100%; min-height: 44px; padding: 9px 12px; border: 2px solid var(--bw-edge); border-radius: 9px; background: var(--bw-card); font-size: 16px; }
 .brainwave-app legend { padding: 0 0 6px; font-size: 15px; }
 .bw-faces { display: flex; flex-wrap: wrap; gap: 8px; }
 .brainwave-app .bw-faces button { width: 56px; border-radius: 14px; }
@@ -20798,6 +20805,19 @@ main.bw-centre { padding-top: max(24px, 6vh); }
 .brainwave-app .bw-supply { margin-bottom: 16px; padding: 13px 22px; }
 .brainwave-app .bw-grownups .bw-story { font-size: 17px; line-height: 1.6; }
 .brainwave-app .bw-actions { margin: 12px 0 4px; }
+.brainwave-app .bw-helper { flex: 1 1 230px; overflow-wrap: anywhere; }
+.brainwave-app .bw-said { white-space: pre-wrap; overflow-wrap: anywhere; }
+.brainwave-app .bw-praise { display: grid; gap: 12px; margin: 14px 0; }
+.brainwave-app .bw-praise__picks { flex-wrap: wrap; }
+.bw-praise__sent { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.bw-guide { max-width: 860px; margin-inline: auto; }
+.brainwave-app .bw-guide > .bw-logo { width: fit-content; }
+.brainwave-app .bw-praise__picks button:not([aria-pressed='true']) { background: var(--bw-back); }
+.bw-guide__film { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 18px; background: var(--bw-ink); }
+.brainwave-app .bw-guide > * + * { margin-top: 16px; }
+.brainwave-app .bw-guide__steps { display: grid; gap: 14px; }
+.brainwave-app .bw-guide__steps dt { font-weight: 700; }
+.brainwave-app .bw-guide__steps dd { margin: 0; }
 .bw-map { columns: 2 400px; column-gap: 32px; margin-top: 12px; }
 .bw-map section { break-inside: avoid; padding-bottom: 14px; }
 .brainwave-app .bw-map li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 3px 0; border-top: 1px solid var(--bw-line); break-inside: avoid; }

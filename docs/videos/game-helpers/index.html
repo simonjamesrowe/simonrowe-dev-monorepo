@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>How to help with the learning game</title>
+<!-- The pictures in shots/ are the real game with an invented family. render.mjs says how to remake the film. -->
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Bowlby+One&display=block" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 720px; overflow: hidden; font-family: Andika, sans-serif; color: #17325c; }
+  #stage { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #1f62d6; }
+  #stage::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 12% 10%, #3c7bea 0 18%, transparent 18.200%), radial-gradient(circle at 92% 96%, #194fb0 0 24%, transparent 24.200%); }
+  .abs { position: absolute; }
+  h1 { position: absolute; left: 60px; right: 60px; top: 30px; font: 400 46px/1.1 'Bowlby One', sans-serif; color: #fff; text-align: center; white-space: nowrap; opacity: 0; }
+  #window { position: absolute; left: 60px; top: 112px; width: 1160px; height: 640px; border-radius: 20px 20px 0 0; overflow: hidden; background: #eaf2fb; box-shadow: 0 24px 60px rgb(10 25 60 / 45%); }
+  #camera { position: absolute; left: 0; top: 0; width: 1280px; transform-origin: 0 0; }
+  #camera > img { position: absolute; left: 0; top: 0; width: 1280px; display: block; opacity: 0; }
+  #ring { position: absolute; border: 5px solid #ff9f1c; border-radius: 16px; opacity: 0; box-shadow: 0 0 0 5px rgb(255 159 28 / 25%); }
+  #pointer { position: absolute; width: 38px; height: 46px; opacity: 0; filter: drop-shadow(0 4px 5px rgb(10 25 60 / 40%)); }
+  #ripple { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; border: 7px solid #ff9f1c; border-radius: 50%; opacity: 0; }
+  #book { position: absolute; left: 640px; top: 700px; width: 400px; padding: 12px; background: #fff; border-radius: 12px; box-shadow: 0 20px 50px rgb(10 25 60 / 45%); opacity: 0; }
+  #book img { display: block; width: 100%; border-radius: 6px; }
+  .big { position: absolute; left: 80px; right: 80px; text-align: center; opacity: 0; }
+  .big b { display: block; font: 400 66px/1.08 'Bowlby One', sans-serif; color: #fff; }
+  .big p { margin-top: 24px; font-size: 38px; line-height: 1.3; color: #dce8ff; }
+  .face { position: absolute; width: 170px; height: 170px; opacity: 0; }
+  #play { position: absolute; left: 50%; top: 626px; transform: translateX(-50%); display: none; align-items: center; gap: 16px; padding: 14px 34px 14px 26px; border-radius: 99px; background: #fff; font-size: 30px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="window">
+    <div id="camera"><div id="ring"></div><div id="book"><img src="shots/book.jpg" alt="" /></div><div id="ripple"></div>
+      <svg id="pointer" viewBox="0 0 38 46"><path d="M4 3v34l9-8 6 14 7-3-6-14h12Z" fill="#fff" stroke="#17325c" stroke-width="3" stroke-linejoin="round" /></svg></div>
+  </div>
+  <div class="big" id="intro" style="top:120px"><b>You’ve been asked to help</b><p>What you can see and do in<br />Not Learning is Concerning</p></div>
+  <div class="big" id="outro" style="top:150px"><b>Thank you!</b><p>Press Help to watch this again,<br />and to tell us what you think.</p></div>
+  <svg class="face" id="fox" viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" rx="20" fill="#ffd2b0"/><path d="M18 22 38 34 62 34 82 22 80 56 50 86 20 56Z" fill="#ea6a24"/><path d="M20 56 40 56 50 86ZM80 56 60 56 50 86Z" fill="#fff"/><path d="M24 29 34 36 25 45ZM76 29 66 36 75 45Z" fill="#5b2508"/><circle cx="38" cy="50" r="4.600" fill="#14284b"/><circle cx="62" cy="50" r="4.600" fill="#14284b"/><ellipse cx="50" cy="83" rx="5.500" ry="4" fill="#14284b"/></svg>
+  <svg class="face" id="owl" viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" rx="20" fill="#cfd9ff"/><path d="M24 20 36 28H64L76 20V62Q76 86 50 86T24 62Z" fill="#7a5a3c"/><circle cx="38" cy="47" r="14" fill="#fff"/><circle cx="62" cy="47" r="14" fill="#fff"/><path d="M50 52 56 61 50 68 44 61Z" fill="#ffb400"/><path d="M38 75Q50 83 62 75" stroke="#c7a37d" stroke-width="4" fill="none"/><circle cx="38" cy="47" r="4.600" fill="#14284b"/><circle cx="62" cy="47" r="4.600" fill="#14284b"/></svg>
+  <div id="play"><svg width="30" viewBox="0 0 24 24"><path d="M5 3v18l16-9Z" fill="#1f62d6"/></svg>Watch: a minute and a half</div>
+</div>
+<script src="shots/shots.js"></script>
+<script>
+  // Everything is worked out from the time alone, so any frame can be drawn on its own.
+  const $ = (id) => document.getElementById(id);
+  const S = window.SHOTS, W = 1160, H = 608, FIT = W / 1280, DURATION = 84;
+  const ease = (x) => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
+  const between = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+  const mix = (a, b, x) => a.map((v, i) => v + (b[i] - v) * x);
+  const spot = (shot, name, dx = .5, dy = .6) => { const [x, y, w, h] = S[shot][name]; return [x + w * dx, y + h * dy]; };
+
+  const TITLES = [[6.200, 14.400, 'Sign in'], [14.400, 24, 'See how they’re getting on'], [24, 33.500, 'Tell them well done'], [33.500, 40, 'It pops up on their screen'],
+    [40, 47, 'See what they see'], [47, 56, 'Add the week’s spellings'], [56, 63, 'Choose what comes next'], [63, 72.500, 'Change their settings'], [72.500, 77, 'Set up a laptop'], [77, 81, 'Tell us what you think']];
+  // Which picture is showing: when it comes in, and how long it takes to.
+  const SHOWN = [[0, 'signin'], [14.400, 'progress'], [26, 'write'], [27.400, 'written', 1.800], [31.800, 'sent'], [33.500, 'home'], [35, 'popup', .25], [40, 'progress'], [42.600, 'trying'], [47, 'scan'], [52.800, 'scanned'],
+    [56, 'curriculum'], [63, 'settings'], [65, 'change'], [72.500, 'settings'], [77, 'help']];
+  // Where the camera looks: time, centre, zoom. It glides from one to the next.
+  const CAMERA = [[0, 640, 360, 1], [8, 640, 360, 1], [9.200, 640, 230, 1.300], [14.400, 640, 230, 1.300], [14.401, 640, 330, 1], [17.800, 640, 330, 1], [23.200, 640, 1160, 1], [24, 640, 1160, 1],
+    [24.001, 640, 330, 1], [26, 640, 330, 1], [26.800, 440, 380, 1.400], [33.500, 440, 380, 1.400], [33.501, 640, 360, 1], [35, 640, 360, 1], [36.200, 640, 360, 1.500], [40, 640, 360, 1.500], [40.001, 640, 330, 1],
+    [47, 640, 330, 1], [47.001, 640, 330, 1], [48.800, 640, 330, 1], [53.400, 640, 330, 1], [55, 640, 560, 1], [56, 640, 560, 1], [56.001, 640, 330, 1], [57.500, 640, 330, 1], [62, 640, 1000, 1], [63, 640, 1000, 1],
+    [63.001, 640, 330, 1], [65, 640, 330, 1], [65.900, 420, 460, 1.350], [72.500, 420, 460, 1.350], [72.501, 640, 330, 1], [73.500, 900, 330, 1.350], [77, 900, 330, 1.350], [77.001, 640, 330, 1], [81, 640, 330, 1]];
+  const PRESSES = [[11.700, 'signin', 'go'], [25.700, 'progress', 'write'], [27, 'write', 'pick'], [31.500, 'write', 'send'], [42.300, 'progress', 'sees'], [45.600, 'trying', 'finish'], [49.300, 'scan', 'photo'],
+    [64.700, 'settings', 'change'], [71.500, 'change', 'pictures']];
+  const RINGS = [[16, 17.600, 'progress', 'ziggy'], [66.500, 67.800, 'change', 'year'], [68, 69.500, 'change', 'stop'], [69.900, 71.900, 'change', 'pictures'], [74, 75.200, 'settings', 'laptop'], [75.400, 76.800, 'settings', 'setup'], [77.300, 78.600, 'help', 'nav'], [78.900, 80.800, 'help', 'text']];
+
+  const stage = $('stage'), camera = $('camera'), titles = TITLES.map(([, , text]) => { const h = document.createElement('h1'); h.textContent = text; stage.append(h); return h; });
+  const pictures = SHOWN.map(([, name]) => { const i = new Image(); i.src = `shots/${name}.jpg`; camera.insertBefore(i, $('ring')); return i; });
+  const place = (element, o, transform = '') => { element.style.opacity = o; element.style.transform = transform; };
+
+  function draw(t) {
+    TITLES.forEach(([from, to], i) => { const o = Math.min(between(t, from, from + .35), 1 - between(t, to - .2, to)); place(titles[i], o, `translateY(${(1 - ease(between(t, from, from + .45))) * -26}px)`); });
+    const now = SHOWN.findLastIndex(([at]) => at <= t);
+    pictures.forEach((picture, i) => {
+      const [at, name, takes = 0] = SHOWN[i], x = takes ? between(t, at, at + takes) : 1;
+      // What is typed appears from the left, as it would.
+      const typed = name === 'written';
+      picture.style.opacity = i === now ? (typed ? 1 : x) : i === now - 1 && (SHOWN[now][2] ?? 0) && t < SHOWN[now][0] + SHOWN[now][2] ? 1 : 0;
+      picture.style.zIndex = i === now ? 1 : 0;
+      picture.style.clipPath = typed && i === now ? `inset(0 ${(1 - x) * 100}% 0 0)` : 'none';
+    });
+    const next = CAMERA.findIndex(([at]) => at > t), a = CAMERA[(next < 0 ? CAMERA.length : next) - 1], b = CAMERA[next < 0 ? CAMERA.length - 1 : next];
+    const [cx, cy, zoom] = mix(a.slice(1), b.slice(1), b === a ? 0 : ease(between(t, a[0], b[0]))), scale = FIT * zoom;
+    const height = S[SHOWN[now][1]].height, clamp = (v, low, high) => Math.min(Math.max(v, low), Math.max(low, high));
+    const x = clamp(cx - W / 2 / scale, 0, 1280 - W / scale), y = clamp(cy - H / 2 / scale, 0, height - H / scale);
+    camera.style.transform = `scale(${scale}) translate(${-x}px, ${-y}px)`;
+
+    const press = PRESSES.find(([at]) => t > at - 1.300 && t < at + .55);
+    if (press) {
+      const [at, shot, name] = press, end = spot(shot, name), [px, py] = mix([end[0] + 190, end[1] + 150], end, ease(between(t, at - 1.300, at - .15)));
+      place($('pointer'), Math.min(between(t, at - 1.300, at - 1), 1 - between(t, at + .3, at + .55)), `translate(${px - 4}px, ${py - 3}px) scale(${t > at - .05 && t < at + .1 ? .86 : 1})`);
+      place($('ripple'), t < at ? 0 : 1 - between(t, at, at + .5), `translate(${end[0]}px, ${end[1]}px) scale(${.3 + between(t, at, at + .5) * 1.100})`);
+    } else { place($('pointer'), 0); place($('ripple'), 0); }
+    const ring = RINGS.find(([from, to]) => t >= from && t < to);
+    if (ring) {
+      const [bx, by, bw, bh] = S[ring[2]][ring[3]];
+      Object.assign($('ring').style, { left: `${bx - 9}px`, top: `${by - 9}px`, width: `${bw + 18}px`, height: `${bh + 18}px` });
+    }
+    place($('ring'), ring ? Math.min(between(t, ring[0], ring[0] + .25), 1 - between(t, ring[1] - .2, ring[1])) : 0);
+    for (const id of ['ring', 'book', 'ripple', 'pointer']) $(id).style.zIndex = 5;
+    place($('book'), t > 49.500 && t < 52.800 ? 1 - between(t, 52.300, 52.800) : 0, `translateY(${-560 * ease(between(t, 49.500, 50.300))}px) rotate(${-3 + 3 * between(t, 49.500, 50.300)}deg) scale(${1 - .5 * between(t, 52.300, 52.800)})`);
+
+    // The first frame already has the title on it, so a paused player is not blank.
+    const start = 1 - ease(between(t, 5.700, 6.200)), end = ease(between(t, 81, 81.600)), cover = Math.max(start, end);
+    $('window').style.transform = `translateY(${cover * 640}px)`;
+    place($('intro'), start, `translateY(${(1 - start) * -60}px)`); place($('outro'), end, `translateY(${(1 - end) * 40}px)`);
+    ['fox', 'owl'].forEach((id, i) => {
+      const hop = Math.abs(Math.sin((t + i * .35) * 3.200)) * 16;
+      Object.assign($(id).style, { left: `${440 + i * 230}px`, top: '430px' }); place($(id), cover, `translateY(${(1 - cover) * 240 - hop}px)`);
+    });
+  }
+  window.DURATION = DURATION;
+  window.seek = (ms) => draw(ms / 1000);
+  window.ready = Promise.all([document.fonts.load("46px 'Bowlby One'"), document.fonts.load('30px Andika'), document.fonts.load('700 30px Andika'), ...[...document.images].map((i) => i.decode())]).then(() => {
+    draw(0);
+    // Opened by hand, the page simply plays.
+    if (!navigator.webdriver) { const s = performance.now(); (function f(n) { draw(((n - s) / 1000) % DURATION); requestAnimationFrame(f); })(s); }
+  });
+</script>
+</body>
+</html>

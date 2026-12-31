@@ -22,7 +22,7 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 @EnableWebSecurity
 public class SecurityConfig {
 
-  static final String ADMIN_ROLE = "DEV_PORTAL_ADMIN";
+  public static final String ADMIN_ROLE = "DEV_PORTAL_ADMIN";
   /** Opens the meals app and nothing else, for someone who should not be a site admin. */
   static final String MEALS_ROLE = "MEALS_USER";
 
@@ -58,12 +58,14 @@ public class SecurityConfig {
             .requestMatchers("/api/meals/admin/**").hasRole(ADMIN_ROLE)
             .requestMatchers("/api/meals/**").hasAnyRole(ADMIN_ROLE, MEALS_ROLE)
             // Brainwave (spec 060): a laptop's own session can only list the family's children and
-            // sign one in, and a child's can only play. Everything else is for the owner until
-            // friends are invited. Order matters: the narrower play paths come first.
+            // sign one in, and a child's can only play. The grown-ups' pages take any sign-in here,
+            // and BrainwaveWebConfiguration lets in only the owner and the helpers they added.
+            // Order matters: the narrower paths come first.
             .requestMatchers("/api/brainwave/play/who", "/api/brainwave/play/sign-in",
                 "/api/brainwave/play/pictures")
             .hasRole(BRAINWAVE_DEVICE_ROLE)
             .requestMatchers("/api/brainwave/play/**").hasRole(BRAINWAVE_CHILD_ROLE)
+            .requestMatchers("/api/brainwave/family/**").authenticated()
             .requestMatchers("/api/brainwave/**").hasRole(ADMIN_ROLE)
             // Favourites are globally shared: reads are public, only writes need a session.
             .requestMatchers(HttpMethod.PUT, "/api/favourites/**").authenticated()

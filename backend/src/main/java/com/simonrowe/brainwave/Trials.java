@@ -48,29 +48,33 @@ public class Trials {
     return Query.query(Criteria.where("familyId").not().regex("^" + MARK));
   }
 
-  /** Copies the family afresh and returns the token to play as this child. */
-  String start(final Child child) {
-    end(child.id());
-    final String family = MARK + child.id();
+  /**
+   * Copies the family afresh and returns the token to play as this child.
+   *
+   * @param who the grown-up trying it, so two of them trying one child have a copy each
+   */
+  String start(final Child child, final String who) {
+    final String family = MARK + child.id() + ":" + who;
+    erase(family);
     final List<Child> children = mongo.find(
         Query.query(Criteria.where("familyId").is(child.familyId())), Child.class);
     // The children first, because the hourly tidy-up finds a copy by them.
     for (final Child each : children) {
       // No finishing time: a grown-up tries it once the children are in bed.
-      mongo.insert(new Child(copyOf(child.id(), each.id()), family, each.nickname(),
+      mongo.insert(new Child(copyOf(family, each.id()), family, each.nickname(),
           each.mascot(), each.year(), each.pictureHash(), each.scanDay(), clock.instant(), null,
           each.topic()));
     }
     for (final Child each : children) {
       // Brothers and sisters are only there for the league.
-      copyRecords(each.id(), copyOf(child.id(), each.id()), family, each.id().equals(child.id())
+      copyRecords(each.id(), copyOf(family, each.id()), family, each.id().equals(child.id())
           ? ChildRecords.BY_CHILD : List.of(PointsEntry.COLLECTION));
     }
-    return sessions.addTrial(family, copyOf(child.id(), child.id()));
+    return sessions.addTrial(family, copyOf(family, child.id()));
   }
 
-  private static String copyOf(final String tried, final String childId) {
-    return MARK + tried + ":" + childId;
+  private static String copyOf(final String family, final String childId) {
+    return family + ":" + childId;
   }
 
   private void copyRecords(final String from, final String to, final String family,
@@ -95,11 +99,6 @@ public class Trials {
     }
   }
 
-  /** Throws away the copy made for trying one child. */
-  void end(final String childId) {
-    erase(MARK + childId);
-  }
-
   /** Throws away the copy being played, and says whether it was one. */
   boolean finish(final Player player) {
     final boolean trial = player.familyId().startsWith(MARK);
@@ -111,7 +110,17 @@ public class Trials {
 
   /** Throws away every copy that holds something about a family's children. */
   void endAll(final List<Child> children) {
-    children.forEach(child -> end(child.id()));
+    children.forEach(child -> eraseLike("^" + MARK + child.id() + "(:|$)"));
+  }
+
+  /** Throws away every copy one grown-up has open. */
+  void endAllOf(final String who) {
+    eraseLike("^" + MARK + ".*:" + who + "$");
+  }
+
+  private void eraseLike(final String pattern) {
+    mongo.findDistinct(Query.query(Criteria.where("familyId").regex(pattern)), "familyId",
+        Child.class, String.class).forEach(this::erase);
   }
 
   @Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT5M")

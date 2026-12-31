@@ -3,11 +3,10 @@ package com.simonrowe.brainwave;
 import com.simonrowe.brainwave.Story.Status;
 import com.simonrowe.brainwave.StoryQuestion.Ask;
 import java.util.List;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -65,8 +64,8 @@ public class StoryReviewController {
   }
 
   @GetMapping
-  public List<Listed> stories(@AuthenticationPrincipal final Jwt jwt) {
-    return shelf.all(families.childrenOf(jwt.getSubject())).stream().map(Listed::of).toList();
+  public List<Listed> stories(@RequestAttribute final GrownUp grownUp) {
+    return shelf.all(families.childrenOf(grownUp.familyId())).stream().map(Listed::of).toList();
   }
 
   @GetMapping("/{id}")

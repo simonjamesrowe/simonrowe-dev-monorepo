@@ -6,6 +6,7 @@ import { laptopToken, setChildToken, setLaptopToken } from '../session'
 import type { ChildDetails, Family, FamilyChild, Weekday } from '../types'
 import { Mascot, Problem } from '../ui'
 import { shortDay, useFamilyApi, useFamilyChange } from './family'
+import { Feedback, Helpers } from './Helpers'
 
 /** Every quarter of an hour from 4 o’clock until 10. */
 const FINISHES = Array.from({ length: 25 }, (_, quarter) => `${16 + Math.floor(quarter / 4)}:${String(quarter % 4 * 15).padStart(2, '0')}`)
@@ -13,32 +14,37 @@ const DAYS: Weekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY',
 
 export function Settings({ family, onSignOut }: { family: Family; onSignOut: () => void }) {
   const [editing, setEditing] = useState<string | null>(family.children.length ? null : 'new')
+  const { owned } = family
   return (
     <>
       <h1 className="bw-h1">Settings</h1>
       <div className="bw-cols">
-        <section className="bw-panel">
-          <h2 className="bw-h2">Children</h2>
-          <ul className="bw-check">
-            {family.children.map((child) => (
-              <li key={child.id}>
-                {editing === child.id ? <ChildForm child={child} onDone={() => setEditing(null)} /> : (
-                  <div className="bw-row">
-                    <span className="bw-face"><Mascot name={child.mascot} /></span>
-                    <span className="bw-grow"><b>{child.nickname}</b><br /><span className="bw-soft">Year {child.year}{child.stopsAt && `. Stops at ${child.stopsAt}`}{child.choosing && '. Hasn’t chosen secret pictures yet'}</span></span>
-                    <button type="button" className="bw-btn bw-btn--line" aria-label={`Change ${child.nickname}`} onClick={() => setEditing(child.id)}>Change</button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-          {editing === 'new'
-            ? <ChildForm onDone={() => setEditing(null)} />
-            : <button type="button" className="bw-btn" onClick={() => setEditing('new')}>Add a child</button>}
-        </section>
+        <div className="bw-stack">
+          <section className="bw-panel">
+            <h2 className="bw-h2">Children</h2>
+            <ul className="bw-check">
+              {family.children.map((child) => (
+                <li key={child.id}>
+                  {editing === child.id ? <ChildForm child={child} canRemove={owned !== null} onDone={() => setEditing(null)} /> : (
+                    <div className="bw-row">
+                      <span className="bw-face"><Mascot name={child.mascot} /></span>
+                      <span className="bw-grow"><b>{child.nickname}</b><br /><span className="bw-soft">Year {child.year}{child.stopsAt && `. Stops at ${child.stopsAt}`}{child.choosing && '. Hasn’t chosen secret pictures yet'}</span></span>
+                      <button type="button" className="bw-btn bw-btn--line" aria-label={`Change ${child.nickname}`} onClick={() => setEditing(child.id)}>Change</button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {owned && (editing === 'new'
+              ? <ChildForm onDone={() => setEditing(null)} />
+              : <button type="button" className="bw-btn" onClick={() => setEditing('new')}>Add a child</button>)}
+          </section>
+          {owned && <Helpers owned={owned} />}
+          {owned && <Feedback said={owned.feedback} />}
+        </div>
         <div className="bw-stack">
           <Laptops family={family} onSignOut={onSignOut} />
-          <Reminder family={family} />
+          {owned && <Reminder address={owned.reminderEmail} />}
           <section className="bw-panel">
             <h2 className="bw-h2">Voice</h2>
             <p className="bw-soft">
@@ -54,7 +60,7 @@ export function Settings({ family, onSignOut }: { family: Family; onSignOut: () 
   )
 }
 
-function ChildForm({ child, onDone }: { child?: FamilyChild; onDone: () => void }) {
+function ChildForm({ child, canRemove = false, onDone }: { child?: FamilyChild; canRemove?: boolean; onDone: () => void }) {
   const [details, setDetails] = useState<ChildDetails>({
     nickname: child?.nickname ?? '', mascot: child?.mascot ?? MASCOTS[0], year: child?.year ?? 3,
     scanDay: child?.scanDay ?? 'FRIDAY', stopsAt: child?.stopsAt ?? null,
@@ -114,7 +120,7 @@ function ChildForm({ child, onDone }: { child?: FamilyChild; onDone: () => void 
       <div className="bw-row">
         <button type="submit" className="bw-btn" disabled={!ready || save.isPending}>{child ? 'Save' : 'Add child'}</button>
         <button type="button" className="bw-btn bw-btn--line" onClick={onDone}>Cancel</button>
-        {child && !removing && <button type="button" className="bw-link" onClick={() => setRemoving(true)}>Remove {child.nickname}</button>}
+        {child && canRemove && !removing && <button type="button" className="bw-link" onClick={() => setRemoving(true)}>Remove {child.nickname}</button>}
       </div>
       {child && removing && (
         <div className="bw-note bw-note--try" role="alert">
@@ -166,9 +172,9 @@ function Laptops({ family, onSignOut }: { family: Family; onSignOut: () => void 
   )
 }
 
-function Reminder({ family }: { family: Family }) {
-  const [email, setEmail] = useState(family.reminderEmail ?? '')
-  const save = useFamilyChange((api, address: string) => api.setReminder(address))
+function Reminder({ address }: { address: string | null }) {
+  const [email, setEmail] = useState(address ?? '')
+  const save = useFamilyChange((api, to: string) => api.setReminder(to))
   return (
     <section className="bw-panel">
       <h2 className="bw-h2">Weekly reminder</h2>
@@ -176,7 +182,7 @@ function Reminder({ family }: { family: Family }) {
         <label className="bw-field">Email if a week hasn’t been scanned
           <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
         </label>
-        <div className="bw-row"><button type="submit" className="bw-btn" disabled={save.isPending}>Save</button><span role="status">{save.isSuccess && (family.reminderEmail ? 'Saved.' : 'Reminders are off.')}</span></div>
+        <div className="bw-row"><button type="submit" className="bw-btn" disabled={save.isPending}>Save</button><span role="status">{save.isSuccess && (address ? 'Saved.' : 'Reminders are off.')}</span></div>
       </form>
       {save.error && <Problem error={save.error} />}
     </section>

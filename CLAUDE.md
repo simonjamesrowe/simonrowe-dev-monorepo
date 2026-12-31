@@ -281,6 +281,22 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- game-helpers: **Other grown-ups can help run the learning game, and any grown-up can send a child a
+  "well done" that pops up while they play** (`GrownUps`, `Helpers`, `Praise*` in
+  `com.simonrowe.brainwave`, `V081CreateBrainwaveHelpers`). Load-bearing bits:
+  - **The grown-ups' pages sign in through CoParent's Auth0 application**, the only one whose token
+    carries a verified email address, which is how a helper is known. The game's address has to be in
+    its callback, logout and web origin lists or nobody gets in, the owner included.
+  - **`/api/brainwave/family/**` asks only for a signed-in user in `SecurityConfig`.** The check is
+    `BrainwaveWebConfiguration`'s interceptor: owner by subject, helper by email, and 403 for anyone
+    else. Handlers take the resulting `GrownUp`, never a subject.
+  - **What only the owner may do says `@OwnerOnly`**, and a new endpoint is open to helpers without
+    it. `HelpersApiTest` calls every mapping as each and holds the exact owner-only list.
+  - Adding a helper lets them in at once; there is no invitation to accept.
+  - A message reaches a playing child by polling every 15 seconds. It is silent in the corner
+    during a round and held back during a timed paper.
+  - The video's source is `docs/videos/game-helpers/`; its screenshots are of an invented family.
+  See `docs/runbooks/brainwave.md` ("Who can do what").
 - grammar-explained: **In the learning game a film explains every grammar skill before its first
   question, and a right answer gets stars and a tune** (`frontend/src/brainwave/films/`, `sounds.ts`,
   `Cheer.tsx`). Load-bearing bits:

@@ -4,6 +4,7 @@ import com.simonrowe.migration.changeunits.V076CreateBrainwave;
 import com.simonrowe.migration.changeunits.V077CreateBrainwaveMaths;
 import com.simonrowe.migration.changeunits.V078CreateBrainwaveReading;
 import com.simonrowe.migration.changeunits.V080CreateBrainwaveGrammarAndPapers;
+import com.simonrowe.migration.changeunits.V081CreateBrainwaveHelpers;
 import java.util.List;
 import java.util.stream.Stream;
 import org.bson.Document;
@@ -18,7 +19,8 @@ public final class BrainwaveTestData {
   /** Every collection, wherever it was created. */
   static Stream<String> collections() {
     return Stream.of(V076CreateBrainwave.COLLECTIONS, V077CreateBrainwaveMaths.COLLECTIONS,
-        V078CreateBrainwaveReading.COLLECTIONS, V080CreateBrainwaveGrammarAndPapers.COLLECTIONS)
+        V078CreateBrainwaveReading.COLLECTIONS, V080CreateBrainwaveGrammarAndPapers.COLLECTIONS,
+        V081CreateBrainwaveHelpers.COLLECTIONS)
         .flatMap(List::stream);
   }
 
@@ -28,6 +30,7 @@ public final class BrainwaveTestData {
     V077CreateBrainwaveMaths.createIndexes(mongo);
     V078CreateBrainwaveReading.createIndexes(mongo);
     V080CreateBrainwaveGrammarAndPapers.createIndexes(mongo);
+    V081CreateBrainwaveHelpers.createIndexes(mongo);
     collections().forEach(name -> mongo.getCollection(name).deleteMany(new Document()));
   }
 }

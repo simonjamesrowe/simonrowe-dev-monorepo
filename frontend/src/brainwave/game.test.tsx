@@ -42,6 +42,8 @@ beforeEach(() => {
   replies = {
     'GET /who': [{ childId: 'pip', nickname: 'Pip', mascot: 'fox', year: 3, choosing: false }, { childId: 'zig', nickname: 'Ziggy', mascot: 'owl', year: 6, choosing: false }],
     'GET /home': HOME,
+    'GET /praise': [],
+    'POST /praise/p1/seen': new Response(null, { status: 204 }),
     'GET /reading': { next: null, fresh: [], read: [], finished: 0 },
     'GET /clips/a.mp3': new Response('sound'),
     'POST /sign-out': new Response(null, { status: 204 }),
@@ -330,4 +332,40 @@ it('puts level scores in the same place', async () => {
   open('/league')
   const rows = within((await screen.findAllByRole('table'))[0]).getAllByRole('row').slice(1)
   expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual(['1', '1'])
+})
+
+describe('a well done from a grown-up', () => {
+  const praise = { id: 'p1', text: 'I’m so proud of you! Twelve new words.', signed: 'Grandma' }
+
+  it('pops up once, one at a time, and tells the server it was seen', async () => {
+    replies['GET /praise'] = [praise, { id: 'p2', text: 'Keep going', signed: 'Alex' }]
+    replies['POST /praise/p1/seen'] = () => {
+      replies['GET /praise'] = [{ id: 'p2', text: 'Keep going', signed: 'Alex' }]
+      return new Response(null, { status: 204 })
+    }
+    open()
+    const card = await screen.findByRole('dialog', { name: 'I’m so proud of you!' })
+    expect(card).toHaveTextContent('Twelve new words.')
+    expect(card).toHaveTextContent('From Grandma')
+    expect(screen.queryByText('Keep going')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Thank you!' }))
+    expect(await screen.findByRole('dialog', { name: 'Keep going' })).toBeInTheDocument()
+    expect(sent('POST /praise/p1/seen')).toHaveLength(1)
+  })
+
+  it('stays in the corner during a round, leaving the answer box alone', async () => {
+    replies['GET /rounds/current'] = round()
+    replies['GET /praise'] = [praise]
+    open('/round')
+    expect(await screen.findByText('From Grandma')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('waits until a timed paper is over', async () => {
+    replies['GET /praise'] = [praise]
+    replies['GET /papers/current'] = () => new Promise(() => undefined)
+    open('/sats/paper')
+    await waitFor(() => expect(sent('GET /praise')).toHaveLength(1))
+    expect(screen.queryByText('From Grandma')).not.toBeInTheDocument()
+  })
 })

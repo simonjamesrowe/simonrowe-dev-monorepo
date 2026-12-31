@@ -13,7 +13,8 @@ It has a database of its own (`brainwave`) and a volume of its own (`brainwave-m
 It ships switched off: every route answers 503 until `BRAINWAVE_ENABLED=true` is in the Pi's
 `.env`. In order:
 
-1. **Auth0**, the main site's application (the one Meals uses), Settings:
+1. **Auth0**, the **Coparent App**, Settings. It is CoParent's application because that is the only
+   one that puts a verified email address in the token, and helpers are known by theirs:
    - Allowed Callback URLs: add `https://notlearningisconcerning.simonrowe.dev/grown-ups`
    - Allowed Logout URLs: add `https://notlearningisconcerning.simonrowe.dev`
    - Allowed Web Origins: add `https://notlearningisconcerning.simonrowe.dev`
@@ -33,13 +34,33 @@ watchdog would restart the live site's frontend for it.
 
 | | Signs in with | Can reach |
 | --- | --- | --- |
-| Grown-up | Auth0, `DEV_PORTAL_ADMIN` | `/api/brainwave/family/**` |
+| The owner: whoever set the game up | Auth0, `DEV_PORTAL_ADMIN` the first time, then their Auth0 subject | `/api/brainwave/family/**` |
+| A helper: another grown-up the owner added | The account they already have for CoParent, with a verified email address | The same, except what is marked `@OwnerOnly` |
 | A laptop that is set up | A token kept in its local storage for a year | The children's nicknames, and choosing or checking their pictures. Nothing else |
 | A child | A token for 12 hours, after three secret pictures. Gone when the tab closes | `/api/brainwave/play/**`, for that child only |
 
 Only hashes of the tokens are stored. The child's id always comes from the token, never from the
 request. Five wrong tries at the pictures pause that child's sign-in for five minutes. Removing a laptop
 in Settings signs out any child on it.
+
+**Helpers.** In Settings, **Other grown-ups**, the owner adds a name and the email address that person
+uses for CoParent. There is nothing to accept: they can sign in from that moment, and an email tells
+them what the game is, how to see progress and where the video is (`/guide`). A helper can't add or
+remove a child, let in other grown-ups, change the reminder or download the data.
+
+- `GrownUps` works out who somebody is on every request, so removing a helper takes effect at once.
+  A laptop they set up stays set up: remove that too.
+- **A new endpoint under `/family` is open to helpers unless it says `@OwnerOnly`.** `HelpersApiTest`
+  calls every one as a helper and as a stranger, and holds the exact list of owner-only ones.
+- "This account can't open this game" is nearly always the wrong one of somebody's accounts, or a
+  password account whose address was never verified: Auth0 leaves the address out until it is.
+- "The email wasn't sent" in Settings means just that. They are in anyway; press **Email again**.
+- What a helper writes under **Help** is emailed to the owner and kept in Settings, **What they think**.
+
+**Well done messages.** Any grown-up can send a child one from Progress. The child's page asks for them every
+15 seconds, so it pops up within seconds if they are playing, and otherwise when they next sign in. During a
+round it waits in the corner without a sound; during a timed paper it is held back. At most ten
+can be waiting for one child.
 
 **Each child chooses their own pictures**, the first time they play on a set-up laptop, and taps them
 twice so they know they can remember them. If they forget, open Settings, **Change** beside their
@@ -51,7 +72,7 @@ choose for them; the same button puts that right.
 laptop a grown-up has already set up.
 
 **To see what a child sees**, open Progress and choose "See what … sees". The game opens on a copy of the
-whole family, with a yellow bar across the top. Play anything: nothing reaches the child or the league. **Finish** throws the copy away, and so does the clock after twelve hours. A
+whole family, with a yellow bar across the top. Each grown-up has a copy of their own. Play anything: nothing reaches the child or the league. **Finish** throws the copy away, and so does the clock after twelve hours. A
 copy has no finishing time, so it works after the children's bedtime. `Trials` makes the copies, under a family id starting `try:`.
 
 **No analytics, session replay or consent bar** run on this hostname, and Auth0 is only loaded by
@@ -206,6 +227,13 @@ paper or as a short go. The spelling paper is the practice test under Spelling.
   already started can be finished; nothing new can be begun.
 - **Download**, on Progress, is a zip of everything held about a child: a spreadsheet of answers, and the
   raw records. It holds no pictures or sign-in tokens.
+
+## The helpers' video
+
+`frontend/public/videos/game-helpers.mp4`, on `/guide` and under Help, is made by
+`docs/videos/game-helpers/render.mjs` from screenshots of an invented family. It also writes the
+picture in the email and the captions, which are in the page rather than a file because our nginx would serve
+a `.vtt` as the wrong type. If a page it shows changes, retake that screenshot and render it again.
 
 ## Points
 
