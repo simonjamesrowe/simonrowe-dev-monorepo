@@ -1,7 +1,7 @@
 import type {
   Album, Answered, ChildDetails, Course, Curriculum, Family, FamilyWord, Focus, Home, ListedStory, Paper, PaperKind,
   PapersOverview, Player, Praise, Progress, ReadingAnswered, ReadingOverview, ReadingRound, ReadWord, RoundKind, RoundView,
-  SentPraise, SkillAnswered, SkillRound, SkillsOverview, StoryStatus, Topic, WholeStory,
+  CoparentLinks, SentPraise, SkillAnswered, SkillRound, SkillsOverview, StoryStatus, Topic, WholeStory,
 } from './types'
 
 export class BrainwaveError extends Error {
@@ -148,6 +148,10 @@ export function createFamilyApi(getToken: () => Promise<string>) {
     emailHelper: (id: string) => json<Family>(`/family/helpers/${encodeURIComponent(id)}/email`, 'POST'),
     removeHelper: (id: string) => json<Family>(`/family/helpers/${encodeURIComponent(id)}`, 'DELETE'),
     sendFeedback: async (text: string) => { await call('/family/feedback', 'POST', { text }) },
+    /** Which child in CoParent each child is. */
+    coparent: () => json<CoparentLinks>('/family/coparent'),
+    linkCoparent: (id: string, coparentChildId: string | null) =>
+      json<CoparentLinks>(`${child(id)}/coparent`, 'PUT', { coparentChildId }),
     addDevice: (label: string) => json<{ token: string }>('/family/devices', 'POST', { label }),
     removeDevice: (id: string) => json<Family>(`/family/devices/${encodeURIComponent(id)}`, 'DELETE'),
   }

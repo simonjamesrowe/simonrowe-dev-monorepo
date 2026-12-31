@@ -94,7 +94,7 @@ class FamilyViewerApiIntegrationTest extends AbstractIntegrationTest {
         .andExpect(jsonPath("$[0].membership.role", is("viewer")))
         .andExpect(jsonPath("$[0].membership.permissions", containsInAnyOrder("FAMILY_READ",
             "MEMBERS_READ", "CHILDREN_READ", "CALENDAR_READ", "CONTACTS_READ",
-            "FAMILY_LEAVE")));
+            "FAMILY_LEAVE", "LEARNING")));
     mockMvc.perform(get("/api/coparent/me").with(user("grandma")))
         .andExpect(jsonPath("$.isNewUser", is(false)));
     mockMvc.perform(get(FAMILY + "/parents", family.familyId).with(user("grandma")))

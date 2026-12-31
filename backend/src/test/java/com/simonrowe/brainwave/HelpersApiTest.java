@@ -43,7 +43,8 @@ class HelpersApiTest extends AbstractIntegrationTest {
   /** Everything a helper may not do. Adding to this list, or taking from it, is a decision. */
   private static final Set<String> OWNER_ONLY = Set.of("PUT /reminder", "POST /children",
       "DELETE /children/{id}", "GET /children/{id}/download", "POST /helpers",
-      "POST /helpers/{id}/email", "DELETE /helpers/{id}");
+      "POST /helpers/{id}/email", "DELETE /helpers/{id}",
+      "GET /coparent", "PUT /children/{id}/coparent");
 
   @Autowired
   private BrainwaveMongo mongo;

@@ -15,14 +15,24 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * @param scanDay the day the school gives out new words
  * @param stopsAt when the game stops each evening, such as 19:30, or null when it does not
  * @param topic what a grown-up has chosen for them to practise next, or null
+ * @param coparentChildId the child in CoParent whose family sees how this one is getting on, or
+ *     null when the owner has not linked them
  */
 @Document(Child.COLLECTION)
 public record Child(@Id String id, String familyId, String nickname, String mascot, int year,
     String pictureHash, DayOfWeek scanDay, Instant createdAt,
-    String stopsAt, Topic topic) {
+    String stopsAt, Topic topic, String coparentChildId) {
 
   public static final String COLLECTION = "children";
   private static final LocalTime OPENS = LocalTime.of(5, 0);
+
+  /** A child nobody in CoParent sees, which is how every child and every copy of one starts. */
+  public Child(final String id, final String familyId, final String nickname, final String mascot,
+      final int year, final String pictureHash, final DayOfWeek scanDay, final Instant createdAt,
+      final String stopsAt, final Topic topic) {
+    this(id, familyId, nickname, mascot, year, pictureHash, scanDay, createdAt, stopsAt, topic,
+        null);
+  }
 
   /**
    * Something chosen by a grown-up.

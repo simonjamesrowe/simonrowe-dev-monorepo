@@ -37,6 +37,11 @@ public enum FamilyPermission {
   CHILDREN_READ,
   /** Add, edit or remove a child, or link their school class. */
   CHILDREN_EDIT,
+  /**
+   * How a child is getting on in the learning game, once its owner has linked them, and telling
+   * them well done. Everyone who can see the children holds it: nothing in the family changes.
+   */
+  LEARNING,
   /** A child's medical notes. */
   CHILD_MEDICAL_READ,
   /** Calendar events, custody and event categories. */

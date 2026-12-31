@@ -18,6 +18,7 @@ import {
 import { dueLine, expiringSoon } from '../components/documents/documentText';
 import { formatMoney } from '../components/expenses/money';
 import { firstName } from '../components/expenses/parentTone';
+import { LearningThisWeek } from '../components/learning/LearningThisWeek';
 import { useToast } from '../components/ui/ToastProvider';
 import {
   useChildren,
@@ -30,6 +31,7 @@ import {
   useExpenses,
   useInvitationHistory,
   useInvitations,
+  useLearning,
   useParents,
   useParentsWithInvited,
   useResendInvitation,
@@ -79,6 +81,7 @@ const DashboardPage = () => {
   const { data: expenseSummary } = useExpenseSummary(allowed('EXPENSES'));
   // Expiry reminders are a parent's job; a viewer sees only what is shared, and acts on nothing.
   const { data: documents = [] } = useDocuments(allowed('DOCUMENTS_READ_ALL'));
+  const { data: learning } = useLearning(allowed('LEARNING'));
   const expenseTransition = useExpenseTransition();
   const resendInvitation = useResendInvitation();
 
@@ -218,6 +221,29 @@ const DashboardPage = () => {
     });
   });
 
+  // School words nobody has photographed yet, for whoever can open the game and do it.
+  const gameUrl = learning?.gameUrl;
+  if (gameUrl) {
+    learning.children.forEach(({ childId, week }) => {
+      const name = kids.find((kid) => kid.id === childId)?.firstName;
+      if (!name || !week.wordsDue) return;
+      const due = new Date(`${week.wordsDue}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long' });
+      needs.push({
+        id: `words-${childId}`,
+        kind: 'learning',
+        title: `${name}'s spellings haven't been scanned`,
+        detail: `${week.wordsDue < today ? `They were due on ${due}` : week.wordsDue === today ? "They're due today" : `They're due by ${due}`}. Take a photo of the spelling book.`,
+        actions: [
+          {
+            label: 'Scan words',
+            primary: true,
+            onClick: () => window.open(`${gameUrl}/scan`, '_blank', 'noopener'),
+          },
+        ],
+      });
+    });
+  }
+
   // Co-parent invitations only: a family viewer not joining yet holds nothing up.
   invitations
     .filter((invitation) => invitation.status === 'pending' && invitation.role !== 'viewer')
@@ -279,8 +305,8 @@ const DashboardPage = () => {
   // in this family (a parent; a viewer's name lives on their viewer record).
   const hasProfile = parents.some((parent) => parent.id === currentParentId);
 
-  // A member who can act on nothing here (a family viewer) gets no "Needs you" section; the
-  // children's birthdays take its place.
+  // A member who can act on nothing here (a family viewer) gets no "Needs you" section, unless
+  // they also help run the learning game and it needs them. The children's birthdays are there instead.
   const canAct = (['EXPENSES', 'MESSAGES', 'SCHEDULE_CHANGES', 'INVITATIONS_READ'] as const).some(can);
   const birthdays = useMemo(
     () => (canAct ? undefined : upcomingBirthdays(children, today)),
@@ -331,10 +357,20 @@ const DashboardPage = () => {
       events={events}
       custodyParentName={custodyParentId ? nameOf(custodyParentId) : null}
       handover={handover ? { date: handover.date, parentName: nameOf(handover.parentId) } : null}
-      needs={canAct ? needs : null}
+      needs={canAct || needs.length > 0 ? needs : null}
       money={money}
       birthdays={birthdays}
       aboutChildren={aboutChildren}
+      learning={
+        activeFamilyId && learning && learning.children.length > 0 ? (
+          <LearningThisWeek
+            familyId={activeFamilyId}
+            learning={learning}
+            children={kids}
+            onSeeEverything={() => navigate('/learning')}
+          />
+        ) : undefined
+      }
       onQuickAdd={quickAdd.available ? quickAdd.open : undefined}
       onAddEvent={can('CALENDAR_EDIT') ? () => navigate('/calendar?create=true') : undefined}
       onRecordConcern={can('CONCERNS') ? () => navigate('/concerns?new=1') : undefined}

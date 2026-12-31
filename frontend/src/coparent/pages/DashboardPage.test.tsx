@@ -24,6 +24,9 @@ vi.mock('../hooks/api', () => ({
   useFamilies: vi.fn(),
   useInvitationHistory: vi.fn(),
   useInvitations: vi.fn(),
+  useLearning: vi.fn(),
+  usePraise: vi.fn(),
+  useSendPraise: vi.fn(),
   useParents: vi.fn(),
   useParentsWithInvited: vi.fn(),
   useResendInvitation: vi.fn(),
@@ -100,6 +103,7 @@ describe('DashboardPage', () => {
     vi.mocked(apiHooks.useConversations).mockReturnValue(query([]));
     vi.mocked(apiHooks.useEvents).mockReturnValue(query([]));
     vi.mocked(apiHooks.useDocuments).mockReturnValue(query([]));
+    vi.mocked(apiHooks.useLearning).mockReturnValue(query(undefined));
     vi.mocked(apiHooks.useScheduleChangeRequests).mockReturnValue(query([]));
     vi.mocked(apiHooks.useExpenses).mockReturnValue(query([]));
     vi.mocked(apiHooks.useExpenseSummary).mockReturnValue(query(summary()));
@@ -396,6 +400,84 @@ describe('DashboardPage', () => {
       expect(screen.queryByRole('button', { name: 'Quick add' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Family settings' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Your profile' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('the learning game', () => {
+    const week = {
+      nickname: 'Pip',
+      days: [true, false, true, false, false, false, false],
+      lines: ['4 questions, 3 right first time.', 'Finding tricky: **Verbs**.'],
+      wordsDue: '2026-10-09',
+      wordsNext: '2026-10-16',
+    };
+    const learning = (gameUrl: string | null, wordsDue: string | null = week.wordsDue) =>
+      vi.mocked(apiHooks.useLearning).mockReturnValue(
+        query({ children: [{ childId: 'mia', week: { ...week, wordsDue } }], gameUrl, weeklyEmail: true }),
+      );
+
+    beforeEach(() => {
+      vi.mocked(apiHooks.useChildren).mockReturnValue(
+        query([
+          { id: 'leo', familyId: 'fam', fullName: 'Leo Morgan', dateOfBirth: '2016-05-01' },
+          { id: 'mia', familyId: 'fam', fullName: 'Mia Morgan', dateOfBirth: '2019-03-01' },
+        ]),
+      );
+    });
+
+    it('shows only the linked child, under the name the family uses', () => {
+      learning(null);
+      renderPage();
+      const section = screen.getByRole('region', { name: 'Learning this week' });
+      expect(within(section).getAllByRole('listitem')).toHaveLength(1);
+      expect(section).toHaveTextContent('Mia4 questions, 3 right first time.Finding tricky: Verbs.');
+      expect(within(section).getByText('Verbs').tagName).toBe('STRONG');
+      expect(within(section).getByRole('img', { name: 'Played on Monday, Wednesday' })).toBeInTheDocument();
+      expect(within(section).getByRole('button', { name: 'Send Mia a well done' })).toBeInTheDocument();
+    });
+
+    it('leaves the section out when no child is linked', () => {
+      vi.mocked(apiHooks.useLearning).mockReturnValue(query({ children: [], gameUrl: null, weeklyEmail: true }));
+      renderPage();
+      expect(screen.queryByRole('region', { name: 'Learning this week' })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['2026-10-09', 'They were due on Friday.'],
+      ['2026-10-10', "They're due today."],
+      ['2026-10-11', "They're due by Sunday."],
+    ])('asks whoever can open the game to scan words due on %s', async (due, detail) => {
+      const open = vi.spyOn(window, 'open').mockReturnValue(null);
+      learning('https://game.example/grown-ups', due);
+      renderPage();
+      const needs = screen.getByRole('region', { name: 'Needs you' });
+      expect(needs).toHaveTextContent("Mia's spellings haven't been scanned");
+      expect(needs).toHaveTextContent(detail);
+      await userEvent.click(within(needs).getByRole('button', { name: 'Scan words' }));
+      expect(open).toHaveBeenCalledWith('https://game.example/grown-ups/scan', '_blank', 'noopener');
+    });
+
+    it('asks nobody who cannot open the game, and nobody once the words are in', () => {
+      learning(null);
+      const { unmount } = renderPage();
+      expect(screen.queryByText(/haven't been scanned/)).not.toBeInTheDocument();
+      unmount();
+      learning('https://game.example/grown-ups', null);
+      renderPage();
+      expect(screen.queryByText(/haven't been scanned/)).not.toBeInTheDocument();
+    });
+
+    it('gives a viewer who helps with the game that one thing under Needs you', () => {
+      vi.mocked(apiHooks.useInvitations).mockReturnValue(query([]));
+      vi.mocked(apiHooks.useFamilies).mockReturnValue(query([familyWith(viewerMembership())]));
+      learning('https://game.example/grown-ups');
+      const { unmount } = renderPage();
+      expect(screen.getByRole('region', { name: 'Needs you' }).querySelectorAll('.cp-brief__ask')).toHaveLength(1);
+      unmount();
+      learning(null);
+      renderPage();
+      expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Learning this week' })).toBeInTheDocument();
     });
   });
 });

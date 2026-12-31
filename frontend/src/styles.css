@@ -14056,6 +14056,64 @@ body[data-narration-bar] .app-layout__main {
   .coparent-app .cp-brief__day-name { margin: 0; }
   .coparent-app .cp-brief__money { flex-direction: column; align-items: flex-start; }
 }
+
+/* How the children are getting on in the learning game: the dashboard's section, and /learning. */
+.coparent-app .cp-brief__ask--learning { border-left-color: var(--expense-amber); }
+.coparent-app .learning-days--tone-0, .coparent-app .learning-bars--tone-0, .coparent-app .learning-tab--tone-0 { --kid: var(--brief-kid-0); --kid-tint: var(--brief-kid-0-tint); }
+.coparent-app .learning-days--tone-1, .coparent-app .learning-bars--tone-1, .coparent-app .learning-tab--tone-1 { --kid: var(--brief-kid-1); --kid-tint: var(--brief-kid-1-tint); }
+.coparent-app .learning-days--tone-2, .coparent-app .learning-bars--tone-2, .coparent-app .learning-tab--tone-2 { --kid: var(--brief-kid-2); --kid-tint: var(--brief-kid-2-tint); }
+.coparent-app .learning-days--tone-3, .coparent-app .learning-bars--tone-3, .coparent-app .learning-tab--tone-3 { --kid: var(--brief-kid-3); --kid-tint: var(--brief-kid-3-tint); }
+.coparent-app .learning-days { display: flex; flex-shrink: 0; gap: 4px; }
+.coparent-app .learning-days span { width: 24px; height: 24px; border-radius: 7px; background: var(--expense-surface-3); color: var(--expense-muted); font: 500 11px/24px 'IBM Plex Mono', monospace; text-align: center; }
+.coparent-app .learning-days .is-on { background: var(--kid); color: var(--expense-surface); }
+.coparent-app .learning-lines p { margin: 0; color: var(--expense-text-2); line-height: 1.5; }
+.coparent-app .learning-lines p + p { margin-top: 3px; color: var(--expense-muted); font-size: 14px; }
+.coparent-app .learning-lines strong { color: var(--expense-text); font-weight: 600; }
+.coparent-app .learning-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 10px 16px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--expense-border); }
+.coparent-app .learning-row__send { grid-column: 2 / -1; }
+.coparent-app .learning-form { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--expense-border); border-radius: 12px; background: var(--expense-surface); }
+.coparent-app .learning-form__picks, .coparent-app .learning-form__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.coparent-app .learning-form__actions [role='status'] { color: var(--expense-text-2); font-size: 14px; }
+.coparent-app .learning-form__sent { margin: 0; padding: 12px 0 0; border-top: 1px solid var(--expense-border); color: var(--expense-muted); font-size: 14px; line-height: 1.7; list-style: none; }
+.coparent-app .learning-form__sent strong { color: var(--expense-text); font-weight: 600; }
+.coparent-app .learning-page { max-width: 760px; margin: 0 auto; padding: 32px 24px 64px; color: var(--expense-text); }
+.coparent-app .learning-page__title { margin: 0 0 18px; font-family: var(--brief-display); font-size: 36px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.coparent-app .learning-page .cp-brief__section { margin-top: 32px; }
+.coparent-app .learning-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.coparent-app .learning-tab { padding: 8px 16px; border: 1px solid var(--expense-border-strong); border-radius: 10px; background: var(--expense-surface); font-size: 15px; font-weight: 600; }
+.coparent-app .learning-tab[aria-pressed='true'] { border-color: var(--kid); background: var(--kid-tint); color: var(--kid); }
+.coparent-app .learning-tab:focus-visible { outline: 2px solid var(--expense-teal); outline-offset: 2px; }
+.coparent-app .learning-panel { margin: 0; padding: 16px 18px; border: 1px solid var(--expense-border); border-radius: 12px; background: var(--expense-surface); list-style: none; }
+.coparent-app .learning-panel .learning-send, .coparent-app .learning-panel .learning-form { margin-top: 14px; }
+.coparent-app .learning-bars li { display: grid; grid-template-columns: 80px minmax(0, 1fr) 140px; gap: 14px; align-items: center; }
+.coparent-app .learning-bars li + li { margin-top: 12px; }
+.coparent-app .learning-bars small, .coparent-app .learning-papers small { color: var(--expense-muted); font-size: 13px; }
+.coparent-app .learning-bars__track { height: 10px; overflow: hidden; border-radius: 6px; background: var(--expense-surface-3); }
+.coparent-app .learning-bars__track span { display: block; height: 100%; background: var(--kid); }
+.coparent-app .learning-table { width: 100%; border-collapse: collapse; }
+.coparent-app .learning-table th { color: var(--expense-muted); font-size: 13px; font-weight: 500; text-align: left; }
+.coparent-app .learning-table :is(td, th) { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--expense-border); vertical-align: top; overflow-wrap: anywhere; }
+.coparent-app .learning-table th:not(:first-child) { width: 24%; }
+.coparent-app .learning-table tr:last-child td { border-bottom: 0; }
+.coparent-app .learning-table strong { font-weight: 600; }
+.coparent-app .learning-papers li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.coparent-app .learning-papers li + li { margin-top: 10px; }
+.coparent-app .learning-papers li > span { flex: 1; min-width: 140px; }
+.coparent-app .learning-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+
+@media (max-width: 760px) {
+  .coparent-app .learning-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .coparent-app .learning-row .learning-lines { grid-row: 2; grid-column: 1 / -1; }
+  .coparent-app .learning-row__send { grid-column: 1 / -1; }
+  .coparent-app .learning-page { padding: 24px 16px 48px; }
+  .coparent-app .learning-bars li { grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .coparent-app .learning-bars__track { grid-row: 2; grid-column: 1 / -1; }
+  .coparent-app .learning-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .coparent-app .learning-table tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--expense-border); }
+  .coparent-app .learning-table tr:last-child { border-bottom: 0; }
+  .coparent-app .learning-table td { display: block; padding: 2px 0; border: 0; }
+  .coparent-app .learning-table td[data-label]::before { content: attr(data-label) ': '; color: var(--expense-muted); }
+}
 .coparent-app .expense-bar-row { display: grid; grid-template-columns: 96px 1fr 76px; align-items: center; gap: 10px; margin-top: 8px; font-size: 13.5px; }
 .coparent-app .expense-bar { height: 10px; overflow: hidden; border-radius: 999px; background: var(--expense-surface-3); }
 .coparent-app .expense-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #fb7185, #e11d48); }

@@ -5,6 +5,7 @@ import com.simonrowe.migration.changeunits.V077CreateBrainwaveMaths;
 import com.simonrowe.migration.changeunits.V078CreateBrainwaveReading;
 import com.simonrowe.migration.changeunits.V080CreateBrainwaveGrammarAndPapers;
 import com.simonrowe.migration.changeunits.V081CreateBrainwaveHelpers;
+import com.simonrowe.migration.changeunits.V082LinkBrainwaveToCoparent;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -65,5 +66,6 @@ public record BrainwaveArchive(MongoTemplate mongo, String mediaPath) {
     V078CreateBrainwaveReading.createIndexes(mongo);
     V080CreateBrainwaveGrammarAndPapers.createIndexes(mongo);
     V081CreateBrainwaveHelpers.createIndexes(mongo);
+    V082LinkBrainwaveToCoparent.createIndexes(mongo);
   }
 }

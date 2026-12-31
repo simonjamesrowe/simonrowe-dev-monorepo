@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { MASCOTS } from '../pictures'
 import { laptopToken, setChildToken, setLaptopToken } from '../session'
 import type { ChildDetails, Family, FamilyChild, Weekday } from '../types'
 import { Mascot, Problem } from '../ui'
-import { shortDay, useFamilyApi, useFamilyChange } from './family'
+import { COPARENT, shortDay, useCoparent, useFamilyApi, useFamilyChange } from './family'
 import { Feedback, Helpers } from './Helpers'
 
 /** Every quarter of an hour from 4 o’clock until 10. */
@@ -39,6 +39,7 @@ export function Settings({ family, onSignOut }: { family: Family; onSignOut: () 
               ? <ChildForm onDone={() => setEditing(null)} />
               : <button type="button" className="bw-btn" onClick={() => setEditing('new')}>Add a child</button>)}
           </section>
+          {owned && <InCoparent children={family.children} />}
           {owned && <Helpers owned={owned} />}
           {owned && <Feedback said={owned.feedback} />}
         </div>
@@ -132,6 +133,44 @@ function ChildForm({ child, canRemove = false, onDone }: { child?: FamilyChild; 
         </div>
       )}
     </form>
+  )
+}
+
+/** Which child in CoParent each one is. Left out for an owner with no children there. */
+function InCoparent({ children }: { children: FamilyChild[] }) {
+  const api = useFamilyApi()
+  const client = useQueryClient()
+  const { data } = useCoparent()
+  const link = useMutation({
+    mutationFn: ({ child, to }: { child: string; to: string }) => api.linkCoparent(child, to || null),
+    onSuccess: (now) => client.setQueryData(COPARENT, now),
+  })
+  if (!data || children.length === 0 || (data.choices.length === 0 && data.links.length === 0)) return null
+  const linked = (child: string) => data.links.find((each) => each.childId === child)?.coparentChildId ?? ''
+  return (
+    <section className="bw-panel">
+      <h2 className="bw-h2">Show progress in CoParent</h2>
+      <p className="bw-soft">People in your CoParent family will see how each linked child is getting on, and can send them a well done. They won’t be able to change anything from there.</p>
+      <ul className="bw-check">
+        {children.map((child) => {
+          const now = linked(child.id)
+          const taken = data.links.filter((each) => each.childId !== child.id).map((each) => each.coparentChildId)
+          return (
+            <li key={child.id}>
+              <label className="bw-field">{child.nickname} is
+                <select value={now} disabled={link.isPending} onChange={(event) => link.mutate({ child: child.id, to: event.target.value })}>
+                  <option value="">Not shown in CoParent</option>
+                  {data.choices.filter((choice) => !taken.includes(choice.id)).map((choice) => <option key={choice.id} value={choice.id}>{choice.name}</option>)}
+                  {now && !data.choices.some((choice) => choice.id === now) && <option value={now}>A child no longer in CoParent</option>}
+                </select>
+              </label>
+            </li>
+          )
+        })}
+      </ul>
+      <p role="status">{link.isSuccess && 'Saved.'}</p>
+      {link.error && <Problem error={link.error} />}
+    </section>
   )
 }
 

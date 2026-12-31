@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.simonrowe.AbstractIntegrationTest;
 import com.simonrowe.coparent.assistant.AssistantProposalBatch;
+import com.simonrowe.coparent.model.LearningEmail;
 import com.simonrowe.migration.changeunits.V043CreateCoparentCollections;
 import com.simonrowe.migration.changeunits.V052CreateCoparentExpenses;
 import com.simonrowe.migration.changeunits.V054CreateCoparentStatements;
@@ -62,6 +63,7 @@ class CoparentBackupCoverageTest extends AbstractIntegrationTest {
       V073CreateCoparentViewers.VIEWERS,
       V074CreateCoparentPasskeys.PASSKEYS,
       V075CreateCoparentConcerns.CONCERNS,
+      LearningEmail.COLLECTION,
       AssistantProposalBatch.COLLECTION);
 
   @Autowired
