@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hasPasskeyOnDevice, rememberPasskeyOnDevice } from '../../lib/passkey/device';
 import { RELOCK_AFTER_HIDDEN_MS } from '../../lib/passkey/lock';
 import { getUnlockToken, setUnlockToken } from '../../lib/passkey/unlock';
-import { forgetRecentSignIn } from '../../lib/passkey/usePasskeySignIn';
+import { CEREMONY_FRESH_MS, forgetRecentSignIn } from '../../lib/passkey/usePasskeySignIn';
 
 import { PasskeyGate } from './PasskeyGate';
 
@@ -22,6 +22,9 @@ vi.mock('../../lib/passkey/passkeyApi', async (original) => ({
   ...(await original<typeof import('../../lib/passkey/passkeyApi')>()),
   ...api,
 }));
+
+const update = vi.hoisted(() => ({ isUpdateReady: vi.fn(), applyUpdate: vi.fn() }));
+vi.mock('../../lib/pwa/appUpdate', () => update);
 
 const auth = vi.hoisted(() => ({
   isAuthenticated: true,
@@ -69,7 +72,10 @@ describe('PasskeyGate', () => {
   beforeEach(() => {
     setUnlockToken(null);
     Object.values(api).forEach((mock) => mock.mockReset());
+    update.isUpdateReady.mockReset().mockReturnValue(false);
+    update.applyUpdate.mockReset();
     auth.isAuthenticated = true;
+    auth.logout.mockReset();
     auth.loginWithRedirect.mockReset();
     auth.getIdTokenClaims.mockReset();
     credentials.get.mockReset();
@@ -82,6 +88,7 @@ describe('PasskeyGate', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
@@ -228,6 +235,88 @@ describe('PasskeyGate', () => {
     expect(screen.queryByText('Family dashboard')).not.toBeInTheDocument();
     expect(api.endUnlock).toHaveBeenCalledWith('token-4');
     expect(getUnlockToken()).toBeNull();
+  });
+
+  /** Hides the page, lets `ms` pass, and shows it again. */
+  function away(ms: number) {
+    const now = Date.now();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    vi.spyOn(Date, 'now').mockReturnValue(now + ms);
+    visibility.mockReturnValue('visible');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  }
+
+  it('loads a waiting update when it locks, and not when signing out', async () => {
+    api.fetchPasskeyStatus.mockResolvedValue({ required: true, enrolled: true });
+    credentials.get.mockRejectedValue(new DOMException('needs a gesture', 'NotAllowedError'));
+    setUnlockToken('token-7');
+    renderGate();
+    update.isUpdateReady.mockReturnValue(true);
+
+    away(RELOCK_AFTER_HIDDEN_MS + 1);
+    expect(update.applyUpdate).toHaveBeenCalledOnce();
+
+    // A reload here would race the sign-out for the page.
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    expect(auth.logout).toHaveBeenCalledOnce();
+    expect(update.applyUpdate).toHaveBeenCalledOnce();
+  });
+
+  it('waits for someone to be there before asking for Face ID', async () => {
+    auth.isAuthenticated = false;
+    rememberPasskeyOnDevice();
+    credentials.get.mockResolvedValue(fakeCredential);
+    api.finishSignIn.mockResolvedValue('session-2');
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    renderGate();
+    expect(api.startSignIn).not.toHaveBeenCalled();
+
+    visibility.mockReturnValue('visible');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(await screen.findByText('Family dashboard')).toBeInTheDocument();
+  });
+
+  it('replaces a sign-in the server is about to forget, so the first tap still works', async () => {
+    auth.isAuthenticated = false;
+    rememberPasskeyOnDevice();
+    credentials.get
+      .mockRejectedValueOnce(new DOMException('needs a gesture', 'NotAllowedError'))
+      .mockResolvedValueOnce(fakeCredential);
+    api.startSignIn
+      .mockResolvedValueOnce(ceremony)
+      .mockResolvedValueOnce({ ...ceremony, requestId: 'old' })
+      .mockResolvedValueOnce({ ...ceremony, requestId: 'new' });
+    api.finishSignIn.mockResolvedValue('session-3');
+    renderGate();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Unlock' })).toBeEnabled());
+    expect(api.startSignIn).toHaveBeenCalledTimes(2);
+
+    away(CEREMONY_FRESH_MS + 1);
+    await waitFor(() => expect(api.startSignIn).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Unlock' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock' }));
+
+    expect(await screen.findByText('Family dashboard')).toBeInTheDocument();
+    expect(api.finishSignIn).toHaveBeenCalledWith('new', expect.anything());
+  });
+
+  it('can try again after opening with no connection', async () => {
+    auth.isAuthenticated = false;
+    rememberPasskeyOnDevice();
+    api.startSignIn.mockRejectedValueOnce(new Error('Network Error'));
+    renderGate();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    await waitFor(() => expect(api.startSignIn).toHaveBeenCalledTimes(2));
   });
 
   it("sends someone in an app's built-in browser to Safari instead of offering Face ID", async () => {

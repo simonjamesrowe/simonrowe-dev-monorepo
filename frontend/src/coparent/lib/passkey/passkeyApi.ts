@@ -54,11 +54,16 @@ export async function finishSignIn(requestId: string, credential: string): Promi
   ).data.unlockToken;
 }
 
-/** Ends an unlock on the server too, so it stops working before it expires. Best effort. */
+/**
+ * Ends an unlock on the server too, so it stops working before it expires. Best effort, and
+ * `keepalive`, because signing out or updating leaves the page straight after this.
+ */
 export function endUnlock(token: string): void {
-  apiClient
-    .delete('/passkeys/unlock', { headers: { [UNLOCK_HEADER]: token } })
-    .catch(() => undefined);
+  void fetch('/api/coparent/passkeys/unlock', {
+    method: 'DELETE',
+    headers: { [UNLOCK_HEADER]: token },
+    keepalive: true,
+  }).catch(() => undefined);
 }
 
 /** The error code the server answered with, if any. */

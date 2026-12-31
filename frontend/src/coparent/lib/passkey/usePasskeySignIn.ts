@@ -8,6 +8,13 @@ import { assertionToJson, toRequestOptions } from './webauthn';
 let lastSignedInAt = 0;
 
 /**
+ * How long a started sign-in is offered before a new one replaces it. The server forgets it after
+ * five minutes, and a lock screen is often left up far longer than that: tapping it then asked
+ * for Face ID, refused the answer, and asked again.
+ */
+export const CEREMONY_FRESH_MS = 4 * 60 * 1000;
+
+/**
  * Whether a passkey signed in moments ago. If the lock is back that soon, the server refused the
  * new session, and asking for Face ID by itself again would only go round in a loop.
  */
@@ -43,6 +50,7 @@ export function usePasskeySignIn(onSignedIn?: (token: string) => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
+  const startedAt = useRef(0);
 
   useEffect(() => {
     mounted.current = true;
@@ -54,6 +62,7 @@ export function usePasskeySignIn(onSignedIn?: (token: string) => void) {
   const prepare = useCallback(async (): Promise<Ceremony | null> => {
     try {
       const next = await startSignIn();
+      startedAt.current = Date.now();
       if (mounted.current) setCeremony(next);
       return next;
     } catch (failure) {
@@ -91,5 +100,35 @@ export function usePasskeySignIn(onSignedIn?: (token: string) => void) {
     [onSignedIn, prepare],
   );
 
-  return { ceremony, busy, error, prepare, attempt };
+  useEffect(() => {
+    if (!ceremony || busy) return undefined;
+    const age = () => Date.now() - startedAt.current;
+    const replaceIfOld = () => {
+      // In the background nobody can answer it; it is looked at again when they come back.
+      if (document.visibilityState === 'hidden' || age() < CEREMONY_FRESH_MS) return;
+      setCeremony(null);
+      void prepare();
+    };
+    const timer = window.setTimeout(replaceIfOld, Math.max(0, CEREMONY_FRESH_MS - age()));
+    document.addEventListener('visibilitychange', replaceIfOld);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', replaceIfOld);
+    };
+  }, [ceremony, busy, prepare]);
+
+  /** What the button does: asks for the passkey, or starts over if starting had failed. */
+  const start = useCallback(() => {
+    if (ceremony) {
+      void attempt(ceremony, false);
+      return;
+    }
+    setError(null);
+    void prepare();
+  }, [ceremony, attempt, prepare]);
+
+  // After a failed start (offline, say) the button has to work, or there is no way on but a reload.
+  const ready = !busy && (ceremony !== null || error !== null);
+
+  return { busy, error, ready, prepare, attempt, start };
 }

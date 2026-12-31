@@ -1,6 +1,6 @@
 import { useAuth0 } from '@auth0/auth0-react';
 import { useEffect, useSyncExternalStore } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { createPath, Link, useLocation, useNavigate, type Path } from 'react-router-dom';
 
 import { clearAuth0Cache } from '../lib/auth/clearAuth0Cache';
 import { FRESH_SIGN_IN } from '../lib/auth/freshSignIn';
@@ -16,15 +16,17 @@ const LoginPage = () => {
   const unlocked = useSyncExternalStore(subscribeUnlock, getUnlockToken) !== null;
   const passkey = usePasskeySignIn();
   const offerPasskey = passkeysSupported();
-  const returnTo =
-    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/dashboard';
+  // The whole address, not just its path: the emails' links say which expense or document to open
+  // in the query string.
+  const from = (location.state as { from?: Partial<Path> } | null)?.from;
+  const returnTo = from ? createPath(from) : '/dashboard';
 
   useEffect(() => {
     // Part way through joining a family: the invitation page signs in and joins in one go.
     if (pendingInviteToken()) {
       if (!isLoading) navigate('/invitations/accept', { replace: true });
     } else if (unlocked || (!isLoading && isAuthenticated)) {
-      navigate(unlocked ? returnTo : '/dashboard', { replace: true });
+      navigate(returnTo, { replace: true });
     }
   }, [unlocked, isAuthenticated, isLoading, navigate, returnTo]);
 
@@ -37,7 +39,10 @@ const LoginPage = () => {
   // Only a device without a passkey reaches this button, and it adds one next: the sign-in must
   // be fresh for that (lib/auth/freshSignIn.ts).
   const handleLogin = () => {
-    loginWithRedirect({ authorizationParams: FRESH_SIGN_IN });
+    loginWithRedirect({
+      authorizationParams: FRESH_SIGN_IN,
+      ...(from && { appState: { returnTo } }),
+    });
   };
 
   const handleSignup = () => {
@@ -127,8 +132,8 @@ const LoginPage = () => {
               {offerPasskey && (
                 <button
                   type="button"
-                  onClick={() => passkey.ceremony && void passkey.attempt(passkey.ceremony, false)}
-                  disabled={passkey.busy || !passkey.ceremony}
+                  onClick={passkey.start}
+                  disabled={!passkey.ready}
                   className="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-slate-900 px-6 py-4 text-lg font-semibold text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-800 active:translate-y-0 disabled:opacity-60 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
                 >
                   <svg
@@ -215,19 +220,6 @@ const LoginPage = () => {
                 <Link to="/help" className="text-teal-600 hover:underline dark:text-teal-400">
                   Been invited? See how to join
                 </Link>
-              </p>
-            </div>
-
-            <div className="mt-8 border-t border-slate-200/60 pt-6 dark:border-slate-700/60">
-              <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-                By continuing, you agree to our{' '}
-                <a href="/terms" className="text-teal-600 hover:underline dark:text-teal-400">
-                  Terms of service
-                </a>{' '}
-                and{' '}
-                <a href="/privacy" className="text-teal-600 hover:underline dark:text-teal-400">
-                  Privacy policy
-                </a>
               </p>
             </div>
           </div>

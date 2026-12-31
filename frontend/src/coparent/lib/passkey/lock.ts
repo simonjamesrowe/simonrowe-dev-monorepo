@@ -1,3 +1,5 @@
+import { applyUpdate, isUpdateReady } from '../pwa/appUpdate';
+
 import { endUnlock } from './passkeyApi';
 import { getUnlockToken, setUnlockToken } from './unlock';
 
@@ -17,4 +19,15 @@ export function lockApp(): void {
   if (!token) return;
   setUnlockToken(null);
   endUnlock(token);
+}
+
+/**
+ * Locks CoParent because it was left alone (idle, or a while in the background), rather than
+ * signed out of. A newer version waiting to load is loaded now: the app has just been put away,
+ * so the reload loses nothing and asks for no extra unlock.
+ */
+export function relockApp(): void {
+  if (!getUnlockToken()) return;
+  lockApp();
+  if (isUpdateReady()) applyUpdate();
 }

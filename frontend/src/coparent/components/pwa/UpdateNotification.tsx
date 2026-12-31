@@ -7,8 +7,8 @@ import { useState } from 'react';
 import { useServiceWorker } from '../../lib/pwa/useServiceWorker';
 
 export function UpdateNotification() {
-  const { updateAvailable, skipWaiting } = useServiceWorker();
-  // "Later" hides the notice for this visit; the waiting update is offered again next load.
+  const { updateAvailable, applyUpdate } = useServiceWorker();
+  // "Later" hides the notice for this visit; the update is applied the next time the app locks or is opened.
   const [later, setLater] = useState(false);
 
   if (!updateAvailable || later) {
@@ -38,12 +38,12 @@ export function UpdateNotification() {
           <div className="flex-1">
             <h3 className="mb-1 font-semibold text-slate-900 dark:text-white">Update Available</h3>
             <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-              A new version of CoParent is ready. Update to start using it.
+              A new version of CoParent is ready. You will unlock again after updating.
             </p>
 
             <div className="flex gap-2">
               <button
-                onClick={skipWaiting}
+                onClick={applyUpdate}
                 className="cp-button cp-button--primary cp-button--sm"
               >
                 Update now

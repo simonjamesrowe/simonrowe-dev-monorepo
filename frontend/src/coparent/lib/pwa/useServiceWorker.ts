@@ -1,65 +1,27 @@
 /**
- * Hook to manage service worker updates
+ * Registers CoParent's service worker, and says when a newer version has taken over.
  */
 
-import { useState, useEffect } from 'react';
-import { Workbox } from 'workbox-window';
+import { useEffect, useSyncExternalStore } from 'react';
+
+import { applyUpdate, isUpdateReady, subscribeUpdateReady } from './appUpdate';
 
 export function useServiceWorker() {
-  const [wb, setWb] = useState<Workbox | null>(null);
-  const [updateAvailable, setUpdateAvailable] = useState(false);
-  const [isRegistering, setIsRegistering] = useState(false);
+  const updateAvailable = useSyncExternalStore(subscribeUpdateReady, isUpdateReady);
 
   useEffect(() => {
     if (
       typeof window === 'undefined' ||
       !('serviceWorker' in navigator) ||
       window.location.origin !== import.meta.env.VITE_COPARENT_CANONICAL_ORIGIN ||
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (import.meta as any).env?.DEV
+      import.meta.env.DEV
     ) {
       return;
     }
-
-    const workbox = new Workbox('/coparent-sw.js');
-
-    workbox.addEventListener('installed', (event) => {
-      if (event.isUpdate) {
-        setUpdateAvailable(true);
-      }
+    navigator.serviceWorker.register('/coparent-sw.js').catch((error) => {
+      console.error('Service worker registration failed:', error);
     });
-
-    workbox.addEventListener('waiting', () => {
-      setUpdateAvailable(true);
-    });
-
-    workbox.addEventListener('controlling', () => {
-      window.location.reload();
-    });
-
-    setWb(workbox);
-    setIsRegistering(true);
-
-    workbox
-      .register()
-      .then(() => {
-        setIsRegistering(false);
-      })
-      .catch((error) => {
-        console.error('Service worker registration failed:', error);
-        setIsRegistering(false);
-      });
   }, []);
 
-  const skipWaiting = () => {
-    if (wb) {
-      wb.messageSkipWaiting();
-    }
-  };
-
-  return {
-    updateAvailable,
-    isRegistering,
-    skipWaiting,
-  };
+  return { updateAvailable, applyUpdate };
 }

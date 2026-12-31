@@ -28,9 +28,10 @@ import { ShellWithBadges } from './components/shell';
 import { useApiClient, useAssistantConfig, useCurrentUser } from './hooks/api';
 import { useIdleTimeout } from './hooks/useIdleTimeout';
 import { initDB, initSync } from './lib/pwa';
+import { watchForUpdates } from './lib/pwa/appUpdate';
 import { clearIdleActivity } from './lib/auth/idleActivity';
 import { forgetPasskeyOnDevice } from './lib/passkey/device';
-import { lockApp, PASSKEY_STATUS_KEY } from './lib/passkey/lock';
+import { lockApp, PASSKEY_STATUS_KEY, relockApp } from './lib/passkey/lock';
 import { fetchPasskeyStatus } from './lib/passkey/passkeyApi';
 import { getUnlockToken, subscribeUnlock } from './lib/passkey/unlock';
 import AcceptInvitePage from './pages/AcceptInvitePage';
@@ -61,6 +62,9 @@ const App = () => {
 
     // Initialize background sync
     initSync();
+
+    // From the start, not once signed in: an update can take over while the lock is showing.
+    return watchForUpdates();
   }, []);
 
   const { user: authUser, logout, isAuthenticated } = useAuth0();
@@ -68,7 +72,6 @@ const App = () => {
   // A passkey sign-in is a session of its own, with no Auth0 session behind it.
   const unlocked = useSyncExternalStore(subscribeUnlock, getUnlockToken) !== null;
   const signedIn = isAuthenticated || unlocked;
-  const assistantConfig = useAssistantConfig(signedIn);
   // Signed in with a passkey alone there is no Auth0 profile, so the name comes from CoParent.
   const me = useCurrentUser(unlocked && !authUser);
 
@@ -92,17 +95,19 @@ const App = () => {
     }
   };
 
-  // With the passkey lock on, being idle locks the app instead of signing out: staying signed
-  // in is the point, and the lock is what protects it.
-  // While locked there is nothing to time out, and timing out then would sign them out.
+  // An app opened with a passkey locks when it is left idle; only one with the lock switched off
+  // signs out. While locked, or until the server has said whether there is a lock, there is
+  // nothing to time out. Guessing "no lock" in that moment signed people out as they unlocked.
   const passkeyStatus = useQuery({
     queryKey: PASSKEY_STATUS_KEY,
     queryFn: fetchPasskeyStatus,
     enabled: signedIn,
     staleTime: Infinity,
   });
-  const lockOn = passkeyStatus.data?.required === true;
-  const handleIdleTimeout = lockOn ? lockApp : handleLogout;
+  const open = unlocked || (isAuthenticated && passkeyStatus.data?.required === false);
+  const handleIdleTimeout = unlocked ? relockApp : handleLogout;
+  // Only once open: the server refuses it while CoParent is locked.
+  const assistantConfig = useAssistantConfig(open);
 
   const configuredTimeoutMinutes = Number(import.meta.env.VITE_IDLE_TIMEOUT_MINUTES);
   const idleTimeoutMinutes = Number.isFinite(configuredTimeoutMinutes)
@@ -117,7 +122,7 @@ const App = () => {
     timeout: idleTimeoutMs,
     warningTime: warningTimeMs,
     onTimeout: handleIdleTimeout,
-    enabled: signedIn && (!lockOn || unlocked),
+    enabled: open,
   });
 
   const handleNavigate = (href: string) => {
@@ -211,7 +216,7 @@ const App = () => {
                     onLogout={handleLogout}
                     showIdleCountdown={showIdleCountdown}
                     idleCountdownSeconds={remainingSeconds}
-                    idleLocks={lockOn}
+                    idleLocks={unlocked}
                     assistantEnabled={assistantConfig.data?.enabled}
                   >
                     <Routes>
@@ -267,6 +272,8 @@ const App = () => {
                         path="/family-setup"
                         element={<Navigate to={{ pathname: '/settings/children', search: location.search }} replace />}
                       />
+                      {/* An address with no page used to show the menu around nothing. */}
+                      <Route path="*" element={<Navigate to="/dashboard" replace />} />
                     </Routes>
                   </ShellWithBadges>
                 </OnboardingGuard>
@@ -286,7 +293,7 @@ const App = () => {
             remainingSeconds={remainingSeconds}
             onStayLoggedIn={resetTimer}
             onLogout={handleIdleTimeout}
-            locks={lockOn}
+            locks={unlocked}
           />
         </>
       )}
