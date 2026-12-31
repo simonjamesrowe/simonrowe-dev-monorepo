@@ -15,3 +15,4 @@ export * from './useDocuments';
 export * from './useContacts';
 export * from './useViewers';
 export * from './useConcerns';
+export * from './useLearning';

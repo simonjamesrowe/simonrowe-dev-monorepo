@@ -68,6 +68,14 @@ public class GrownUps {
     return GrownUp.ofOwner(newFamily(subject));
   }
 
+  /** Whether somebody could open this family's pages. It only looks, and lets nobody in. */
+  boolean opens(final String familyId, final String subject, final String email) {
+    return mongo.exists(WordLibrary.byId(familyId).addCriteria(
+        Criteria.where("ownerSubject").is(subject)), Family.class)
+        || email != null && mongo.exists(Query.query(Criteria.where("familyId").is(familyId)
+            .and("email").is(email.strip().toLowerCase(Locale.ROOT))), Helper.class);
+  }
+
   /** The owner's family, made the first time they open the app. */
   private Family newFamily(final String subject) {
     // One database update, so two tabs opened together still make one family.

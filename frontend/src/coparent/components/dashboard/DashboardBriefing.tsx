@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, type ReactNode } from 'react';
 
 import type { Event } from '../../types/calendar';
 import { formatDay } from '../calendar/eventSummary';
@@ -26,7 +26,7 @@ export interface BriefingAction {
 /** Something waiting on the signed-in parent, in the order the page lists them. */
 export interface NeedsYouItem {
   id: string;
-  kind: 'invite' | 'expense' | 'permission' | 'schedule' | 'message' | 'document';
+  kind: 'invite' | 'expense' | 'permission' | 'schedule' | 'message' | 'document' | 'learning';
   title: string;
   detail: string;
   actions: BriefingAction[];
@@ -64,6 +64,8 @@ export interface DashboardBriefingProps {
    * who cannot open family setup (a viewer), which is the only other place these are shown.
    */
   aboutChildren?: AboutChild[];
+  /** How the children are getting on in the learning game, when any is linked to it. */
+  learning?: ReactNode;
   onQuickAdd?: () => void;
   /** Each of these is left out for a member who may not do it. */
   onAddEvent?: () => void;
@@ -239,6 +241,7 @@ export function DashboardBriefing({
   money,
   birthdays,
   aboutChildren,
+  learning,
   onQuickAdd,
   onAddEvent,
   onRecordConcern,
@@ -366,6 +369,8 @@ export function DashboardBriefing({
           )}
         </section>
       )}
+
+      {learning}
 
       {birthdays && (
         <section className="cp-brief__section" aria-labelledby="cp-brief-birthdays">

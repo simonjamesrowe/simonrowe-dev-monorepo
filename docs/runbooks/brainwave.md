@@ -44,7 +44,8 @@ request. Five wrong tries at the pictures pause that child's sign-in for five mi
 in Settings signs out any child on it.
 
 **Helpers.** In Settings, **Other grown-ups**, the owner adds a name and the email address that person
-uses for CoParent. There is nothing to accept: they can sign in from that moment, and an email tells
+uses for CoParent. The address box suggests everybody else who has joined their family there, and
+choosing one fills in the name. There is nothing to accept: they can sign in from that moment, and an email tells
 them what the game is, how to see progress and where the video is (`/guide`). A helper can't add or
 remove a child, let in other grown-ups, change the reminder or download the data.
 
@@ -61,6 +62,28 @@ remove a child, let in other grown-ups, change the reminder or download the data
 15 seconds, so it pops up within seconds if they are playing, and otherwise when they next sign in. During a
 round it waits in the corner without a sound; during a timed paper it is held back. At most ten
 can be waiting for one child.
+
+## Progress in CoParent
+
+In Settings, **Show progress in CoParent**, the owner says which of their CoParent children each child
+is. Everyone who can see that child in CoParent, family viewers included, then gets:
+
+- **Learning this week** on the dashboard, and a **Learning** page with what they know and find tricky.
+- A button to send the child a well done. It is the same list of messages as the game's own.
+- An email at six on Sunday evening, in weeks when somebody played. It is on until a person turns
+  off **Email me every Sunday** on the Learning page, which changes it for them alone.
+
+Only somebody who can also open the game (the owner or a helper) sees **Open the game**, and is asked
+under **Needs you** to scan school words that nobody has added. That starts the day before they are due and
+stops two days after.
+
+- CoParent calls the game (`LearningReports`), never the other way round. The game asks only
+  which children the owner is a parent of and who else is in that family, through `CoparentFamily`.
+- Names shown in CoParent are CoParent's. Nothing sent there says more than the game's Progress page.
+- The link is `coparentChildId` on the game's child, and a unique index keeps it to one child each
+  (`V082`). Choosing **Not shown in CoParent** stops everything above at once.
+- Emails need `COPARENT_EMAIL_ENABLED`. One that could not be sent is tried again each hour until nine.
+  `learning_emails` holds who has had this week's, so a restart never sends it twice.
 
 **Each child chooses their own pictures**, the first time they play on a set-up laptop, and taps them
 twice so they know they can remember them. If they forget, open Settings, **Change** beside their

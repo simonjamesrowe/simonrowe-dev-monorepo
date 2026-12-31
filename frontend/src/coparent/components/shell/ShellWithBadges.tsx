@@ -1,4 +1,4 @@
-import { useDocuments, useExpenseSummary, useSchoolOffers } from '../../hooks/api';
+import { useDocuments, useExpenseSummary, useLearning, useSchoolOffers } from '../../hooks/api';
 import { useActiveFamily } from '../../hooks/useMembership';
 
 import { AppShell, type AppShellProps } from './AppShell';
@@ -17,10 +17,14 @@ export function ShellWithBadges(props: AppShellProps) {
   const sharedOnly = can('DOCUMENTS_READ_SHARED') && !can('DOCUMENTS_READ_ALL');
   const shared = useDocuments(sharedOnly ? familyId : undefined);
   const nothingShared = sharedOnly && (shared.data?.length ?? 0) === 0;
+  // Most families have no child in the learning game, so Learning waits until one is linked.
+  const learning = useLearning(can('LEARNING') ? familyId : undefined);
+  const nobodyLinked = (learning.data?.children.length ?? 0) === 0;
 
   const navigationItems = props.navigationItems
     .filter((item) => !item.permission || can(item.permission))
     .filter((item) => !(item.href === '/documents' && nothingShared))
+    .filter((item) => !(item.href === '/learning' && nobodyLinked))
     .map((item) => {
       if (item.href === '/expenses') return { ...item, badge: summary?.needsYourAction || undefined };
       if (item.href === '/documents') return { ...item, badge: offers?.length || undefined };

@@ -125,6 +125,8 @@ public class BackupService {
       "passkeys",
       // A parent's private concerns log, written by them and kept nowhere else.
       "concerns",
+      // Who turned the weekly learning email off, and who has had this week's.
+      "learning_emails",
       // Quick add suggestions still waiting for a parent to approve them. They expire after a
       // week, and the restored expiry index removes any that have by the time of a restore.
       "assistantproposalbatches"

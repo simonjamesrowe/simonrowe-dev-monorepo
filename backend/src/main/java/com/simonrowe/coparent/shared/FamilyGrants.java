@@ -8,6 +8,7 @@ import static com.simonrowe.coparent.shared.FamilyPermission.COPARENT_INVITE;
 import static com.simonrowe.coparent.shared.FamilyPermission.DOCUMENTS_READ_SHARED;
 import static com.simonrowe.coparent.shared.FamilyPermission.FAMILY_LEAVE;
 import static com.simonrowe.coparent.shared.FamilyPermission.FAMILY_READ;
+import static com.simonrowe.coparent.shared.FamilyPermission.LEARNING;
 import static com.simonrowe.coparent.shared.FamilyPermission.MEMBERS_READ;
 import static com.simonrowe.coparent.shared.FamilyPermission.PARENTS_MANAGE;
 
@@ -30,7 +31,8 @@ public final class FamilyGrants {
 
   /** What every viewer holds, before their two grants. */
   private static final Set<FamilyPermission> VIEWER = EnumSet.of(
-      FAMILY_READ, MEMBERS_READ, CHILDREN_READ, CALENDAR_READ, CONTACTS_READ, FAMILY_LEAVE);
+      FAMILY_READ, MEMBERS_READ, CHILDREN_READ, LEARNING, CALENDAR_READ, CONTACTS_READ,
+      FAMILY_LEAVE);
 
   private FamilyGrants() {
   }

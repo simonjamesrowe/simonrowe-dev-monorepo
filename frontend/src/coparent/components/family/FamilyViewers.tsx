@@ -338,7 +338,8 @@ export function FamilyViewers({ familyId, canReadInvitations }: { familyId: stri
       </h2>
       <p className="viewer-settings__intro">
         Let someone like a grandparent or a regular babysitter see who has the children, what is coming
-        up and who to call. Viewers can never change anything, and never see expenses or messages.
+        up and who to call, and how the children are getting on in the learning game if it&apos;s
+        linked. Viewers can never change anything, and never see expenses or messages.
       </p>
 
       <InviteViewerForm familyId={familyId} />

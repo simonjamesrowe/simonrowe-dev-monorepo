@@ -46,8 +46,9 @@ public class ViewerMailer {
         %s invited %s to view the family on CoParent.
 
         They will see the calendar, including who has the children each day, the children's
-        names and school, and the family's contacts%s. They will not see expenses, messages or
-        schedule change requests, and cannot change anything.
+        names and school, how they are getting on in the learning game if it is linked, and the
+        family's contacts%s. They will not see expenses, messages or schedule change requests,
+        and cannot change anything.
 
         If you did not agree to this, you can remove them: %s/settings
         """.formatted(firstName(from), who, extras(viewer.grants()), properties.appUrl()));

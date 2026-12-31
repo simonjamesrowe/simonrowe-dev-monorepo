@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.simonrowe.AbstractIntegrationTest;
+import com.simonrowe.brainwave.BrainwaveMongo;
+import com.simonrowe.brainwave.BrainwaveTestData;
 import com.simonrowe.coparent.persistence.InvitationRepository;
 import com.simonrowe.coparent.shared.FamilyPermissionCoverage;
 import com.simonrowe.coparent.shared.NoFamilyScope;
@@ -62,8 +64,21 @@ class CoparentViewerEndpointSweepTest extends AbstractIntegrationTest {
       "GET /api/coparent/families/{familyId}/documents",
       "GET /api/coparent/families/{familyId}/documents/{documentId}",
       "GET /api/coparent/families/{familyId}/documents/{documentId}/files/{fileId}",
+      // How a child is getting on in the learning game. Sending a well done changes nothing in the
+      // family, and the email switch is the viewer's own.
+      "GET /api/coparent/families/{familyId}/learning",
+      "GET /api/coparent/families/{familyId}/learning/{childId}",
+      "GET /api/coparent/families/{familyId}/learning/{childId}/praise",
+      "POST /api/coparent/families/{familyId}/learning/{childId}/praise",
+      "PUT /api/coparent/families/{familyId}/learning/email",
       // Run last, because it ends the viewer's membership.
       "POST /api/coparent/families/{familyId}/viewers/leave");
+
+  /** What an endpoint a viewer may call needs to be sent. The rest are sent nothing. */
+  private static final Map<String, String> BODIES = Map.of(
+      "POST /api/coparent/families/{familyId}/learning/{childId}/praise",
+      "{\"text\":\"Well done!\",\"signed\":\"Grandma\"}",
+      "PUT /api/coparent/families/{familyId}/learning/email", "{\"on\":false}");
 
   /**
    * The endpoints that are about no single family. Listed so a new one is a reviewed decision:
@@ -95,6 +110,9 @@ class CoparentViewerEndpointSweepTest extends AbstractIntegrationTest {
   @Autowired
   @Qualifier("coparentMongoTemplate")
   private MongoTemplate mongoTemplate;
+
+  @Autowired
+  private BrainwaveMongo game;
 
   @Autowired
   private InvitationRepository invitations;
@@ -195,6 +213,7 @@ class CoparentViewerEndpointSweepTest extends AbstractIntegrationTest {
     final Map<String, String> ids = new HashMap<>();
     ids.put("familyId", family.familyId);
     ids.put("childId", family.childId);
+    BrainwaveTestData.linkedChild(game.template(), family.childId);
     ids.put("parentId", family.aliceId);
     ids.put("eventId", family.event("alice", "school", "Sports day", ""));
     ids.put("date", "2026-12-10");
@@ -244,7 +263,8 @@ class CoparentViewerEndpointSweepTest extends AbstractIntegrationTest {
     final var builder = endpoint.multipart()
         ? multipart(endpoint.httpMethod(), endpoint.pattern(), values.toArray())
         : request(endpoint.httpMethod(), endpoint.pattern(), values.toArray())
-            .contentType(MediaType.APPLICATION_JSON).content("{}");
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(BODIES.getOrDefault(endpoint.key(), "{}"));
     return mockMvc.perform(builder.with(user(who))).andReturn().getResponse().getStatus();
   }
 

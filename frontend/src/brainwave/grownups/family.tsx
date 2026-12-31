@@ -19,6 +19,14 @@ export function useFamily() {
   return useQuery({ queryKey: FAMILY, queryFn: api.family })
 }
 
+export const COPARENT = ['coparent']
+
+/** The owner's children in CoParent, and everybody else in their family there. */
+export function useCoparent() {
+  const api = useFamilyApi()
+  return useQuery({ queryKey: COPARENT, queryFn: api.coparent })
+}
+
 /** A change whose answer is the family as it now is. */
 export function useFamilyChange<T>(change: (api: FamilyApi, input: T) => Promise<Family>, onDone?: () => void) {
   const api = useFamilyApi()

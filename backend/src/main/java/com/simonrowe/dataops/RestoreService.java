@@ -17,6 +17,7 @@ import java.util.zip.ZipInputStream;
 import com.simonrowe.brainwave.BrainwaveArchive;
 import com.simonrowe.aggregation.newsletter.NewsletterCandidate;
 import com.simonrowe.coparent.assistant.AssistantProposalBatch;
+import com.simonrowe.coparent.model.LearningEmail;
 import com.simonrowe.homepage.HomePage;
 import com.simonrowe.meals.MealFavourite;
 import com.simonrowe.meals.MealIngredient;
@@ -174,6 +175,7 @@ public class RestoreService {
       V072CreateCoparentContacts.CONTACTS,
       V073CreateCoparentViewers.VIEWERS,
       V074CreateCoparentPasskeys.PASSKEYS,
+      LearningEmail.COLLECTION,
       V075CreateCoparentConcerns.CONCERNS,
       AssistantProposalBatch.COLLECTION);
 

@@ -44,8 +44,7 @@ public class ScanReminder {
     final LocalDate today = SchoolDay.today(clock);
     final Map<String, List<Child>> waiting = mongo.find(
         Query.query(Criteria.where("scanDay").is(today.getDayOfWeek())), Child.class).stream()
-        .filter(child -> !mongo.exists(Query.query(Criteria.where("childId").is(child.id())
-            .and("addedOn").gt(today.minusDays(RECENT_DAYS).toString())), WordSet.class))
+        .filter(child -> !mongo.exists(addedFor(child, today), WordSet.class))
         .collect(Collectors.groupingBy(Child::familyId));
     waiting.forEach((familyId, children) -> {
       final Family family = mongo.findById(familyId, Family.class);
@@ -54,6 +53,12 @@ public class ScanReminder {
             .sorted().collect(Collectors.joining(" and ")));
       }
     });
+  }
+
+  /** The words for the week they were due on this day, if anybody has added them. */
+  static Query addedFor(final Child child, final LocalDate due) {
+    return Query.query(Criteria.where("childId").is(child.id())
+        .and("addedOn").gt(due.minusDays(RECENT_DAYS).toString()));
   }
 
   private void send(final String to, final String names) {

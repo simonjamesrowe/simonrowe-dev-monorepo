@@ -137,6 +137,13 @@ export interface Family {
   voiceLimit: number
 }
 /** A "well done" as the grown-up who sent it sees it. */
+export interface CoparentLinks {
+  /** The signed-in grown-up's own children in CoParent. */
+  choices: { id: string; name: string }[]
+  links: { childId: string; coparentChildId: string }[]
+  /** Everybody else who has joined the family there. */
+  people: { name: string; email: string }[]
+}
 export interface SentPraise { text: string; signed: string; seenOn: string | null }
 /** One waiting for a child to see it. */
 export interface Praise { id: string; text: string; signed: string }

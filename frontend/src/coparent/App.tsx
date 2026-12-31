@@ -6,6 +6,7 @@ import {
   MessageSquare,
   PoundSterling,
   FileText,
+  GraduationCap,
   NotebookPen,
   Settings,
 } from 'lucide-react';
@@ -40,6 +41,7 @@ import DashboardPage from './pages/DashboardPage';
 import DocumentsPage from './pages/DocumentsPage';
 import ExpensesPage from './pages/ExpensesPage';
 import HelpPage from './pages/HelpPage';
+import LearningPage from './pages/LearningPage';
 import LoginPage from './pages/LoginPage';
 import MessagesPage from './pages/MessagesPage';
 import OnboardingPage from './pages/OnboardingPage';
@@ -158,6 +160,13 @@ const App = () => {
       permission: 'DOCUMENTS_READ_SHARED',
     },
     {
+      label: 'Learning',
+      href: '/learning',
+      icon: <GraduationCap className="h-5 w-5" />,
+      isActive: location.pathname === '/learning',
+      permission: 'LEARNING',
+    },
+    {
       label: 'Contacts',
       href: '/contacts',
       icon: <BookUser className="h-5 w-5" />,
@@ -230,6 +239,10 @@ const App = () => {
                         element={
                           <RequirePermission permission="DOCUMENTS_READ_SHARED"><DocumentsPage /></RequirePermission>
                         }
+                      />
+                      <Route
+                        path="/learning"
+                        element={<RequirePermission permission="LEARNING"><LearningPage /></RequirePermission>}
                       />
                       <Route
                         path="/contacts"

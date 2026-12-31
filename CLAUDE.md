@@ -281,6 +281,25 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- coparent-learning: **CoParent shows how each child is getting on in the learning game**: a dashboard
+  section, a `/learning` page, a Sunday email and sending a well done (`LearningReports` and
+  `CoparentLinks` in `com.simonrowe.brainwave`, `com.simonrowe.coparent.learning`,
+  `V082LinkBrainwaveToCoparent`). Load-bearing bits:
+  - **The owner links each child in the game's Settings**, choosing only from children they are an
+    active parent of in CoParent. `coparentChildId` is on the game's `Child`; a copy made by
+    `Trials` never carries it, or the unique index would refuse the copy.
+  - **CoParent depends on the game, never the reverse.** The game asks which children its
+    owner is a parent of, and who else is in the family (suggested as helpers), through the interface
+    `CoparentFamily`. That runs outside the passkey lock, so only the game's owner is ever told.
+  - **`FamilyPermission.LEARNING` is held by viewers too**, and they may send a well done: the only
+    thing a viewer can write besides leaving and their own email switch.
+  - `gameUrl` is null unless the caller can open the game (`GrownUps.opens`). It is what decides
+    "Open the game" and the "haven't been scanned" item under Needs you.
+  - The Learning menu item is hidden until a child is linked (`ShellWithBadges`).
+  - **The email is claimed in `learning_emails` before it is sent**, and the claim undone if sending
+    fails, so the hourly runs from six to nine retry only what failed. Backed up, or a restore would
+    turn it back on for people who had turned it off.
+  See `docs/runbooks/brainwave.md` ("Progress in CoParent").
 - game-helpers: **Other grown-ups can help run the learning game, and any grown-up can send a child a
   "well done" that pops up while they play** (`GrownUps`, `Helpers`, `Praise*` in
   `com.simonrowe.brainwave`, `V081CreateBrainwaveHelpers`). Load-bearing bits:

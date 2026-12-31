@@ -15,6 +15,7 @@ vi.mock('../../hooks/api', () => ({
   useExpenseSummary: vi.fn(() => ({ data: undefined })),
   useSchoolOffers: vi.fn(() => ({ data: undefined })),
   useDocuments: vi.fn(() => ({ data: undefined })),
+  useLearning: vi.fn(() => ({ data: undefined })),
 }));
 
 const item = (label: string, href: string, permission?: FamilyPermission): NavigationItem => ({
@@ -30,6 +31,7 @@ const NAV = [
   item('Messages', '/messages', 'MESSAGES'),
   item('Expenses', '/expenses', 'EXPENSES'),
   item('Documents', '/documents', 'DOCUMENTS_READ_SHARED'),
+  item('Learning', '/learning', 'LEARNING'),
   item('Contacts', '/contacts', 'CONTACTS_READ'),
   item('Settings', '/settings'),
 ];
@@ -98,5 +100,20 @@ describe('ShellWithBadges', () => {
     vi.mocked(apiHooks.useDocuments).mockReturnValue({ data: [{ id: 'passport' }] } as never);
     renderShell();
     expect(screen.getByRole('button', { name: 'Documents' })).toBeInTheDocument();
+  });
+
+  it('shows Learning once a child is linked to the learning game', () => {
+    families(viewerMembership());
+    const { rerender } = renderShell();
+    expect(screen.queryByRole('button', { name: 'Learning' })).not.toBeInTheDocument();
+
+    vi.mocked(apiHooks.useLearning).mockReturnValue({ data: { children: [{}] } } as never);
+    rerender(
+      <ShellWithBadges navigationItems={NAV} user={{ name: 'Pat Morgan' }}>
+        <p>Content</p>
+      </ShellWithBadges>,
+    );
+    expect(screen.getByRole('button', { name: 'Learning' })).toBeInTheDocument();
+    expect(apiHooks.useLearning).toHaveBeenCalledWith('fam');
   });
 });

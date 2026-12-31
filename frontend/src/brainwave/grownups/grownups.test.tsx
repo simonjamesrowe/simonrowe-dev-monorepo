@@ -32,6 +32,7 @@ function open(path: string, over: Partial<Record<keyof FamilyApi, unknown>> = {}
     family: vi.fn().mockResolvedValue(family),
     progress: vi.fn().mockResolvedValue({ need: 0, got: 0, shiny: 0, days: [], mistakes: [], maths: NONE, grammar: NONE, papers: [], reading: { read: 0, finished: 0, weeksLeft: 5, skills: [], mistakes: [] } }),
     praise: vi.fn().mockResolvedValue([]),
+    coparent: vi.fn().mockResolvedValue({ choices: [], links: [], people: [] }),
     addWords: vi.fn().mockResolvedValue(family),
     ...over,
   } as unknown as FamilyApi
@@ -422,4 +423,62 @@ it('sends a child a well done, and shows whether earlier ones were seen', async 
   await userEvent.click(screen.getByRole('button', { name: 'Send' }))
   expect(sendPraise).toHaveBeenCalledWith('pip', 'Well done, Pip!', 'Grandma')
   expect(await screen.findByText('Not seen yet')).toBeInTheDocument()
+})
+
+describe('showing progress in CoParent', () => {
+  const choices = [{ id: 'c1', name: 'Robin' }, { id: 'c2', name: 'Sam' }]
+  const panel = async () => within((await screen.findByRole('heading', { name: 'Show progress in CoParent' })).closest('section')!)
+
+  it('links a child, offers each CoParent child once, and unlinks', async () => {
+    const linkCoparent = vi.fn()
+      .mockResolvedValueOnce({ choices, links: [{ childId: 'pip', coparentChildId: 'c1' }], people: [] })
+      .mockResolvedValueOnce({ choices, links: [], people: [] })
+    open('/grown-ups/settings', { coparent: vi.fn().mockResolvedValue({ choices, links: [], people: [] }), linkCoparent })
+    const pip = (await panel()).getByLabelText('Pip is')
+    await userEvent.selectOptions(pip, 'Robin')
+    expect(linkCoparent).toHaveBeenLastCalledWith('pip', 'c1')
+    expect(await screen.findByText('Saved.')).toBeInTheDocument()
+    expect(pip).toHaveValue('c1')
+    expect(within((await panel()).getByLabelText('Ziggy is')).queryByRole('option', { name: 'Robin' })).not.toBeInTheDocument()
+    await userEvent.selectOptions(pip, 'Not shown in CoParent')
+    expect(linkCoparent).toHaveBeenLastCalledWith('pip', null)
+    await waitFor(() => expect(pip).toHaveValue(''))
+  })
+
+  it('still lets a child be unlinked when CoParent no longer has them', async () => {
+    open('/grown-ups/settings', { coparent: vi.fn().mockResolvedValue({ choices: [], links: [{ childId: 'pip', coparentChildId: 'gone' }], people: [] }) })
+    expect((await panel()).getByLabelText('Pip is')).toHaveDisplayValue('A child no longer in CoParent')
+  })
+
+  it('says why a link was refused', async () => {
+    open('/grown-ups/settings', { coparent: vi.fn().mockResolvedValue({ choices, links: [], people: [] }), linkCoparent: vi.fn().mockRejectedValue(new Error('down')) })
+    await userEvent.selectOptions((await panel()).getByLabelText('Pip is'), 'Robin')
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+  })
+
+  it('is left out for a helper, and for an owner with nobody in CoParent', async () => {
+    const { api } = open('/grown-ups/settings', {}, { ...FAMILY, owned: null })
+    expect(await screen.findByRole('heading', { name: 'Children' })).toBeInTheDocument()
+    expect(api.coparent).not.toHaveBeenCalled()
+    open('/grown-ups/settings')
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Show progress in CoParent' })).not.toBeInTheDocument())
+  })
+})
+
+it('suggests people from CoParent as helpers, and fills in the name of the one chosen', async () => {
+  const people = [{ name: 'Robin Taylor', email: 'robin@example.com' }, { name: 'Pat Morgan', email: 'pat@example.com' }]
+  const helper = { id: 'h', name: 'Robin', email: 'robin@example.com', emailedOn: null, seenOn: null }
+  open('/grown-ups/settings', { coparent: vi.fn().mockResolvedValue({ choices: [], links: [], people }) }, { ...FAMILY, owned: { ...FAMILY.owned!, helpers: [helper] } })
+  const email = await screen.findByLabelText('The email address they use for CoParent')
+  await waitFor(() => expect(document.querySelectorAll('#bw-coparent-people option')).toHaveLength(1))
+  expect(email).toHaveAttribute('list', 'bw-coparent-people')
+  await userEvent.type(email, 'pat@example.com')
+  expect(screen.getByLabelText('Their name')).toHaveValue('Pat')
+
+  // A name already typed is left alone.
+  await userEvent.clear(email)
+  await userEvent.clear(screen.getByLabelText('Their name'))
+  await userEvent.type(screen.getByLabelText('Their name'), 'Grandma')
+  await userEvent.type(email, 'pat@example.com')
+  expect(screen.getByLabelText('Their name')).toHaveValue('Grandma')
 })

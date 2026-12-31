@@ -11,6 +11,7 @@ export function viewerMembership(
     'CALENDAR_READ',
     'CONTACTS_READ',
     'FAMILY_LEAVE',
+    'LEARNING',
   ];
   if (grants.medicalNotes) permissions.push('CHILD_MEDICAL_READ');
   if (grants.sharedDocuments) permissions.push('DOCUMENTS_READ_SHARED');
@@ -52,6 +53,7 @@ export function coParentMembership(): FamilyMembership {
       'ASSISTANT',
       'HISTORY_READ',
       'CONCERNS',
+      'LEARNING',
     ],
   };
 }

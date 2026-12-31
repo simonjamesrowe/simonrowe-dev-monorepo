@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import type { Family } from '../types'
 import { Problem } from '../ui'
-import { shortDay, useFamilyChange } from './family'
+import { shortDay, useCoparent, useFamilyChange } from './family'
 
 type Owned = NonNullable<Family['owned']>
 
@@ -18,6 +18,13 @@ export function Helpers({ owned }: { owned: Owned }) {
   })
   const send = useFamilyChange((api, id: string) => api.emailHelper(id))
   const remove = useFamilyChange((api, id: string) => api.removeHelper(id), () => setRemoving(null))
+  const people = (useCoparent().data?.people ?? []).filter((person) => !owned.helpers.some((helper) => helper.email === person.email))
+  const write = (typed: string) => {
+    setEmail(typed)
+    const person = people.find((each) => each.email === typed)
+    // Their first name, because the email to them starts with it.
+    if (person && !name.trim()) setName(person.name.trim().split(/\s+/)[0])
+  }
   const failed = add.error ?? send.error ?? remove.error
   return (
     <section className="bw-panel">
@@ -51,11 +58,14 @@ export function Helpers({ owned }: { owned: Owned }) {
         ))}
       </ul>
       <form className="bw-form" onSubmit={(event) => { event.preventDefault(); add.mutate({ name, email, from }) }}>
+        <label className="bw-field">The email address they use for CoParent
+          <input type="email" value={email} autoComplete="off" list="bw-coparent-people" onChange={(event) => write(event.target.value)} />
+        </label>
+        <datalist id="bw-coparent-people">
+          {people.map((person) => <option key={person.email} value={person.email}>{person.name}</option>)}
+        </datalist>
         <label className="bw-field">Their name
           <input value={name} maxLength={40} autoComplete="off" onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label className="bw-field">The email address they use for CoParent
-          <input type="email" value={email} autoComplete="off" onChange={(event) => setEmail(event.target.value)} />
         </label>
         <label className="bw-field">Your name, to sign the email
           <input value={from} maxLength={40} autoComplete="given-name" onChange={(event) => setFrom(event.target.value)} />
