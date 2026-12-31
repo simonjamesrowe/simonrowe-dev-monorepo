@@ -281,6 +281,20 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   (all ingress is via the pinggy tunnel), so there are no conflicts with other local stacks.
 
 ## Recent Changes
+- grammar-explained: **In the learning game a film explains every grammar skill before its first
+  question, and a right answer gets stars and a tune** (`frontend/src/brainwave/films/`, `sounds.ts`,
+  `Cheer.tsx`). Load-bearing bits:
+  - **The 46 grammar films are two text files** (`lessons-3-4.txt`, `lessons-5-6.txt`, format on
+    `lessonText.ts`). Change what is said and run `make-voices.mjs`; change only the board and nothing
+    needs recording. `lessonText.ts` has no imports, because that script reads it too.
+  - **A new grammar skill needs a film, and no film may use a sentence the game asks about.**
+    `films.test.tsx` reads the backend's question files for both, so `changed-areas.sh` runs the
+    frontend's tests when they change.
+  - `SkillGame.Question.fresh` is what shows a film first. It is false in a test, where nothing is explained.
+  - **The tunes are made in the browser and are hushed by `stopSound`**, so they never cover a spoken word.
+  - `Cheer` reads the child's animal from the query cache, never `useHome()`: mounting that fetches
+    the points again while they are being added to.
+  See `docs/runbooks/brainwave.md` ("The films", "Tunes and stars").
 - 060-brainwave (part 4): **grammar, maths films, timed SATs papers, stories the game writes itself,
   and a grown-up can play as a child** (`Course`, `SkillGame`, `Paper*`, `StoryWriter`, `Trials`,
   `V080CreateBrainwaveGrammarAndPapers`, `frontend/src/brainwave/{skills,films,sats}/`). Load-bearing bits:
@@ -292,7 +306,7 @@ It is exposed to the internet by the `pinggy` service, which tunnels `nginx:80` 
   - **"See what … sees" plays a copy of the whole family** (`Trials`, family id `try:<child id>`), so
     the game needs almost no rules for it. Anything that loops over every child must use
     `Trials.realChildren()`, or it will do work for copies.
-  - **The films are not video files.** `FilmArt.tsx` draws in time with a recording. Change
+  - **The films are not video files.** `FilmArt.tsx` draws the maths ones in time with a recording. Change
     `scripts.json`, then run `make-voices.mjs`: the drawing follows the scene times in `cues.json`.
   - **`StoryWriter` writes for whoever has fewest unread stories**, three a day in all. By list order,
     the first child had every one. `StoryJudge` still decides whether a child sees it.

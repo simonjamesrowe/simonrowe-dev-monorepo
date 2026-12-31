@@ -16,7 +16,7 @@ const PAPERS: PapersOverview = {
 }
 const sum = (position: number, text: string, typed: string | null = null): PaperQuestion => ({
   skill: {
-    position, go: 1, skill: 'Column adding', notepad: true, text, picture: null, ask: 'NUMBER', choices: [], before: null, after: null,
+    position, go: 1, key: 'y6-x', skill: 'Column adding', fresh: false, notepad: true, text, picture: null, ask: 'NUMBER', choices: [], before: null, after: null,
     passage: null, picks: 0, hint: null,
   },
   reading: null, storyId: null, typed,

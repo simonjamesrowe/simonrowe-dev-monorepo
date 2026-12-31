@@ -12,6 +12,7 @@ import { answerable, startsWith } from '../skills/answers'
 import { Drawing } from '../skills/Drawing'
 import { Again } from '../skills/SkillRoundPage'
 import { MathsText } from '../skills/Written'
+import { chime } from '../sounds'
 import { plural } from '../text'
 import type { Paper, PaperQuestion } from '../types'
 import { Loading, Problem } from '../ui'
@@ -126,6 +127,7 @@ function Sitting({ paper }: { paper: Paper }) {
       })
       waiting.current.clear()
       show(await api.finishPaper(id))
+      chime('finish')
       window.scrollTo?.({ top: 0 })
     } catch (error) {
       setProblem(error as Error)

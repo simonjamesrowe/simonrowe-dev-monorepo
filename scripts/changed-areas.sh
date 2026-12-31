@@ -36,6 +36,7 @@
 # surprising are all of that kind:
 #   - docker-compose.prod.yml is baked into the backend image (ProdImageCatalog) and read by
 #     both Java test suites, so it rebuilds the backend.
+#   - the learning game's grammar questions are read by the frontend's test that each has a film.
 #   - config/nginx/ is read by software-factory's FactoryPublicSurfaceTest.
 #   - scripts/classify-change.sh and its fixtures are read by MergeDispositionTest.
 #   - page-reader/ is read by software-factory's PageReadActivitiesContractTest, which holds
@@ -101,6 +102,8 @@ classify() {
 
 classify_nested() {
   case "$1" in
+    backend/src/main/resources/brainwave/grammar/*)
+      turn_on backend frontend shell image_backend ;;
     backend/*)
       turn_on backend shell image_backend ;;
     frontend/*)

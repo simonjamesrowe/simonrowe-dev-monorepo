@@ -9,6 +9,7 @@ import { APP_NAME } from '../name'
 import { Loading, Problem } from '../ui'
 import { CheckWords } from './CheckWords'
 import { CurriculumPage } from './CurriculumPage'
+import { FilmForGrownUps } from './FilmForGrownUps'
 import { FamilyContext, useFamily } from './family'
 import { ProgressPage } from './ProgressPage'
 import { ScanWords } from './ScanWords'
@@ -99,6 +100,7 @@ export function Pages({ onSignOut }: { onSignOut: () => void }) {
       <Routes>
         <Route path="/" element={needsChild ?? <ProgressPage family={held} />} />
         <Route path="/curriculum" element={needsChild ?? <CurriculumPage family={held} />} />
+        <Route path="/films/:key" element={<FilmForGrownUps />} />
         <Route path="/scan" element={needsChild ?? <ScanWords family={held} />} />
         <Route path="/check" element={<CheckWords />} />
         <Route path="/stories" element={<Stories family={held} />} />

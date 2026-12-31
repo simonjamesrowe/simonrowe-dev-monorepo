@@ -2,9 +2,12 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate } from 'react-router-dom'
 
-import { filmOf } from '../films/films'
+import { Cheer } from '../Cheer'
+import { FilmPlayer, InShort } from '../films/FilmPlayer'
+import { filmOf, type Film } from '../films/films'
 import { NextUp } from '../NextUp'
 import { HOME, SKILL_ROUND, SKILLS, useAddPoints, useHome, usePlay, useSend, useStartSkills } from '../play'
+import { chime, chimeFor } from '../sounds'
 import { plural } from '../text'
 import type { Course, SkillAnswered, SkillMark, SkillMethod, SkillQuestion, SkillRound } from '../types'
 import { Loading, Problem, RoundProgress, type Result } from '../ui'
@@ -36,6 +39,9 @@ function Playing({ course, started }: { course: Course; started: SkillRound }) {
   const [sent, setSent] = useState<string | null>(null)
   const [answered, setAnswered] = useState<SkillAnswered | null>(null)
   const [results, setResults] = useState<Record<number, Result>>({})
+  const [explaining, setExplaining] = useState(false)
+  /** What has been explained before its first question in this round. */
+  const [met, setMet] = useState<string[]>([])
   const top = useRef<HTMLDivElement>(null)
 
   const keep = useCallback((next: SkillRound | null) => {
@@ -50,6 +56,7 @@ function Playing({ course, started }: { course: Course; started: SkillRound }) {
     keep(next)
     // A long method may have been scrolled down to.
     top.current?.scrollIntoView?.({ block: 'nearest' })
+    if (next && !next.question) chime('finish')
     if (!next?.question) {
       void client.invalidateQueries({ queryKey: HOME })
       void client.invalidateQueries({ queryKey: SKILLS(course) })
@@ -60,6 +67,15 @@ function Playing({ course, started }: { course: Course; started: SkillRound }) {
   const { question } = round
   if (!question) return <Finished course={course} round={round} />
   if (!ready) return <GetReady round={round} onReady={() => setReady(true)} />
+  const film = round.kind === 'TEST' ? undefined : filmOf(question.key)
+  const first = question.fresh && !met.includes(question.key)
+  if (film && (explaining || first)) {
+    const done = () => {
+      setExplaining(false)
+      setMet((held) => [...held, question.key])
+    }
+    return <Explained film={film} skill={question.skill} first={first} onDone={done} />
+  }
 
   const answer = (given: string | null) => void send(async () => {
     const result = await api.answerSkills(course, round.roundId, question.position, question.go, given)
@@ -74,6 +90,7 @@ function Playing({ course, started }: { course: Course; started: SkillRound }) {
       return
     }
     addPoints(result.points)
+    chimeFor({ ...result, special: result.became === 'GOT' || result.became === 'SHINY', gaveUp: given === null }, question)
     setSent(given)
     // What they typed out stays for a second go, rather than all to be done again.
     if (question.ask !== 'FIX') setTyped('')
@@ -88,7 +105,9 @@ function Playing({ course, started }: { course: Course; started: SkillRound }) {
 
   return (
     <div className="bw-round" ref={top}>
-      <p className="bw-round__why"><b>{question.skill}</b> <span className="bw-soft">Question {question.position + 1} of {round.total}</span></p>
+      <p className="bw-round__why"><b>{question.skill}</b> <span className="bw-soft">Question {question.position + 1} of {round.total}</span>
+        {film && <> <button type="button" className="bw-chip bw-chip--look" onClick={() => setExplaining(true)}><span aria-hidden="true">▶ </span>Explain this</button></>}
+      </p>
       <RoundProgress of="Question" position={question.position} total={round.total} results={results} />
       <div className="bw-ask">
         {COURSES[course].notepad && <p className={`bw-chip ${question.notepad ? 'bw-chip--look' : ''}`}>{question.notepad ? '✏️ Work it out in your notepad' : 'Do this one in your head'}</p>}
@@ -134,6 +153,22 @@ function GetReady({ round, onReady }: { round: SkillRound; onReady: () => void }
   )
 }
 
+/** What a skill is, before the first question on it, or whenever they ask. The round waits. */
+function Explained({ film, skill, first, onDone }: { film: Film; skill: string; first: boolean; onDone: () => void }) {
+  const next = useRef<HTMLButtonElement>(null)
+  return (
+    <div className="bw-film">
+      <p className="bw-round__why"><b>{skill}</b>{first && <> <span className="bw-chip bw-chip--look">New for you</span></>}</p>
+      <h1 className="bw-h1 bw-h1--small">{film.title}</h1>
+      <FilmPlayer film={film} onOver={() => next.current?.focus()} />
+      <div className="bw-row bw-row--middle">
+        <button ref={next} type="button" className="bw-btn" onKeyDown={once} onClick={onDone}>{first ? 'Now you try' : 'Back to the question'}</button>
+      </div>
+      <InShort film={film} />
+    </div>
+  )
+}
+
 function AnswerForm({ question, test, typed, sent, busy, message, onType, onAnswer }: {
   question: SkillQuestion; test: boolean; typed: string; sent: string | null; busy: boolean; message: string
   onType: (typed: string) => void; onAnswer: (typed: string | null) => void
@@ -170,6 +205,7 @@ function Outcome({ question, answered, typed, onNext }: {
   const { right, points, became, method } = answered
   return (
     <div className="bw-round bw-centre">
+      {right && <Cheer stars={question.go === 1 ? 16 : 8} />}
       <div role="status" className="bw-centre">
         <h2 className="bw-h1 bw-h1--small">
           {right ? question.go === 1 ? 'Got it first go!' : 'Got it.' : typed === null ? question.passage ? 'Here’s the answer.' : 'Here’s how.' : 'Not this time.'}
@@ -221,6 +257,7 @@ function Finished({ course, round }: { course: Course; round: SkillRound }) {
   const capped = home.data !== undefined && home.data.today >= home.data.dailyLimit
   return (
     <div className="bw-round bw-centre">
+      {wrong.length === 0 && <Cheer />}
       <h1 className="bw-h1">{test ? `${right} out of ${round.marks.length}` : !wrong.length ? 'Every one right!' : right ? 'Nice work.' : 'Good practice.'}</h1>
       <p className="bw-lead">
         {!test && `${right} of ${round.marks.length} right first go. `}

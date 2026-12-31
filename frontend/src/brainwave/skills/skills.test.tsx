@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { App } from '../App'
+import { filmOf } from '../films/films'
 import type { Home, SkillAnswered, SkillMark, SkillsOverview, SkillQuestion, SkillRound, Picture } from '../types'
 import { Drawing } from './Drawing'
 import { Layout } from './Written'
@@ -25,7 +26,7 @@ const MATHS: SkillsOverview = {
 }
 const LAYOUT = '       3  7\n    ┌──────\n 14 │  5 18'
 const question = (over: Partial<SkillQuestion> = {}): SkillQuestion => ({
-  position: 0, go: 1, skill: 'What to do first', notepad: false, text: '3 + 4 × 2 = ?', picture: null, ask: 'NUMBER',
+  position: 0, go: 1, key: 'y6-in-order', skill: 'What to do first', fresh: false, notepad: false, text: '3 + 4 × 2 = ?', picture: null, ask: 'NUMBER',
   choices: [], before: null, after: null, passage: null, picks: 0, hint: null, ...over,
 })
 const round = (over: Partial<SkillRound> = {}): SkillRound => ({
@@ -242,6 +243,46 @@ it('rules a division between its rows and never shrinks a digit in it', () => {
 it('writes only what was carried, or swapped, small', () => {
   const { container } = render(<><Layout layout={'     1  9\n  +  1  3\n  ─────────\n     3  2\n     1   '} /><Layout layout={'     2 12\n     3  2\n  −  1  4\n  ─────────\n     1  8'} /></>)
   expect([...container.querySelectorAll('.bw-working__small')].map((line) => line.textContent?.trim())).toEqual(['1', '2 12'])
+})
+
+describe('explaining a skill', () => {
+  beforeEach(() => { vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined) })
+  const verbs = (over: Partial<SkillQuestion> = {}): SkillQuestion => question({ key: 'g3-verbs', skill: 'Verbs', text: 'Which verb fits?', ...over })
+  async function begin(first: SkillRound) {
+    replies['GET /grammar/rounds/current'] = first
+    replies['POST /grammar/answers'] = answered({ next: round({ question: verbs({ position: 1, text: 'Another one', fresh: true }) }) })
+    open('/grammar/round')
+    await screen.findByText('Verbs')
+  }
+
+  it('comes before the first question ever on it, once in the round', async () => {
+    await begin(round({ question: verbs({ fresh: true }) }))
+    expect(screen.getByRole('heading', { name: filmOf('g3-verbs')!.title })).toBeInTheDocument()
+    expect(screen.getByText('New for you')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'How to spot it' })).toBeInTheDocument()
+    expect(screen.queryByText('Which verb fits?')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Now you try' }))
+    expect(screen.getByRole('heading', { name: 'Which verb fits?' })).toBeInTheDocument()
+    expect(box()).toHaveFocus()
+    await userEvent.keyboard('11{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('heading', { name: 'Another one' })).toBeInTheDocument()
+  })
+
+  it('can be asked for at any question, and what was typed is still there after', async () => {
+    await begin(round({ question: verbs() }))
+    await userEvent.keyboard('12')
+    await userEvent.click(screen.getByRole('button', { name: 'Explain this' }))
+    expect(screen.queryByText('New for you')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the question' }))
+    expect(box()).toHaveValue('12')
+    expect(calls.filter((call) => call.route.startsWith('POST'))).toEqual([])
+  })
+
+  it('is not offered in a test', async () => {
+    await begin(round({ kind: 'TEST', question: verbs() }))
+    expect(screen.queryByRole('button', { name: 'Explain this' })).not.toBeInTheDocument()
+  })
 })
 
 describe('grammar', () => {

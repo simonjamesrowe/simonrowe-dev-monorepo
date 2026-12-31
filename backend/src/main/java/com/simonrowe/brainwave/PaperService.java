@@ -284,7 +284,7 @@ public class PaperService {
     return asked.item() == null
         ? new Question(null, ReadingService.Question.first(position, asked.question()),
             asked.storyId(), asked.typed())
-        : new Question(SkillGame.Question.of(position, 1, asked.item()), null, null,
+        : new Question(SkillGame.Question.of(position, 1, false, asked.item()), null, null,
             asked.typed());
   }
 

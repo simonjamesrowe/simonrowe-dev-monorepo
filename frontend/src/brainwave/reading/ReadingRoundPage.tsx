@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate } from 'react-router-dom'
 
+import { Cheer } from '../Cheer'
 import { NextUp } from '../NextUp'
 import { HOME, READING, READING_ROUND, useAddPoints, useHome, usePlay, useReading, useSend, useStartReading } from '../play'
+import { chime, chimeFor } from '../sounds'
 import { plural } from '../text'
 import type { ReadingAnswered, ReadingMark, ReadingRound, StoryQuestion } from '../types'
 import { Loading, Problem, RoundProgress, type Result } from '../ui'
@@ -49,6 +51,7 @@ function Playing({ started }: { started: ReadingRound }) {
     setTyped('')
     setMessage('')
     keep(next)
+    if (next && !next.question) chime('finish')
     if (!next?.question) {
       void client.invalidateQueries({ queryKey: HOME })
       void client.invalidateQueries({ queryKey: READING })
@@ -85,6 +88,7 @@ function Playing({ started }: { started: ReadingRound }) {
       return
     }
     addPoints(result.points)
+    chimeFor({ ...result, special: result.finished, gaveUp: given === null }, question)
     setSent(given)
     setTyped('')
     if (result.again) {
@@ -168,6 +172,7 @@ function Outcome({ answered, go, typed, onNext }: { answered: ReadingAnswered; g
   const { right, points, answer, finished } = answered
   return (
     <div className="bw-reading__outcome">
+      {right && <Cheer stars={go === 1 ? 16 : 8} />}
       <div role="status">
         <h3 className="bw-h2">
           {right ? go === 1 ? 'Got it first go!' : 'Got it.' : typed === null ? 'Here’s the answer.' : 'Not this time.'}
@@ -199,6 +204,7 @@ function Finished({ round: { story, marks, points } }: { round: ReadingRound }) 
   const next = reading.data?.next
   return (
     <div className="bw-round bw-centre">
+      {wrong.length === 0 && <Cheer />}
       <h1 className="bw-h1">{!wrong.length ? 'Every one right!' : right ? 'Nice reading.' : 'Good practice.'}</h1>
       <p className="bw-lead">
         {right} of {marks.length} right first go.

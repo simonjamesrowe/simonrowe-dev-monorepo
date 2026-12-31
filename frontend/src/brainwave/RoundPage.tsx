@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate } from 'react-router-dom'
 
+import { Cheer } from './Cheer'
 import { NextUp } from './NextUp'
 import { stopSound, useClips } from './player'
 import { ALBUM, HOME, ROUND, useAddPoints, useHome, usePlay, useSend, useStartRound } from './play'
+import { chime, chimeFor } from './sounds'
 import { compare, typeKey, type Piece } from './spelling'
 import { plural } from './text'
 import type { Answered, Question, RoundView, Why } from './types'
@@ -64,6 +66,7 @@ function Playing({ started }: { started: RoundView }) {
     setMessage('')
     if (next) setRound(next)
     client.setQueryData(ROUND, next)
+    if (next && !next.question) chime('finish')
     if (!next?.question) {
       void client.invalidateQueries({ queryKey: HOME })
       void client.invalidateQueries({ queryKey: ALBUM })
@@ -81,6 +84,7 @@ function Playing({ started }: { started: RoundView }) {
       }
       setTyped('')
       setAnswered(answer)
+      chimeFor({ ...answer, special: answer.shiny }, question)
       addPoints(answer.points)
       if (answer.again) {
         setRound(answer.next)
@@ -236,7 +240,7 @@ function Outcome({ answered, go, onNext }: { answered: Answered; go: number; onN
       {answered.right
         ? (
           <>
-            <div className="bw-outcome__sticker"><Sticker word={answered.text!} tricky={answered.tricky} state={answered.shiny ? 'SHINY' : 'GOT'} isNew /></div>
+            <Cheer stars={go === 1 ? 18 : 9}><div className="bw-outcome__sticker"><Sticker word={answered.text!} tricky={answered.tricky} state={answered.shiny ? 'SHINY' : 'GOT'} isNew /></div></Cheer>
             <h1 className="bw-h2">{answered.shiny ? 'It’s gone shiny!' : go === 1 ? 'Got it first go!' : 'Got it.'}{points}</h1>
             <p>{answered.shiny ? 'You still knew it, weeks later.' : go === 1 ? 'Get it right again in two weeks and it turns shiny.' : 'You’ll see it again soon, so it sticks.'}</p>
           </>
@@ -287,6 +291,7 @@ function Finished({ round }: { round: RoundView }) {
   const next = { SCHOOL: 'Practise your school words', AGAIN: 'Go over old words', NEW: 'More new words', NEXT: 'Keep playing' }[suggestion]
   return (
     <div className="bw-round bw-centre">
+      {wrong.length === 0 && <Cheer />}
       <h1 className="bw-h1">{test ? `${right.length} out of ${round.marks.length}` : wrong.length ? 'Nice work.' : 'All stuck in!'}</h1>
       <p className="bw-lead">
         {test ? '' : `${right.length} of ${round.marks.length} right first go. `}

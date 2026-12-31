@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { FamilyApi } from '../api'
+import { filmOf } from '../films/films'
 import type { Curriculum, Family, FamilyChild, FamilyWord, ListedStory, WholeStory } from '../types'
 import { FamilyContext } from './family'
 import { Gate, Pages } from './GrownUps'
@@ -336,6 +337,17 @@ describe('choosing what comes next', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Let the game choose' }))
     expect(api.setTopic).toHaveBeenLastCalledWith('pip', null)
   })
+})
+
+it('links each skill to the film a child sees about it', async () => {
+  const curriculum: Curriculum = {
+    spelling: [], maths: NONE.skills, reading: [],
+    grammar: { got: 0, total: 1, testSize: 8, strands: [{ name: 'Kinds of word', skills: [{ key: 'g3-verbs', name: 'Verbs', notepad: false, state: 'NEED', started: false }] }] },
+  }
+  open('/grown-ups/curriculum', { curriculum: vi.fn().mockResolvedValue(curriculum) })
+  await userEvent.click(await screen.findByRole('link', { name: 'Watch a film about Verbs' }))
+  expect(await screen.findByRole('heading', { name: filmOf('g3-verbs')!.title })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'More examples' })).toBeInTheDocument()
 })
 
 it('sets a finishing time', async () => {

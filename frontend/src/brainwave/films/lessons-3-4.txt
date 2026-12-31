@@ -1,0 +1,668 @@
+== g3-nouns | What is a noun?
+! A noun is the name of a person, an animal, a place or a thing.
+? Put “the” in front of it. “The tree” makes sense, so tree is a noun. “The climbed” doesn’t, so climbed isn’t one.
+* The [n:nurse] lost her [n:glasses].
+* My [n:grandpa] grows [n:tomatoes].
+* A [n:bee] landed on the [n:flower].
+* We sailed to [n:Ireland] on a [n:ferry].
+* [n:Ravi] has a new [n:bike].
+
+A noun is the name of a person, {1}like teacher. An animal, {2}like parrot. A place, {3}like island. Or a thing, {4}like cake.
+:: 👩‍🏫 teacher{1} | 🦜 parrot{2} | 🏝️ island{3} | 🍰 cake{4}
+# {1}These names are [n:nouns]
+
+Here’s a trick. Try putting the word “the” in front. {1}The tree. That makes sense, {2}so tree is a noun.
+✓ {1}the [n:tree|noun]{2}
+
+& {3}The climbed. That sounds wrong, so climbed isn’t a noun.
+✗ {3}the climbed
+
+How many nouns are in this sentence? {1}The monkey hid the banana in a basket.
+:: 🐒 | 🍌 | 🧺
+- {1}The [n:monkey]{2} hid the [n:banana]{3} in a [n:basket]{4}.
+
+& {2}Monkey. {3}Banana. {4}Basket. That’s three.
+
+Some nouns are the name of just one person or place, {1}like Ravi, {2}or Ireland. Those are proper nouns, and they always start with a capital letter.
+- {1}[n:Ravi|proper noun]{1} went to [n:Ireland|proper noun]{2}.
+
+== g3-verbs | What is a verb?
+! A verb is a word for what someone or something does. Am, is, are, was and were are verbs too.
+? Change the sentence from today to yesterday. The word that changes is the verb: today I walk, yesterday I walked.
+* My cousin [v:plays] the trumpet.
+* The kite [v:got] stuck in a tree.
+* Our cat [v:hides] under my bed.
+* I [v:want] a bigger slice.
+* The twins [v:are] seven today.
+
+A verb is a word for something you do. {1}Run. {2}Jump. {3}Sleep.
+:: 🏃>run run{1} | 🐸>jump jump{2} | 😴>bob sleep{3}
+# {1}These are [v:verbs]
+
+To find the verb, ask what someone does. {1}The frog jumps into the pond. What does the frog do? {2}It jumps. So “jumps” is the verb.
+:: 🐸>jump{2}
+- {1}The frog [v:jumps|verb]{2} into the pond.
+
+Here’s another. {1}My brother lost his shoe. What did my brother do? {2}He lost it. So “lost” is the verb.
+:: 👟
+- {1}My brother [v:lost|verb]{2} his shoe.
+
+You can’t always see a verb happening. {1}Think, {2}want {3}and know are things you do inside your head, and they’re verbs as well.
+:: 🤔 think{1} | 🎁 want{2} | 💡 know{3}
+
+And some verbs just say what something is. {1}My feet are cold. {2}“Are” is the verb. {3}Am, is, are, was and were are all verbs.
+- {1}My feet [v:are|verb]{2} cold.
+- {3}[v:am] [v:is] [v:are] [v:was] [v:were]
+
+Still stuck? Change today into yesterday. {1}Today, I walk. {2}Yesterday, I walked. {3}The word that changes is the verb.
+- {1}Today I [v:walk]{3}.
+- {2}Yesterday I [v:walked]{3}.
+
+== g3-adjectives | What is an adjective?
+! An adjective tells you what someone or something is like. It describes a noun.
+? Find the noun, then ask “What is it like?” The word that answers is the adjective.
+* A [a:gigantic] whale swam past.
+* I found a [a:broken] pencil.
+* Your hands are [a:filthy]!
+* The [a:shy] rabbit hid in the [a:long] grass.
+* The soup smells [a:delicious].
+
+Here’s a dragon. But what is it like? {1}It’s a green dragon. {2}It’s a sleepy, green dragon.
+:: 🐉
+- a [a:sleepy,]{2} [a:green]{1} dragon
+
+& {3}Sleepy and green tell you about the dragon. They’re adjectives. An adjective describes a noun.
+~ {3}dragon is the noun, and [a:sleepy] and [a:green] are adjectives
+
+An adjective often comes just before its noun. {1}A muddy boot. But it can come later on. {2}The boot was muddy.
+:: 🥾
+- {1}a [a:muddy|adjective]{1} boot
+- {2}The boot was [a:muddy|adjective]{2}.
+
+To find one, find the noun, and ask what it’s like. {1}An angry wasp chased me. What was the wasp like? {2}Angry. So “angry” is the adjective.
+:: 🐝>run{1}
+- {1}An [a:angry|adjective]{2} wasp chased me.
+
+& {3}“Chased” isn’t an adjective. It’s what the wasp did, so it’s a verb.
+~ {3}[v:chased] is a verb
+
+== g3-adverbs | What is an adverb?
+! An adverb can tell you how, when, where or how often something happens.
+? Find the verb, then ask “How? When? Where? How often?” The word that answers is the adverb.
+* The dentist smiled [d:kindly].
+* I will finish it [d:later].
+* The cat sleeps [d:upstairs].
+* We [d:often] have pancakes on Sunday.
+* The rain fell [d:heavily].
+
+The tortoise walks. But how does it walk? {1}The tortoise walks slowly. {2}“Slowly” is an adverb.
+:: 🐢>bob{1}
+- The tortoise walks [d:slowly|adverb]{2}.
+
+An adverb can tell you how, {1}like slowly. When, {2}like today. Where, {3}like upstairs. Or how often, {4}like usually.
+# how? [d:slowly]{1}
+# when? [d:today]{2}
+# where? [d:upstairs]{3}
+# how often? [d:usually]{4}
+
+Lots of adverbs end in L Y. {1}Take the adjective “quick”. {2}Add L Y, and you’ve got the adverb “quickly”.
+# {1}quick[+:ly]{2}
+
+But not all of them do. {1}My gran lives nearby. Where does she live? {2}Nearby. So that’s an adverb.
+:: 👵
+- {1}My gran lives [d:nearby|adverb]{2}.
+
+And be careful. {1}A smelly sock. {2}“Smelly” ends in L Y, but it tells you about the sock. So it’s an adjective.
+:: 🧦
+- {1}a [a:smelly|adjective]{2} sock
+
+== g3-conjunctions | What is a conjunction?
+! A conjunction joins parts of a sentence together, such as and, but, or, so, because, if, when and until.
+? Look for two things happening in one sentence. The word that joins them is the conjunction.
+* I like bananas, [n:but] my sister hates them.
+* We cheered [n:because] our team won.
+* Take a coat [n:if] you are going out.
+* [n:When] the music starts, everybody dances.
+* It got dark, [n:so] we went home.
+
+Here are two short sentences. {1}I was cold. {2}I put on a jumper.
+:: 🥶 | 🧥
+- {1}I was cold.
+- {2}I put on a jumper.
+
+A conjunction joins them into one. {1}I was cold, so I put on a jumper. {2}“So” is the conjunction.
+- {1}I was cold, [n:so|conjunction]{2} I put on a jumper.
+
+Each one does a different job. {1}“Because” gives a reason. {2}“But” is for a surprise. {3}“If” means it depends. {4}“When” tells you the time.
+# {1}[n:because|a reason]
+# {2}[n:but|a surprise]
+# {3}[n:if|it depends]
+# {4}[n:when|the time]
+
+To find one, look for two things happening. {1}We waited until the rain stopped. {2}We waited. {3}The rain stopped. {4}“Until” joins them together.
+:: 🌧️ | ☂️
+- {1}[v:We waited]{2} [n:until|conjunction]{4} [v:the rain stopped]{3}.
+
+A conjunction can come first, too. {1}Because it was late, we took a taxi. {2}“Because” still joins the two parts.
+:: 🚕>run{1}
+- {1}[n:Because|conjunction]{2} it was late, we took a taxi.
+
+== g3-prepositions | What is a preposition?
+! A preposition shows how one thing goes with another. It often tells you where, and sometimes when.
+? Look just before a noun, for a little word such as in, on, at, under, through, after or with.
+* Our tent is [n:near] the lake.
+* A spider crawled [n:along] the shelf.
+* I have football [n:after] school.
+* She came [n:with] her dad.
+* The bus stops [n:outside] the library.
+
+Where’s the mouse? {1}It’s on the box. {2}It’s under the box. {3}It’s behind the box.
+:: 🐭>on>📦 on{1} | 🐭>under>📦 under{2} | 🐭>behind>📦 behind{3}
+
+& On, under and behind are prepositions. {4}A preposition shows how one thing goes with another.
+# {4}These are [n:prepositions]
+
+Lots of them tell you where. {1}The train went through the tunnel. {2}“Through” is the preposition.
+:: 🚂>run{1}
+- {1}The train went [n:through|preposition]{2} the tunnel.
+
+But they can tell you when, as well. {1}We played cards after lunch. {2}“After” is a preposition here.
+:: 🃏
+- {1}We played cards [n:after|preposition]{2} lunch.
+
+A preposition comes before a noun. {1}With my friend. {2}At the station. {3}For my birthday.
+- {1}[n:with|preposition]{1} my friend
+- {2}[n:at|preposition]{2} the station
+- {3}[n:for|preposition]{3} my birthday
+
+== g3-pronouns | What is a pronoun?
+! A pronoun is a short word that stands in for a noun, so you don’t have to keep saying it.
+? Swap the word for a name. If “They won” can turn into “The girls won”, then they is a pronoun.
+* Leo is late because [n:he] missed the bus.
+* Our car is old, but [n:it] still goes.
+* The puppies are asleep. Don’t wake [n:them]!
+* [n:We] saw a fox last night.
+* My bag is blue and [n:hers] is green.
+
+Listen to this. {1}Maya got a new bike, and Maya rode the bike to Maya’s school. That’s a lot of Maya.
+:: 👧 | 🚲
+- {1}[n:Maya] got a new bike and [n:Maya] rode the bike to school.
+
+A pronoun stands in for the name. {1}Maya got a new bike, and she rode it to school.
+:: 👧 | 🚲>run{1}
+- {1}Maya got a new bike and [n:she|pronoun]{2} rode [n:it|pronoun]{3} to school.
+
+& {2}“She” means Maya, {3}and “it” means the bike. They’re both pronouns.
+
+Here are some more. {1}I, you, he, she, it, we and they. {2}Me, him, her, us and them.
+# {1}[n:I] [n:you] [n:he] [n:she] [n:it] [n:we] [n:they]
+# {2}[n:me] [n:him] [n:her] [n:us] [n:them]
+
+Some pronouns show who owns something. {1}This coat is mine. {2}“Mine” means my coat. {3}Yours, his, hers, ours and theirs do the same job.
+- {1}This coat is [n:mine|pronoun]{2}.
+# {3}[n:yours] [n:his] [n:hers] [n:ours] [n:theirs]
+
+To check, swap it for a name. {1}They won. {2}The girls won. {3}It still makes sense, so “they” is a pronoun.
+- {1}[n:They]{3} won.
+- {2}[n:The girls]{3} won.
+
+== g3-a-an | A or an?
+! Use “an” when the next word starts with a vowel sound: a, e, i, o or u. Use “a” for all the others.
+? Say it out loud and listen to the sound, not the letter. A, an and the are determiners: they come before a noun.
+* I need [n:an] envelope.
+* She has [n:a] violin lesson.
+* Is that [n:an] owl?
+* He rides [n:a] unicycle.
+* [n:The] bus was full, so we took [n:a] taxi.
+
+Say this out loud. {1}A apple. It’s hard to say, isn’t it? {2}An apple is much easier.
+:: 🍎
+✗ {1}a apple
+✓ {2}[n:an]{2} apple
+
+Use “an” when the next word starts with a vowel sound. {1}An egg. {2}An octopus. {3}An umbrella.
+:: 🥚 an egg{1} | 🐙 an octopus{2} | ☂️ an umbrella{3}
+
+Use “a” for all the others. {1}A banana. {2}A tiger. {3}A drum.
+:: 🍌 a banana{1} | 🐅 a tiger{2} | 🥁 a drum{3}
+
+Listen to the sound, not the letter. {1}“Hour” starts with an H, but you can’t hear it. {2}So it’s “an hour”.
+:: ⏰
+# {2}[n:an]{2} [x:h]{1}our
+
+And {1}“unicycle” starts with a U, but it sounds like the word “you”. {2}So it’s “a unicycle”.
+:: 🚲
+# {1}[n:a]{2} unicycle
+
+A, an and the are called determiners. They come before a noun. {1}My, {2}this {3}and three are determiners, too.
+:: 🧦
+- {1}[n:my|determiner]{1} sock
+- {2}[n:this|determiner]{2} sock
+- {3}[n:three|determiner]{3} socks
+
+== g3-sentence-kinds | Four kinds of sentence
+! A statement tells, a question asks, a command gives an order, and an exclamation starts with What or How.
+? Ask what the sentence is for. Is it telling me something, asking me something, or telling me to do something?
+* [n:Statement:] My tooth fell out yesterday.
+* [d:Question:] Did it hurt?
+* [v:Command:] Put it under your pillow.
+* [a:Exclamation:] What a wobbly tooth that was!
+
+There are four kinds of sentence. {1}A statement tells you something. Owls hunt at night.
+:: 🦉
+- {1}Owls hunt at night. [n:statement]{1}
+
+& {2}A question asks you something. Where do owls sleep?
+- {2}Where do owls sleep? [d:question]{2}
+
+& {3}A command tells you to do something. Look at that owl.
+- {3}Look at that owl. [v:command]{3}
+
+& {4}And an exclamation starts with “what” or “how”. What big eyes that owl has!
+- {4}What big eyes that owl has! [a:exclamation]{4}
+
+A command often starts with a verb. {1}Close the window. {2}Eat your peas. {3}Someone is being told what to do.
+- {1}[v:Close]{3} the window.
+- {2}[v:Eat]{3} your peas.
+
+An exclamation mark isn’t enough to make an exclamation. {1}“Stop that!” is a command. {2}“What a noise you’re making!” is an exclamation. It starts with “what”.
+- {1}Stop that! [v:command]{1}
+- {2}[a:What]{2} a noise you’re making! [a:exclamation]{2}
+
+== g3-clauses | What is a clause?
+! A clause is a group of words with a verb in it. A main clause makes sense on its own. A subordinate clause doesn’t.
+? Read each part on its own. If it sounds finished, it’s the main clause. If it leaves you waiting, it’s the subordinate one.
+* [n:We had a picnic] [a:because it was sunny].
+* [a:If you feel ill], [n:tell your teacher].
+* [n:The baby cried] [a:until his mum came].
+* [a:After we ate], [n:we washed the plates].
+
+A clause is a group of words with a verb in it. {1}The baby slept. {2}“Slept” is the verb, so that’s a clause.
+:: 👶
+- {1}The baby [v:slept|verb]{2}
+
+And it makes sense on its own. {1}So it’s called a main clause.
+:: 👶
+- [n:The baby slept|main clause]{1}
+
+Now listen to this one. {1}While the baby slept. While the baby slept, what? {2}It isn’t finished. That’s a subordinate clause.
+:: 👶
+- {1}[a:While the baby slept|subordinate clause]{2} …
+
+It needs a main clause to go with it. {1}While the baby slept, {2}I drew a picture. Now it’s finished.
+:: 👶 | 🖍️
+- {1}[a:While the baby slept,|subordinate clause]{1} [n:I drew a picture|main clause]{2}.
+
+They can go the other way round. {1}I drew a picture {2}while the baby slept.
+- {1}[n:I drew a picture|main clause]{1} [a:while the baby slept|subordinate clause]{2}.
+
+So read each part on its own. {1}If it sounds finished, it’s a main clause. {2}If it leaves you waiting for more, it’s a subordinate clause.
+- {1}[n:I drew a picture.] Finished!
+- {2}[a:While the baby slept] … then what?
+
+== g3-fronted | What is a fronted adverbial?
+! An adverbial tells you when, where or how. It’s fronted when it comes at the front of the sentence, with a comma after it.
+? Look for the person or thing doing something. If there are words before that, telling you when, where or how, they’re the fronted adverbial.
+* [d:After tea,] we played chess.
+* [d:On top of the hill,] stood a tiny house.
+* [d:Every Saturday,] I go to judo.
+* [d:With a loud splash,] the seal dived in.
+
+An adverbial is a word, or some words, telling you when, where or how. {1}The ghost appeared at midnight. {2}“At midnight” tells you when.
+:: 👻>bob{1}
+- {1}The ghost appeared [d:at midnight|when]{2}.
+
+Now move it to the front. {1}At midnight, the ghost appeared. It’s a fronted adverbial. {2}Fronted just means it’s at the front.
+:: 👻>bob{1}
+- {1}[d:At midnight|fronted adverbial]{2}[+:,]{3} the ghost appeared.
+
+& And don’t forget. {3}A comma goes after it.
+
+It can tell you when. {1}Before school, I feed the fish. It can tell you where. {2}In the attic, we found a trunk. Or it can tell you how. {3}Very slowly, the lid opened.
+- {1}[d:Before school,|when]{1} I feed the fish.
+- {2}[d:In the attic,|where]{2} we found a trunk.
+- {3}[d:Very slowly,|how]{3} the lid opened.
+
+To find one, find who’s doing something. {1}Behind the curtain, a boy giggled. {2}The boy is doing it. {3}So the words before him are the fronted adverbial.
+:: 🤭
+- {1}[d:Behind the curtain,]{3} [n:a boy]{2} giggled.
+
+== g3-noun-phrases | What is a noun phrase?
+! A noun phrase is a noun and all the words that go with it. It’s still just the name of something: nothing happens in it.
+? Find the noun. Then collect the words that tell you which one it is, or what it’s like. Stop at the verb.
+* [n:a tiny grey kitten]
+* [n:the last biscuit in the tin]
+* [n:my cousin’s new trainers]
+* [n:some very old coins]
+* [n:The boy in the red hat] waved.
+
+Here’s a noun. {1}Cake.
+:: 🎂
+- {1}[n:cake|noun]{1}
+
+& Now put some words in front of it. {2}The huge chocolate cake.
+- {2}the [a:huge] [a:chocolate] [n:cake]
+
+& And some words after it. {3}The huge chocolate cake with pink icing. {4}All of that is one noun phrase.
+- {3}[n:the huge chocolate cake with pink icing|noun phrase]{4}
+
+It’s still just the name of a thing. Nothing has happened yet. {1}The huge chocolate cake with pink icing {2}collapsed.
+:: 🎂>shake{2}
+- {1}[n:The huge chocolate cake with pink icing]{1} [v:collapsed|verb]{2}.
+
+& {3}“Collapsed” is the verb, so it isn’t part of the noun phrase.
+~ {3}The noun phrase stops before the verb.
+
+To find one, find the noun. {1}We met a man with a purple beard. {2}Man. {3}Then collect the words that tell you about him. {4}A man with a purple beard.
+:: 🧔
+- {1}We met [n:a]{4} [n:man]{2} [n:with a purple beard]{3}.
+
+== g3-past | What is the past tense?
+! The past tense is for things that have already happened. Lots of verbs add -ed. Some change completely.
+? Say “Yesterday” in front of the sentence. If it sounds right, it’s in the past tense.
+* I [v:cleaned] my teeth.
+* We [v:took] the early train.
+* My aunt [v:sang] at the party.
+* They [v:found] a secret door.
+* It [v:was raining] all morning.
+
+A verb can tell you when something happens. {1}Today, I play. {2}Yesterday, I played. {3}“Played” is in the past tense. It’s already happened.
+:: ⚽
+- {1}Today I [v:play].
+- {2}Yesterday I [v:played|past tense]{3}.
+
+Lots of verbs just add E D. {1}Jumped. {2}Cooked. {3}Laughed.
+# {1}jump[+:ed]{1}
+# {2}cook[+:ed]{2}
+# {3}laugh[+:ed]{3}
+
+But some change completely. {1}Run turns into ran. {2}Take turns into took. {3}Find turns into found.
+# {1}run → [v:ran]
+# {2}take → [v:took]
+# {3}find → [v:found]
+
+If you’re not sure, try it after “yesterday”. {1}Yesterday, I taked a photo. That sounds wrong. {2}Yesterday, I took a photo. That’s it.
+:: 📷
+✗ {1}Yesterday I [x:taked]{1} a photo.
+✓ {2}Yesterday I [v:took]{2} a photo.
+
+The little word can tell you as well. {1}They are laughing. That’s now. {2}They were laughing. That’s the past.
+:: 😂>shake{1}
+- {1}They [v:are] laughing. [d:now]{1}
+- {2}They [v:were] laughing. [a:past]{2}
+
+== g3-perfect | When to use has and have
+! The present perfect is has or have, and then a verb: I have finished. It has already happened, and it still matters now.
+? Look for has or have just before another verb. Use has for he, she, it or one person, and have for I, you, we and they.
+* I [v:have lost] my library book.
+* She [v:has painted] her bedroom.
+* We [v:have been] to Scotland twice.
+* The bus [v:has gone].
+* They [v:have taken] the last two seats.
+
+Somebody’s been busy. {1}I have baked a cake. {2}“Have”, and then a verb. That’s called the present perfect.
+:: 🎂
+- {1}I [v:have baked|present perfect]{2} a cake.
+
+It’s for something that’s already happened, but still matters now. The cake is ready, and you can have a slice.
+:: 👩‍🍳 | 🎂 | 😋
+
+Use “have” with I, you, we and they. {1}We have baked a cake. Use “has” with he, she and it, or one person. {2}Tom has baked a cake.
+- {1}We [n:have]{1} baked a cake.
+- {2}Tom [a:has]{2} baked a cake.
+
+Some verbs change after has or have. {1}I took it. {2}I have taken it. {3}I sang it. {4}I have sung it.
+- {1}I [v:took] it.
+- {2}I have [v:taken] it.
+- {3}I [v:sang] it.
+- {4}I have [v:sung] it.
+
+So it isn’t {1}“I have took”. It’s {2}“I have taken”.
+✗ {1}I have [x:took]{1} your pen.
+✓ {2}I have [v:taken]{2} your pen.
+
+== g3-standard | We were, not we was
+! Standard English is what we use in writing. I, he, she and it go with was. You, we and they go with were.
+? Did, saw and went work by themselves. Done, seen and gone need has or have in front.
+* The boys [v:were] late for lunch.
+* My hamster [v:was] asleep.
+* I [v:saw] a shooting star.
+* I [v:have seen] three of them.
+* We haven’t got [v:any] bread.
+
+Everybody talks in their own way, and that’s fine. But when we write, we use standard English. Here are the bits people mix up.
+:: 💬 talking | ✏️ writing
+
+First, was and were. {1}I was, he was, she was, it was. {2}You were, we were, they were.
+# {1}I, he, she, it [v:was]{1}
+# {2}you, we, they [n:were]{2}
+
+So it isn’t {1}“the boys was late”. The boys means they. {2}It’s “the boys were late”.
+✗ {1}The boys [x:was]{1} late.
+✓ {2}The boys [n:were]{2} late.
+
+Next, did and done. {1}“Did” works by itself. {2}“Done” needs a helper, which is has or have.
+- {1}I [v:did]{1} it.
+- {2}I [n:have] [v:done]{2} it.
+
+Saw and seen are just the same. {1}I saw it. {2}I have seen it.
+- {1}I [v:saw]{1} it.
+- {2}I [n:have] [v:seen]{2} it.
+
+Last of all, one “no” is enough. {1}We haven’t got no bread. {2}We haven’t got any bread.
+:: 🍞
+✗ {1}We haven’t got [x:no]{1} bread.
+✓ {2}We haven’t got [v:any]{2} bread.
+
+== g3-sentences | Where a sentence starts and stops
+! A sentence starts with a capital letter and ends with a full stop, a question mark or an exclamation mark.
+? Read it out loud. Where your voice stops, there’s the end. Then check for names, places, days, months and the word I.
+* [v:T]he shop opens at nine[v:.]
+* [v:C]an [v:S]ophie come too[v:?]
+* [v:O]n [v:T]uesday, [v:I] have a swimming lesson[v:.]
+* [v:M]y cousins live in [v:P]aris[v:.]
+
+Here are some words. {1}My dog barks he hates the postman. It’s a muddle. Where does the first sentence stop?
+:: 🐕>shake{1} | 📮
+- {1}my dog barks he hates the postman
+
+A sentence starts with a capital letter and ends with a full stop. {1}My dog barks. {2}He hates the postman. That’s two sentences.
+:: 🐕 | 📮
+- {1}[v:M]{1}y dog barks[v:.]{1}
+- {2}[v:H]{2}e hates the postman[v:.]{2}
+
+If it’s asking something, use a question mark. {1}Is he friendly? For a strong feeling, you can use an exclamation mark. {2}He ate my sandwich!
+:: 🥪
+- {1}Is he friendly[v:?]{1}
+- {2}He ate my sandwich[v:!]{2}
+
+Names have capital letters, wherever they are. {1}People. {2}Places. {3}Days. {4}And months.
+# {1}[n:G]race
+# {2}[n:P]aris
+# {3}[n:T]uesday
+# {4}[n:M]arch
+
+And the word “I” is always a capital. {1}Grace and I went to Paris in March.
+:: 🗼
+- {1}[v:G]race and [v:I]{1} went to [v:P]aris in [v:M]arch.
+
+== g3-speech | How to use speech marks
+! Speech marks go round the exact words that someone says, with the comma, question mark or full stop inside them.
+? Ask “What words came out of their mouth?” Put speech marks round just those words.
+* [v:“]I’m hungry[v:,”] said Max.
+* [v:“]Is it my turn[v:?”] asked Lily.
+* Mum said[v:,] [v:“D]inner’s ready[v:.”]
+* [v:“]Look out[v:!”] yelled the driver.
+
+Grace is talking. {1}I found a tooth, said Grace. What words came out of her mouth? {2}I found a tooth.
+:: 👧 | 🦷
+- {1}[a:I found a tooth]{2} said Grace.
+
+Speech marks go round just those words. {1}They open before the first word, {2}and they close after the last one.
+:: 👧 | 🦷
+- [+:“]{1}I found a tooth[+:,]{3}[+:”]{2} said Grace.
+
+& And just before they close, {3}there’s a comma, because the sentence carries on.
+
+If someone’s asking, {1}the question mark goes inside instead. {2}“Whose tooth is it?” asked Dad.
+:: 👨 | 🦷
+- {1}“Whose tooth is it[v:?]{1}” asked Dad.
+
+If the talking comes second, {1}put a comma first. {2}Then open the speech marks, {3}and start with a capital letter.
+:: 👧 | 🦷
+- Grace said[+:,]{1} [+:“]{2}[v:M]{3}aybe it’s a shark’s[+:.]{4}[+:”]{4}
+
+& {4}And the full stop goes inside the speech marks, too.
+
+== g3-short | Apostrophes for missing letters
+! When two words are squashed into one, an apostrophe goes where the letters are missing.
+? Write out both words. Cross out the letters you don’t say. The apostrophe goes right there.
+* is not → is[v:n’t]
+* I am → I[v:’m]
+* we will → we[v:’ll]
+* they are → they[v:’re]
+* what is → what[v:’s]
+
+When we talk, we squash words together. {1}Do not {2}turns into don’t.
+# {1}do n[x:o]{3}t
+# {2}don[+:’]{4}t
+
+& A letter has gone missing. {3}It’s the O in “not”. {4}So the apostrophe goes exactly where the O was.
+
+Here are some more. {1}I am, I’m. {2}We will, we’ll. {3}She is, she’s.
+# {1}I [x:a]m → I[v:’]m
+# {2}we [x:wi]ll → we[v:’]ll
+# {3}she [x:i]s → she[v:’]s
+
+It doesn’t go where the two words join. {1}This one’s wrong. {2}This one’s right. The O was between the N and the T.
+✗ {1}is[x:’]{1}nt
+✓ {2}isn[v:’]{2}t
+
+There’s one odd one. {1}Will not {2}turns into won’t. You just have to learn that one.
+# {1}will not
+# {2}won[v:’]t
+
+== g3-own | Apostrophes for owning
+! For one owner, add ’s. For lots of owners ending in s, just add the apostrophe. If they don’t end in s, add ’s.
+? Write who owns it first, and leave it alone. Then add the apostrophe after it.
+* the witch[v:’s] broom
+* my uncle[v:’s] van
+* the three pigs[v:’] houses
+* the women[v:’s] race
+* Two cats sat on the wall. (Nobody owns anything.)
+
+This hat belongs to one wizard. {1}So it’s the wizard’s hat. {2}Add an apostrophe, and then an S.
+:: 🧙 | 🎩
+# {1}the wizard[+:’s]{2} hat
+
+Now there are two wizards, and they share a cave. {1}“Wizards” already ends in S. {2}So just add an apostrophe, after the S.
+:: 🧙 | 🧙 | 🪨
+# {1}the wizard[a:s]{1}[+:’]{2} cave
+
+Some words for more than one don’t end in S. {1}Women. {2}So add an apostrophe and an S. The women’s race.
+:: 🏃‍♀️>run{1} | 🏃‍♀️>run{1}
+# {1}the women[+:’s]{2} race
+
+So look at where the apostrophe is. {1}One wizard’s hats. {2}Lots of wizards’ hats. {3}What comes before it is who owns them.
+- {1}the [n:wizard]{3}’s hats [d:one wizard]{1}
+- {2}the [n:wizards]{3}’ hats [d:lots of wizards]{2}
+
+Don’t add one just because there’s more than one thing. {1}Three hats. Nobody owns anything, {2}so there’s no apostrophe.
+:: 🎩 | 🎩 | 🎩
+✗ {1}three hat[x:’]{1}s
+✓ {2}three hats
+
+== g3-commas | Commas in a list
+! Put a comma between the things in a list. Use “and” before the last one, usually with no comma.
+? Imagine saying “and” between every two things. Each “and” turns into a comma, except the last.
+* I can see ducks[v:,] swans [n:and] geese.
+* Dad bought nails[v:,] glue[v:,] wood [n:and] paint.
+* My room is small[v:,] warm [n:and] messy.
+* We sang[v:,] danced [n:and] laughed.
+
+I’m packing for the beach. {1}A towel and a bucket and a spade and a hat. That’s too many ands.
+:: 🏖️ | 🪣 | 👒
+- {1}a towel [x:and]{1} a bucket [x:and]{1} a spade and a hat
+
+Use commas instead. {1}I packed a towel, {2}a bucket, {3}a spade {4}and a hat.
+:: 🏖️ | 🪣 | 👒
+- I packed a towel[+:,]{2} a bucket[+:,]{3} a spade [n:and]{4} a hat.
+
+& The last two things have “and” between them, so they don’t usually need a comma as well.
+
+Be careful at the start. {1}There’s no comma before the first thing. {2}The list hasn’t started yet.
+✗ {1}I packed[x:,]{1} a towel, a hat and a book.
+✓ {2}I packed a towel, a hat and a book.
+
+A list can be things you did, as well. {1}We swam, {2}dug, {3}paddled {4}and slept.
+:: 🏊 | 🏰 | 😴
+- {1}We swam[+:,]{2} dug[+:,]{3} paddled [n:and]{4} slept.
+
+== g3-families | What is a word family?
+! Words in a family share a root, which is the part they’re built from, and their meanings are linked.
+? Ask two questions. Do they share some letters? Do they share a meaning? It has to be yes to both.
+* [n:play], [n:play]er, [n:play]ful, re[n:play]
+* [n:farm], [n:farm]er, [n:farm]yard
+* [n:colour], [n:colour]ful, dis[n:colour]ed
+* [n:electr]ic, [n:electr]ician, [n:electr]icity
+
+Words have families, just like people. {1}Help. {2}Helper. {3}Helpful. {4}Unhelpful.
+# {1}[n:help]{5}
+# {2}[n:help]{5}er
+# {3}[n:help]{5}ful
+# {4}un[n:help]{5}ful
+
+& Can you see the part that’s the same? {5}Help. That’s called the root.
+
+The meanings go together as well. {1}A helper is someone who helps. {2}Someone unhelpful doesn’t help at all.
+- {1}[n:help]er: someone who helps
+- {2}un[n:help]ful: no help at all
+
+Sometimes the spelling changes a little. {1}Please. {2}Pleasant. {3}Pleasure. They’re all about being pleased.
+:: 😊
+# {1}[n:pleas]e
+# {2}[n:pleas]ant
+# {3}[n:pleas]ure
+
+Watch out for words that only look alike. {1}An ear is on your head. {2}The earth is what you stand on. {3}Their meanings aren’t linked, so they’re not family.
+:: 👂 ear{1} | 🌍 earth{2}
+✗ {3}ear and earth
+
+So ask two questions. {1}Do they share some letters? {2}And do they share a meaning? You need a yes to both.
+✓ {1}Do they share some letters?
+✓ {2}Do they share a meaning?
+
+== g3-prefixes | What is a prefix?
+! A prefix is a few letters put on the front of a word, and it changes what the word means.
+? Cover the prefix and read the word that’s left. Then add what the prefix means.
+* [v:un]lucky: not lucky
+* [v:dis]like: not like
+* [v:re]build: build again
+* [v:mis]behave: behave badly
+* [v:sub]way: a way under the road
+
+A prefix goes on the front of a word, and changes what it means. {1}Happy. {2}Unhappy. That’s the opposite.
+:: 😀 happy{1} | 😢 unhappy{2}
+# {1}[+:un]{2}happy
+
+Each one means something. {1}“Un” and “dis” mean not. {2}“Re” means again. {3}“Mis” means wrongly.
+# {1}[v:un]{1} [v:dis]{1} not
+# {2}[v:re]{2} again
+# {3}[v:mis]{3} wrongly
+
+And here are three more. {1}“Sub” means under. {2}“Super” means above, or more than. {3}“Anti” means against.
+# {1}[v:sub]{1} under
+# {2}[v:super]{2} above, more than
+# {3}[v:anti]{3} against
+
+So you can work out words you’ve never met. {1}Replay means play again. {2}Misspell means spell wrongly.
+# {1}[v:re]play: play again
+# {2}[v:mis]spell: spell wrongly
+
+“In” can mean not, as well. {1}Invisible. But it changes in front of some letters, to make it easier to say. {2}Imperfect.
+# {1}[v:in]{1}visible
+# {2}[v:im]{2}perfect
+
+The word itself doesn’t change. {1}“Dis” and “obey” {2}make “disobey”.
+# {1}[v:dis] + obey
+# {2}[v:dis]obey

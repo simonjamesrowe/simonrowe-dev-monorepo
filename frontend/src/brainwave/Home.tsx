@@ -99,7 +99,7 @@ function TopicCard({ topic: { subject, key, name } }: { topic: Topic }) {
   const spelling = useStartRound()
   const maths = useStartSkills('maths')
   const grammar = useStartSkills('grammar')
-  const film = subject === 'MATHS' && filmOf(key)
+  const film = filmOf(key)
   const go = () => {
     if (subject === 'SPELLING') spelling.mutate({ pattern: key })
     else (subject === 'MATHS' ? maths : grammar).mutate({ skill: key })

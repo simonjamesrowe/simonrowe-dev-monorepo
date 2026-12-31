@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 
+import { hush } from './sounds'
+
 /**
  * One audio element for the whole app: Safari only lets an element play by itself after it has
  * been played by a click, so making a new one for each word would silence every word.
@@ -10,6 +12,7 @@ let turn = 0
 export function stopSound() {
   turn++
   element?.pause()
+  hush()
 }
 
 function sound() {

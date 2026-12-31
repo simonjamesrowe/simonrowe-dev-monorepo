@@ -122,14 +122,43 @@ shown, then covered as soon as typing starts.
 
 ## The films
 
-Ten, for what is easier seen than read. Each is under a minute, and is offered beside its skill on the maths page,
-and at the end of a round where that skill went wrong. There is no video file: `FilmArt.tsx` draws the picture in time with a recording, so it is
-sharp at any size and the words are always on screen.
+Fifty-six, all under a minute: one for every grammar skill, and ten for the maths that is easier seen
+than read. There is no video file. The picture is drawn in time with a recording, so it is sharp at any
+size and the words are always on screen.
 
-- `films/scripts.json` is what is said and shown. After changing it, run
-  `node frontend/src/brainwave/films/make-voices.mjs` with the Google voice key set. It
-  records only the films whose words changed, and writes when each scene starts to `cues.json`.
+**When a child sees one:**
+
+- **Before their first question ever on that skill.** `SkillGame.Question.fresh` is true until there is a
+  `SkillProgress` for it. The round waits, and they can go straight to the question.
+- **Whenever they press Explain this** beside a question. What they have typed is kept, and nothing is sent.
+- Beside the skill on its subject's page, and at the end of a round where it went wrong.
+- Never in a test or a timed paper.
+
+A grown-up can watch any of them from the Curriculum page (`/grown-ups/films/<skill>`).
+
+**What they are made from**, in `frontend/src/brainwave/films/`:
+
+- Grammar is written out in `lessons-3-4.txt` and `lessons-5-6.txt`: what is said, what is on the board,
+  which words light up and when, and the rule, the trick and the extra examples shown underneath. The
+  format is described on `lessonText.ts`. `LessonBoard.tsx` draws it.
+- Maths is `scripts.json` for the words and `FilmArt.tsx` for the drawing.
+- After changing what is said, run `node frontend/src/brainwave/films/make-voices.mjs` with the Google
+  voice key set. It records only the films whose words changed, and writes when each scene starts to
+  `cues.json`. Google allows so many requests a minute, so it waits and tries again when told to.
+- Changing only what is on the board needs no recording.
 - The recordings ship with the app, so playing one spends none of the monthly characters.
+
+**A new grammar skill needs a film**, and a film's sentences must not be ones the game asks about.
+`films.test.tsx` reads the question files and fails on either.
+
+## Tunes and stars
+
+- `sounds.ts` makes the tunes in the browser. There are no sound files. A right answer is bells going up,
+  starting a note higher with each question. A wrong one is low, round and quiet, on purpose: it must
+  not sound like a buzzer. Asking to be shown is met with silence, and so is every answer in a test.
+- A tune stops the moment a word is spoken (`stopSound` calls `hush`), so it never covers a spelling.
+- The bell at the top of the page turns the tunes off on that laptop. It does not touch the spoken words.
+- `Cheer.tsx` is the stars, and is still for someone whose laptop asks for less movement.
 
 ## SATs practice
 
