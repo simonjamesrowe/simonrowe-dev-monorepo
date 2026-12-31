@@ -10,6 +10,7 @@ import { plural, tutorNote } from '../text'
 import type { CourseProgress, Family, FamilyChild, Progress } from '../types'
 import { Loading, Problem } from '../ui'
 import { shortDay, useChildTabs, useFamilyApi } from './family'
+import { SendPraise } from './SendPraise'
 
 export function ProgressPage({ family }: { family: Family }) {
   const api = useFamilyApi()
@@ -18,7 +19,8 @@ export function ProgressPage({ family }: { family: Family }) {
   return (
     <>
       <div className="bw-row"><h1 className="bw-h1 bw-grow">How {child.nickname} is getting on</h1>{tabs}</div>
-      <Actions key={`actions-${child.id}`} child={child} />
+      <Actions key={`actions-${child.id}`} child={child} canSave={family.owned !== null} />
+      <SendPraise key={`praise-${child.id}`} child={child} />
       {progress.data
         ? <Shown key={child.id} child={child} progress={progress.data} />
         : progress.error ? <Problem error={progress.error} onRetry={() => void progress.refetch()} /> : <Loading />}
@@ -96,7 +98,7 @@ function Shown({ child, progress }: { child: FamilyChild; progress: Progress }) 
 }
 
 /** Opens the game as the child would see it, and saves everything held about them. */
-function Actions({ child }: { child: FamilyChild }) {
+function Actions({ child, canSave }: { child: FamilyChild; canSave: boolean }) {
   const api = useFamilyApi()
   const navigate = useNavigate()
   const trying = useMutation({
@@ -122,7 +124,7 @@ function Actions({ child }: { child: FamilyChild }) {
       <div className="bw-row bw-actions">
         <button type="button" className="bw-btn" disabled={trying.isPending} onClick={() => trying.mutate()}>See what {child.nickname} sees</button>
         <span className="bw-soft bw-grow">Play anything you like. It’s a copy, so {child.nickname}’s words, points and league stay as they are.</span>
-        <button type="button" className="bw-btn bw-btn--line" disabled={saving.isPending} onClick={() => saving.mutate()}>Download {child.nickname}’s data</button>
+        {canSave && <button type="button" className="bw-btn bw-btn--line" disabled={saving.isPending} onClick={() => saving.mutate()}>Download {child.nickname}’s data</button>}
       </div>
       {failed && <Problem error={failed} />}
     </>

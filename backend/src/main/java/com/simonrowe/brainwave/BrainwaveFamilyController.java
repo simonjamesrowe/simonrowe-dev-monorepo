@@ -12,13 +12,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -86,81 +85,85 @@ public class BrainwaveFamilyController {
   }
 
   @GetMapping
-  public FamilyView family(@AuthenticationPrincipal final Jwt jwt) {
-    return families.view(jwt.getSubject());
+  public FamilyView family(@RequestAttribute final GrownUp grownUp) {
+    return families.view(grownUp);
   }
 
+  @OwnerOnly
   @PutMapping("/reminder")
-  public FamilyView reminder(@AuthenticationPrincipal final Jwt jwt,
+  public FamilyView reminder(@RequestAttribute final GrownUp grownUp,
       @RequestBody final Reminder request) {
-    families.setReminderEmail(jwt.getSubject(), request.email());
-    return families.view(jwt.getSubject());
+    families.setReminderEmail(grownUp.familyId(), request.email());
+    return families.view(grownUp);
   }
 
+  @OwnerOnly
   @PostMapping("/children")
-  public FamilyView addChild(@AuthenticationPrincipal final Jwt jwt,
+  public FamilyView addChild(@RequestAttribute final GrownUp grownUp,
       @RequestBody final ChildDetails request) {
-    families.addChild(jwt.getSubject(), request);
-    return families.view(jwt.getSubject());
+    families.addChild(grownUp.familyId(), request);
+    return families.view(grownUp);
   }
 
   @PutMapping("/children/{id}")
-  public FamilyView changeChild(@AuthenticationPrincipal final Jwt jwt,
+  public FamilyView changeChild(@RequestAttribute final GrownUp grownUp,
       @PathVariable final String id, @RequestBody final ChildDetails request) {
-    families.changeChild(jwt.getSubject(), id, request);
-    return families.view(jwt.getSubject());
+    families.changeChild(grownUp.familyId(), id, request);
+    return families.view(grownUp);
   }
 
   /** Lets a child choose new secret pictures, for when they forget. */
   @DeleteMapping("/children/{id}/pictures")
-  public FamilyView forgetPictures(@AuthenticationPrincipal final Jwt jwt,
+  public FamilyView forgetPictures(@RequestAttribute final GrownUp grownUp,
       @PathVariable final String id) {
-    families.forgetPictures(jwt.getSubject(), id);
-    return families.view(jwt.getSubject());
+    families.forgetPictures(grownUp.familyId(), id);
+    return families.view(grownUp);
   }
 
   /** Removes a child and everything about them. There is no undo. */
+  @OwnerOnly
   @DeleteMapping("/children/{id}")
-  public FamilyView removeChild(@AuthenticationPrincipal final Jwt jwt,
+  public FamilyView removeChild(@RequestAttribute final GrownUp grownUp,
       @PathVariable final String id) {
-    families.removeChild(jwt.getSubject(), id);
-    return families.view(jwt.getSubject());
+    families.removeChild(grownUp.familyId(), id);
+    return families.view(grownUp);
   }
 
   @GetMapping("/children/{id}/progress")
-  public Progress progress(@AuthenticationPrincipal final Jwt jwt,
+  public Progress progress(@RequestAttribute final GrownUp grownUp,
       @PathVariable final String id) {
-    return families.progress(jwt.getSubject(), id);
+    return families.progress(grownUp.familyId(), id);
   }
 
   /** The curriculum for the child's years, and how far through it they are. */
   @GetMapping("/children/{id}/curriculum")
-  public Curriculum curriculum(@AuthenticationPrincipal final Jwt jwt,
+  public Curriculum curriculum(@RequestAttribute final GrownUp grownUp,
       @PathVariable final String id) {
-    return families.curriculum(jwt.getSubject(), id);
+    return families.curriculum(grownUp.familyId(), id);
   }
 
   /** Asks the child to practise something next. With no subject, lets it go. */
   @PutMapping("/children/{id}/topic")
-  public FamilyView topic(@AuthenticationPrincipal final Jwt jwt, @PathVariable final String id,
+  public FamilyView topic(@RequestAttribute final GrownUp grownUp, @PathVariable final String id,
       @RequestBody final NewTopic request) {
-    families.setTopic(jwt.getSubject(), id, request.subject(), request.key());
-    return families.view(jwt.getSubject());
+    families.setTopic(grownUp.familyId(), id, request.subject(), request.key());
+    return families.view(grownUp);
   }
 
   /** Signs the grown-up in to a copy of the game as the child has it, for trying it out. */
   @PostMapping("/children/{id}/try")
-  public DeviceToken tryAs(@AuthenticationPrincipal final Jwt jwt, @PathVariable final String id) {
-    return new DeviceToken(trials.start(families.child(jwt.getSubject(), id)));
+  public DeviceToken tryAs(@RequestAttribute final GrownUp grownUp, @PathVariable final String id) {
+    return new DeviceToken(trials.start(families.child(grownUp.familyId(), id), grownUp.id()));
   }
 
   /** Everything held about a child, to keep. */
+  @OwnerOnly
   @GetMapping("/children/{id}/download")
-  public ResponseEntity<byte[]> download(@AuthenticationPrincipal final Jwt jwt,
+  public ResponseEntity<byte[]> download(@RequestAttribute final GrownUp grownUp,
       @PathVariable final String id) {
     return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/zip"))
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment")
-        .body(download.of(families.child(jwt.getSubject(), id)));
+        .body(download.of(families.child(grownUp.familyId(), id)));
   }
 
   /** Reads a photo of the spelling book. It is not kept, and adding the words is separate. */
@@ -178,20 +181,20 @@ public class BrainwaveFamilyController {
   }
 
   @PostMapping("/children/{id}/words")
-  public FamilyView addWords(@AuthenticationPrincipal final Jwt jwt,
+  public FamilyView addWords(@RequestAttribute final GrownUp grownUp,
       @PathVariable final String id, @RequestBody final WordList request) {
-    families.addWords(jwt.getSubject(), id, request.words());
-    return families.view(jwt.getSubject());
+    families.addWords(grownUp.familyId(), id, request.words());
+    return families.view(grownUp);
   }
 
   @GetMapping("/words")
-  public List<WordView> wordsToCheck(@AuthenticationPrincipal final Jwt jwt) {
-    return words.toHear(families.family(jwt.getSubject()).id()).stream().map(WordView::of)
+  public List<WordView> wordsToCheck(@RequestAttribute final GrownUp grownUp) {
+    return words.toHear(grownUp.familyId()).stream().map(WordView::of)
         .toList();
   }
 
   @PutMapping("/words/{id}")
-  public List<WordView> check(@AuthenticationPrincipal final Jwt jwt,
+  public List<WordView> check(@RequestAttribute final GrownUp grownUp,
       @PathVariable final String id, @RequestBody final Checked request) {
     final Word word = words.find(id).orElseThrow(() ->
         new ResponseStatusException(HttpStatus.NOT_FOUND, "No such word"));
@@ -212,7 +215,7 @@ public class BrainwaveFamilyController {
     } else {
       throw BrainwaveFamilyService.bad("That cannot be done to this word");
     }
-    return wordsToCheck(jwt);
+    return wordsToCheck(grownUp);
   }
 
   @GetMapping("/clips/{file}")
@@ -221,16 +224,16 @@ public class BrainwaveFamilyController {
   }
 
   @PostMapping("/devices")
-  public DeviceToken addDevice(@AuthenticationPrincipal final Jwt jwt,
+  public DeviceToken addDevice(@RequestAttribute final GrownUp grownUp,
       @RequestBody final NewDevice request) {
-    return new DeviceToken(sessions.addDevice(families.family(jwt.getSubject()).id(),
+    return new DeviceToken(sessions.addDevice(grownUp.familyId(),
         BrainwaveFamilyService.label(request.label())));
   }
 
   @DeleteMapping("/devices/{id}")
-  public FamilyView removeDevice(@AuthenticationPrincipal final Jwt jwt,
+  public FamilyView removeDevice(@RequestAttribute final GrownUp grownUp,
       @PathVariable final String id) {
-    sessions.removeDevice(families.family(jwt.getSubject()).id(), id);
-    return families.view(jwt.getSubject());
+    sessions.removeDevice(grownUp.familyId(), id);
+    return families.view(grownUp);
   }
 }

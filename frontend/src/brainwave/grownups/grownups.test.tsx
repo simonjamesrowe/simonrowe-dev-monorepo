@@ -23,7 +23,7 @@ const child = (over: Partial<FamilyChild> = {}): FamilyChild => ({
 })
 const NONE = { skills: { strands: [], got: 0, total: 29, testSize: 8 }, mistakes: [] }
 const FAMILY: Family = {
-  reminderEmail: null, children: [child(), child({ id: 'zig', nickname: 'Ziggy', mascot: 'owl', year: 6, scanDay: 'MONDAY' })],
+  owned: { reminderEmail: null, name: null, helpers: [], feedback: [] }, children: [child(), child({ id: 'zig', nickname: 'Ziggy', mascot: 'owl', year: 6, scanDay: 'MONDAY' })],
   devices: [], voiceReady: true, voiceCharacters: 1200, voiceLimit: 200000,
 }
 
@@ -31,6 +31,7 @@ function open(path: string, over: Partial<Record<keyof FamilyApi, unknown>> = {}
   const api = {
     family: vi.fn().mockResolvedValue(family),
     progress: vi.fn().mockResolvedValue({ need: 0, got: 0, shiny: 0, days: [], mistakes: [], maths: NONE, grammar: NONE, papers: [], reading: { read: 0, finished: 0, weeksLeft: 5, skills: [], mistakes: [] } }),
+    praise: vi.fn().mockResolvedValue([]),
     addWords: vi.fn().mockResolvedValue(family),
     ...over,
   } as unknown as FamilyApi
@@ -235,10 +236,16 @@ describe('signing in', () => {
     expect(loginWithRedirect).toHaveBeenCalledWith({ appState: { returnTo: '/grown-ups/scan' } })
   })
 
-  it('tells an account without the role that it cannot open the game', () => {
-    auth.current = { isLoading: false, isAuthenticated: true, user: { 'https://simonrowe.dev/roles': ['MEALS_USER'] } }
+  it('says which account was refused, and lets them change it', async () => {
+    const logout = vi.fn()
+    auth.current = { isLoading: false, isAuthenticated: true, user: { email: 'wrong@example.com' }, logout, getAccessTokenSilently: async () => 'token' }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"message":"No"}', { status: 403 })))
     gate()
-    expect(screen.getByText('This account can’t open this game.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'This account can’t open this game' }, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.getByText('wrong@example.com')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(logout).toHaveBeenCalled()
+    vi.unstubAllGlobals()
   })
 })
 
@@ -356,4 +363,63 @@ it('sets a finishing time', async () => {
   await userEvent.selectOptions(screen.getByLabelText(/Stop playing at/), '19:30')
   await userEvent.click(screen.getAllByRole('button', { name: 'Save' })[0])
   expect(api.changeChild).toHaveBeenCalledWith('pip', expect.objectContaining({ stopsAt: '19:30' }))
+})
+
+describe('other grown-ups', () => {
+  const alex = { id: 'h1', name: 'Alex', email: 'alex@example.com', emailedOn: null, seenOn: null }
+  const owned = { reminderEmail: null, name: 'Robin', helpers: [alex], feedback: [{ name: 'Alex', text: 'More maths please.', day: '2026-12-31' }] }
+
+  it('lets one in, signed with the name used last time', async () => {
+    const addHelper = vi.fn().mockResolvedValue(FAMILY)
+    open('/grown-ups/settings', { addHelper }, { ...FAMILY, owned })
+    expect(await screen.findByText('More maths please.')).toBeInTheDocument()
+    expect(screen.getByText(/The email wasn’t sent. Hasn’t signed in yet/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Their name'), 'Sam')
+    await userEvent.type(screen.getByLabelText('The email address they use for CoParent'), 'sam@example.com')
+    await userEvent.click(screen.getByRole('button', { name: 'Add and email them' }))
+    expect(addHelper).toHaveBeenCalledWith({ name: 'Sam', email: 'sam@example.com', from: 'Robin' })
+  })
+
+  it('asks before removing one', async () => {
+    const removeHelper = vi.fn().mockResolvedValue(FAMILY)
+    open('/grown-ups/settings', { removeHelper }, { ...FAMILY, owned })
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove Alex' }))
+    expect(removeHelper).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, remove Alex' }))
+    expect(removeHelper).toHaveBeenCalledWith('h1')
+  })
+
+  it('does not offer a helper what only the owner can do', async () => {
+    open('/grown-ups/settings', {}, { ...FAMILY, owned: null })
+    await userEvent.click(await screen.findByRole('button', { name: 'Change Pip' }))
+    expect(screen.getByRole('button', { name: 'Let Pip choose new secret pictures' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Set up this laptop' })).toBeInTheDocument()
+    for (const name of ['Add a child', 'Remove Pip', 'Add and email them']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Weekly reminder' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Progress' }))
+    expect(await screen.findByRole('button', { name: 'See what Pip sees' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Download Pip’s data' })).not.toBeInTheDocument()
+  })
+
+  it('takes a helper’s feedback on the Help page, and asks the owner for none', async () => {
+    const sendFeedback = vi.fn().mockResolvedValue(undefined)
+    open('/grown-ups/help', { sendFeedback }, { ...FAMILY, owned: null })
+    await userEvent.type(await screen.findByLabelText(/What works/), 'It’s great')
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+    expect(await screen.findByText('Sent. Thank you.')).toBeInTheDocument()
+    expect(sendFeedback).toHaveBeenCalledWith('It’s great')
+    expect(screen.getByText('When they forget their pictures')).toBeInTheDocument()
+  })
+})
+
+it('sends a child a well done, and shows whether earlier ones were seen', async () => {
+  const sendPraise = vi.fn().mockResolvedValue([{ text: 'Well done, Pip!', signed: 'Grandma', seenOn: null }])
+  open('/grown-ups', { sendPraise, praise: vi.fn().mockResolvedValue([{ text: 'Keep going!', signed: 'Alex', seenOn: '2026-12-30' }]) })
+  expect(await screen.findByText('Seen Wed 30 Dec')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Write a message' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Well done, Pip!' }))
+  await userEvent.type(screen.getByLabelText('Sign it as Pip knows you'), 'Grandma')
+  await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+  expect(sendPraise).toHaveBeenCalledWith('pip', 'Well done, Pip!', 'Grandma')
+  expect(await screen.findByText('Not seen yet')).toBeInTheDocument()
 })

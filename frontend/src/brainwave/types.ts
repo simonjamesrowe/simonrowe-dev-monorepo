@@ -112,14 +112,34 @@ export interface FamilyChild {
   stopsAt: string | null
   topic: Topic | null
 }
+/** Another grown-up who has been let in. */
+export interface Helper {
+  id: string
+  name: string
+  email: string
+  /** The day they were last emailed. Null when no email has got through. */
+  emailedOn: string | null
+  seenOn: string | null
+}
 export interface Family {
-  reminderEmail: string | null
+  /** What only the owner sees. Null for a helper. */
+  owned: {
+    reminderEmail: string | null
+    /** How the owner signs emails to helpers, once they have sent one. */
+    name: string | null
+    helpers: Helper[]
+    feedback: { name: string; text: string; day: string }[]
+  } | null
   children: FamilyChild[]
   devices: { id: string; label: string; addedOn: string }[]
   voiceReady: boolean
   voiceCharacters: number
   voiceLimit: number
 }
+/** A "well done" as the grown-up who sent it sees it. */
+export interface SentPraise { text: string; signed: string; seenOn: string | null }
+/** One waiting for a child to see it. */
+export interface Praise { id: string; text: string; signed: string }
 export interface ChildDetails {
   nickname: string
   mascot: string

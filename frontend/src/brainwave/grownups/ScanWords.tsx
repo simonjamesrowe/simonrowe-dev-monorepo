@@ -18,7 +18,7 @@ export function ScanWords({ family }: { family: Family }) {
     <>
       <div className="bw-row"><h1 className="bw-h1 bw-grow">Scan this week’s words</h1>{tabs}</div>
       <p className="bw-lead">
-        {family.reminderEmail ? `We’ll email you on ${dayName(child.scanDay)} evening if ${child.nickname}’s week hasn’t been scanned.` : 'Add an email address in Settings to be reminded each week.'}
+        {!family.owned ? `${child.nickname}’s new words are due by ${dayName(child.scanDay)}.` : family.owned.reminderEmail ? `We’ll email you on ${dayName(child.scanDay)} evening if ${child.nickname}’s week hasn’t been scanned.` : 'Add an email address in Settings to be reminded each week.'}
       </p>
       {/* Keyed, so words read for one child can never be added to the other. */}
       <Week key={child.id} child={child} voiceReady={family.voiceReady} onReading={setReading} />

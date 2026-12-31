@@ -1,5 +1,7 @@
 package com.simonrowe.brainwave;
 
+import com.simonrowe.brainwave.Helpers.FeedbackView;
+import com.simonrowe.brainwave.Helpers.HelperView;
 import com.simonrowe.brainwave.skills.Skill;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -14,7 +16,6 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -47,13 +48,15 @@ public class BrainwaveFamilyService {
   private final StoryShelf shelf;
   private final PaperService papers;
   private final Trials trials;
+  private final Helpers helpers;
   private final Clock clock;
 
   public BrainwaveFamilyService(final BrainwaveMongo mongo, final WordLibrary words,
       final PlaySessions sessions, final VoiceAllowance allowance, final WordVoice voice,
       final BrainwaveProperties properties, final MathsGame maths,
       final GrammarGame grammar, final ReadingService reading, final StoryShelf shelf,
-      final PaperService papers, final Trials trials, final Clock clock) {
+      final PaperService papers, final Trials trials, final Helpers helpers,
+      final Clock clock) {
     this.mongo = mongo.template();
     this.words = words;
     this.sessions = sessions;
@@ -66,6 +69,7 @@ public class BrainwaveFamilyService {
     this.shelf = shelf;
     this.papers = papers;
     this.trials = trials;
+    this.helpers = helpers;
     this.clock = clock;
   }
 
@@ -86,8 +90,17 @@ public class BrainwaveFamilyService {
   public record DeviceView(String id, String label, String addedOn) {
   }
 
-  /** The family page. */
-  public record FamilyView(String reminderEmail, List<ChildView> children,
+  /** What only the owner sees: where reminders go, and the other grown-ups and their feedback. */
+  public record Owned(String reminderEmail, String name, List<HelperView> helpers,
+      List<FeedbackView> feedback) {
+  }
+
+  /**
+   * The family page.
+   *
+   * @param owned null for a helper
+   */
+  public record FamilyView(Owned owned, List<ChildView> children,
       List<DeviceView> devices, boolean voiceReady, long voiceCharacters,
       long voiceLimit) {
   }
@@ -142,18 +155,10 @@ public class BrainwaveFamilyService {
       String stopsAt) {
   }
 
-  /** The grown-up's family, made the first time they open the app. */
-  Family family(final String subject) {
-    // One database update, so two tabs opened together still make one family.
-    return mongo.findAndModify(Query.query(Criteria.where("ownerSubject").is(subject)),
-        new Update().setOnInsert("_id", UUID.randomUUID().toString())
-            .setOnInsert("createdAt", clock.instant()),
-        FindAndModifyOptions.options().upsert(true).returnNew(true), Family.class);
-  }
-
-  FamilyView view(final String subject) {
-    final Family family = family(subject);
-    final List<ChildView> children = children(family).stream().map(child -> {
+  /** The family page. A helper is not shown the owner's address or the other grown-ups. */
+  FamilyView view(final GrownUp grownUp) {
+    final Family family = mongo.findById(grownUp.familyId(), Family.class);
+    final List<ChildView> children = childrenOf(family.id()).stream().map(child -> {
       final WordSet set = words.currentSet(child.id()).orElse(null);
       final Map<String, Word> held = set == null ? Map.of() : words.byIds(set.words());
       return new ChildView(child.id(), child.nickname(), child.mascot(), child.year(),
@@ -165,35 +170,33 @@ public class BrainwaveFamilyService {
     final List<DeviceView> devices = sessions.devices(family.id()).stream()
         .map(device -> new DeviceView(device.sessionId(), device.label(),
             device.createdAt().atZone(SchoolDay.LONDON).toLocalDate().toString())).toList();
-    return new FamilyView(family.reminderEmail(), children, devices,
+    final Owned owned = grownUp.owner() ? new Owned(family.reminderEmail(), family.ownerName(),
+        helpers.of(family.id()), helpers.feedback(family.id())) : null;
+    return new FamilyView(owned, children, devices,
         voice.configured(), allowance.charactersThisMonth(clock.instant()),
         properties.monthlyVoiceCharacters());
   }
 
-  void setReminderEmail(final String subject, final String email) {
-    final String cleaned = email == null || email.isBlank() ? null : email.strip();
-    if (cleaned != null && !cleaned.matches("[^@\\s]{1,64}+@[^@\\s]{1,190}+")) {
-      throw bad("That is not an email address");
-    }
-    mongo.updateFirst(WordLibrary.byId(family(subject).id()),
+  void setReminderEmail(final String familyId, final String email) {
+    final String cleaned = email == null || email.isBlank() ? null : address(email);
+    mongo.updateFirst(WordLibrary.byId(familyId),
         new Update().set("reminderEmail", cleaned), Family.class);
   }
 
-  String addChild(final String subject, final ChildDetails details) {
-    final Family family = family(subject);
-    if (children(family).size() >= MAX_CHILDREN) {
+  String addChild(final String familyId, final ChildDetails details) {
+    if (childrenOf(familyId).size() >= MAX_CHILDREN) {
       throw bad("That is as many children as one family can have");
     }
     check(details);
-    final Child child = new Child(UUID.randomUUID().toString(), family.id(),
+    final Child child = new Child(UUID.randomUUID().toString(), familyId,
         details.nickname().strip(), details.mascot(), details.year(),
         null, scanDay(details), clock.instant(), stopsAt(details), null);
     mongo.insert(child);
     return child.id();
   }
 
-  void changeChild(final String subject, final String childId, final ChildDetails details) {
-    final Child held = child(subject, childId);
+  void changeChild(final String familyId, final String childId, final ChildDetails details) {
+    final Child held = child(familyId, childId);
     check(details);
     // Only these fields, so pictures the child chooses at the same moment are not written over.
     final Update update = new Update().set("nickname", details.nickname().strip())
@@ -206,20 +209,20 @@ public class BrainwaveFamilyService {
   }
 
   /** Forgets the child's secret pictures, so they choose new ones the next time they play. */
-  void forgetPictures(final String subject, final String childId) {
-    mongo.updateFirst(WordLibrary.byId(child(subject, childId).id()),
+  void forgetPictures(final String familyId, final String childId) {
+    mongo.updateFirst(WordLibrary.byId(child(familyId, childId).id()),
         new Update().unset("pictureHash"), Child.class);
   }
 
-  void removeChild(final String subject, final String childId) {
-    final Child child = child(subject, childId);
-    trials.endAll(childrenOf(subject));
+  void removeChild(final String familyId, final String childId) {
+    final Child child = child(familyId, childId);
+    trials.endAll(childrenOf(familyId));
     ChildRecords.remove(mongo, child.id(), clock.instant());
   }
 
   /** Asks a child to practise one thing next, or lets it go when there is no subject. */
-  void setTopic(final String subject, final String childId, final Subject of, final String key) {
-    final Child child = child(subject, childId);
+  void setTopic(final String familyId, final String childId, final Subject of, final String key) {
+    final Child child = child(familyId, childId);
     final Update update = of == null ? new Update().unset("topic")
         : new Update().set("topic", new Child.Topic(of, key, topicName(child, of, key)));
     mongo.updateFirst(WordLibrary.byId(child.id()), update, Child.class);
@@ -237,8 +240,8 @@ public class BrainwaveFamilyService {
     return name.orElseThrow(() -> bad("That can’t be chosen for this child"));
   }
 
-  Curriculum curriculum(final String subject, final String childId) {
-    final Child child = child(subject, childId);
+  Curriculum curriculum(final String familyId, final String childId) {
+    final Child child = child(familyId, childId);
     final Map<String, Sticker> stickers = words.stickersOf(child.id()).stream()
         .collect(Collectors.toMap(Sticker::wordId, sticker -> sticker));
     final List<PatternView> spelling = words.patterns(child).stream().map(pattern -> {
@@ -251,17 +254,17 @@ public class BrainwaveFamilyService {
         reading.kinds(child));
   }
 
-  /** The child, only if they belong to this grown-up. */
-  Child child(final String subject, final String childId) {
+  /** The child, only if they belong to this family. */
+  Child child(final String familyId, final String childId) {
     final Child child = mongo.findById(childId, Child.class);
-    if (child == null || !child.familyId().equals(family(subject).id())) {
+    if (child == null || !child.familyId().equals(familyId)) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such child");
     }
     return child;
   }
 
-  void addWords(final String subject, final String childId, final List<String> texts) {
-    final Child child = child(subject, childId);
+  void addWords(final String familyId, final String childId, final List<String> texts) {
+    final Child child = child(familyId, childId);
     if (texts == null || texts.isEmpty() || texts.size() > WordSheetReader.MAX_WORDS) {
       throw bad("Add between 1 and " + WordSheetReader.MAX_WORDS + " words");
     }
@@ -273,8 +276,8 @@ public class BrainwaveFamilyService {
     words.addSet(child, texts);
   }
 
-  Progress progress(final String subject, final String childId) {
-    final Child child = child(subject, childId);
+  Progress progress(final String familyId, final String childId) {
+    final Child child = child(familyId, childId);
     final Map<String, Sticker> stickers = words.stickersOf(child.id()).stream()
         .collect(Collectors.toMap(Sticker::wordId, sticker -> sticker));
     final String from = SchoolDay.today(clock).minusDays(MISTAKE_DAYS).toString();
@@ -320,12 +323,8 @@ public class BrainwaveFamilyService {
     return (int) stickers.values().stream().filter(sticker -> sticker.state() == state).count();
   }
 
-  List<Child> childrenOf(final String subject) {
-    return children(family(subject));
-  }
-
-  private List<Child> children(final Family family) {
-    return mongo.find(Query.query(Criteria.where("familyId").is(family.id())), Child.class)
+  List<Child> childrenOf(final String familyId) {
+    return mongo.find(Query.query(Criteria.where("familyId").is(familyId)), Child.class)
         .stream().sorted(Comparator.comparing(Child::createdAt)).toList();
   }
 
@@ -366,6 +365,13 @@ public class BrainwaveFamilyService {
       throw bad("Give the laptop a name of up to " + MAX_LABEL + " letters");
     }
     return label.strip();
+  }
+
+  static String address(final String email) {
+    if (email == null || !email.strip().matches("[^@\\s]{1,64}+@[^@\\s]{1,190}+")) {
+      throw bad("That is not an email address");
+    }
+    return email.strip();
   }
 
   static ResponseStatusException bad(final String message) {

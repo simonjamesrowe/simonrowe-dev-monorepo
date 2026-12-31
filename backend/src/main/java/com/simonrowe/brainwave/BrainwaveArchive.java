@@ -4,6 +4,7 @@ import com.simonrowe.migration.changeunits.V076CreateBrainwave;
 import com.simonrowe.migration.changeunits.V077CreateBrainwaveMaths;
 import com.simonrowe.migration.changeunits.V078CreateBrainwaveReading;
 import com.simonrowe.migration.changeunits.V080CreateBrainwaveGrammarAndPapers;
+import com.simonrowe.migration.changeunits.V081CreateBrainwaveHelpers;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -25,7 +26,7 @@ public record BrainwaveArchive(MongoTemplate mongo, String mediaPath) {
   /** Every collection except the signed-in laptops: after a restore they are set up again. */
   public static final List<String> COLLECTIONS = Stream.of(V076CreateBrainwave.COLLECTIONS,
           V077CreateBrainwaveMaths.COLLECTIONS, V078CreateBrainwaveReading.COLLECTIONS,
-          V080CreateBrainwaveGrammarAndPapers.COLLECTIONS)
+          V080CreateBrainwaveGrammarAndPapers.COLLECTIONS, V081CreateBrainwaveHelpers.COLLECTIONS)
       .flatMap(List::stream)
       .filter(name -> !name.equals(PlaySession.COLLECTION)).toList();
 
@@ -42,8 +43,8 @@ public record BrainwaveArchive(MongoTemplate mongo, String mediaPath) {
    * Replaces the data with a backup's. A backup made before Brainwave existed has none, and
    * leaves what is here alone.
    *
-   * <p>A child removed since the backup was made would come back with it, so the list of removed
-   * children is added to the backup's own, never replaced by it, and they are removed again.
+   * <p>A child or a helper removed since the backup was made would come back with it, so the list
+   * of who was removed is added to the backup's own, never replaced by it, and they go again.
    */
   public void restore(final Map<String, List<Document>> backedUp) {
     if (backedUp.isEmpty()) {
@@ -63,5 +64,6 @@ public record BrainwaveArchive(MongoTemplate mongo, String mediaPath) {
     V077CreateBrainwaveMaths.createIndexes(mongo);
     V078CreateBrainwaveReading.createIndexes(mongo);
     V080CreateBrainwaveGrammarAndPapers.createIndexes(mongo);
+    V081CreateBrainwaveHelpers.createIndexes(mongo);
   }
 }

@@ -1,7 +1,7 @@
 import type {
   Album, Answered, ChildDetails, Course, Curriculum, Family, FamilyWord, Focus, Home, ListedStory, Paper, PaperKind,
-  PapersOverview, Player, Progress, ReadingAnswered, ReadingOverview, ReadingRound, ReadWord, RoundKind, RoundView,
-  SkillAnswered, SkillRound, SkillsOverview, StoryStatus, Topic, WholeStory,
+  PapersOverview, Player, Praise, Progress, ReadingAnswered, ReadingOverview, ReadingRound, ReadWord, RoundKind, RoundView,
+  SentPraise, SkillAnswered, SkillRound, SkillsOverview, StoryStatus, Topic, WholeStory,
 } from './types'
 
 export class BrainwaveError extends Error {
@@ -9,6 +9,10 @@ export class BrainwaveError extends Error {
     super(message)
   }
 }
+
+/** One more try when the server could not be reached or failed. A refusal would only be repeated. */
+export const tryAgain = (failures: number, error: Error) =>
+  failures < 1 && !(error instanceof BrainwaveError && error.status < 500)
 
 async function request(path: string, init: RequestInit): Promise<Response> {
   const response = await fetch(`/api/brainwave${path}`, init)
@@ -96,6 +100,8 @@ export function createPlayApi(token: string, onRefused: () => void) {
     answerPaper: async (id: string, position: number, typed: string) => {
       await call(`/play/papers/${encodeURIComponent(id)}/answers`, 'PUT', { position, typed })
     },
+    praise: () => json<Praise[]>('/play/praise'),
+    praiseSeen: async (id: string) => { await call(`/play/praise/${encodeURIComponent(id)}/seen`, 'POST') },
     finishPaper: (id: string) => json<Paper>(`/play/papers/${encodeURIComponent(id)}/finish`, 'POST'),
   }
 }
@@ -136,6 +142,12 @@ export function createFamilyApi(getToken: () => Promise<string>) {
     decideStory: (id: string, status: StoryStatus) => json<WholeStory>(story(id), 'PUT', { status }),
     takeOutQuestion: (id: string, number: number, leftOut: boolean) =>
       json<WholeStory>(`${story(id)}/questions/${number}`, 'PUT', { leftOut }),
+    praise: (id: string) => json<SentPraise[]>(`${child(id)}/praise`),
+    sendPraise: (id: string, text: string, signed: string) => json<SentPraise[]>(`${child(id)}/praise`, 'POST', { text, signed }),
+    addHelper: (helper: { name: string; email: string; from: string }) => json<Family>('/family/helpers', 'POST', helper),
+    emailHelper: (id: string) => json<Family>(`/family/helpers/${encodeURIComponent(id)}/email`, 'POST'),
+    removeHelper: (id: string) => json<Family>(`/family/helpers/${encodeURIComponent(id)}`, 'DELETE'),
+    sendFeedback: async (text: string) => { await call('/family/feedback', 'POST', { text }) },
     addDevice: (label: string) => json<{ token: string }>('/family/devices', 'POST', { label }),
     removeDevice: (id: string) => json<Family>(`/family/devices/${encodeURIComponent(id)}`, 'DELETE'),
   }

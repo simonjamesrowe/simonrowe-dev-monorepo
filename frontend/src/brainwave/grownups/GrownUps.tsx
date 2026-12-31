@@ -4,26 +4,27 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 
 import { AUTH0_AUDIENCE, AUTH0_CLIENT_ID, AUTH0_DOMAIN } from '../../config/auth'
-import { createFamilyApi } from '../api'
+import { BrainwaveError, createFamilyApi, tryAgain } from '../api'
 import { APP_NAME } from '../name'
 import { Loading, Problem } from '../ui'
 import { CheckWords } from './CheckWords'
 import { CurriculumPage } from './CurriculumPage'
 import { FilmForGrownUps } from './FilmForGrownUps'
 import { FamilyContext, useFamily } from './family'
+import { HelpPage } from './HelpPage'
 import { ProgressPage } from './ProgressPage'
 import { ScanWords } from './ScanWords'
 import { Settings } from './Settings'
 import { Stories, StoryCheck } from './Stories'
 
-const ROLES_CLAIM = 'https://simonrowe.dev/roles'
-const ADMIN_ROLE = 'DEV_PORTAL_ADMIN'
+/** Only this application's sign-ins say whose verified address they are, and take CoParent's passwords. */
+const CLIENT_ID = import.meta.env.VITE_COPARENT_AUTH0_CLIENT_ID || AUTH0_CLIENT_ID
 const BASE = '/grown-ups'
 
 /**
- * The grown-ups' pages, the only part of Brainwave that uses Auth0. They sign in with the main
- * site's application, as Meals does, because its token already carries the role the server checks.
- * That application's Allowed Callback URLs must list `<origin>/grown-ups`.
+ * The grown-ups' pages, the only part of Brainwave that uses Auth0. They sign in with CoParent's
+ * application, because the helpers already have accounts there. That application's Allowed
+ * Callback URLs must list `<origin>/grown-ups`.
  */
 export function GrownUps() {
   const navigate = useNavigate()
@@ -34,7 +35,7 @@ export function GrownUps() {
   return (
     <Auth0Provider
       domain={AUTH0_DOMAIN}
-      clientId={AUTH0_CLIENT_ID}
+      clientId={CLIENT_ID}
       authorizationParams={{
         redirect_uri: `${window.location.origin}${BASE}`,
         audience: AUTH0_AUDIENCE,
@@ -50,30 +51,27 @@ export function GrownUps() {
   )
 }
 
-/** Only so that a visitor without the role reads a sentence. The server refuses them regardless. */
+/** Asks for a sign-in. Whether the account may come in is for the server to say. */
 export function Gate() {
   const { isLoading, isAuthenticated, user, error, loginWithRedirect, logout, getAccessTokenSilently } = useAuth0()
   const { pathname } = useLocation()
   const api = useMemo(() => createFamilyApi(() => getAccessTokenSilently()), [getAccessTokenSilently])
   const [client] = useState(() => new QueryClient({
-    defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+    defaultOptions: { queries: { retry: tryAgain, refetchOnWindowFocus: false } },
   }))
   const signOut = () => { void logout({ logoutParams: { returnTo: window.location.origin } }) }
 
   if (isLoading) return <Loading />
-  const roles: unknown = user?.[ROLES_CLAIM]
-  if (!isAuthenticated || !Array.isArray(roles) || !roles.includes(ADMIN_ROLE)) {
+  if (!isAuthenticated) {
     return (
       <main className="bw-main bw-centre">
         <p className="bw-logo bw-logo--big">{APP_NAME}</p>
         <h1 className="bw-h1">Grown-ups</h1>
         <p className="bw-lead" role={error ? 'alert' : undefined}>
-          {error ? `Sign-in didn’t work: ${error.message}` : isAuthenticated ? 'This account can’t open this game.' : 'Sign in to scan words, see how they’re getting on, and set up a laptop.'}
+          {error ? `Sign-in didn’t work: ${error.message}` : 'Sign in to see how they’re getting on, scan words, and set up a laptop. Use the same account as for CoParent.'}
         </p>
         <div className="bw-row bw-row--middle">
-          {isAuthenticated
-            ? <button type="button" className="bw-btn" onClick={signOut}>Sign out</button>
-            : <button type="button" className="bw-btn" onClick={() => void loginWithRedirect({ appState: { returnTo: pathname } })}>Sign in</button>}
+          <button type="button" className="bw-btn" onClick={() => void loginWithRedirect({ appState: { returnTo: pathname } })}>Sign in</button>
           <Link className="bw-btn bw-btn--line" to="/">Back to the game</Link>
         </div>
       </main>
@@ -81,13 +79,30 @@ export function Gate() {
   }
   return (
     <QueryClientProvider client={client}>
-      <FamilyContext.Provider value={api}><Pages onSignOut={signOut} /></FamilyContext.Provider>
+      <FamilyContext.Provider value={api}><Pages email={user?.email} onSignOut={signOut} /></FamilyContext.Provider>
     </QueryClientProvider>
   )
 }
 
-export function Pages({ onSignOut }: { onSignOut: () => void }) {
+/** Signed in, but the server does not know them. Nearly always the wrong one of their accounts. */
+function Refused({ email, onSignOut }: { email?: string; onSignOut: () => void }) {
+  return (
+    <main className="bw-main bw-centre">
+      <p className="bw-logo bw-logo--big">{APP_NAME}</p>
+      <h1 className="bw-h1">This account can’t open this game</h1>
+      <p className="bw-lead">{email ? <>You’re signed in as <b>{email}</b>. </> : ''}Sign out, then sign in with the address your email about the game was sent to.</p>
+      <p className="bw-soft">If that’s the right address and you made a password, look for an email asking you to verify it. Press the link, then sign out and in again here.</p>
+      <div className="bw-row bw-row--middle">
+        <button type="button" className="bw-btn" onClick={onSignOut}>Sign out</button>
+        <Link className="bw-btn bw-btn--line" to="/">Back to the game</Link>
+      </div>
+    </main>
+  )
+}
+
+export function Pages({ email, onSignOut }: { email?: string; onSignOut: () => void }) {
   const family = useFamily()
+  if (family.error instanceof BrainwaveError && family.error.status === 403) return <Refused email={email} onSignOut={onSignOut} />
   let page
   if (family.error && !family.data) {
     page = <Problem error={family.error} onRetry={() => void family.refetch()} />
@@ -105,6 +120,7 @@ export function Pages({ onSignOut }: { onSignOut: () => void }) {
         <Route path="/check" element={<CheckWords />} />
         <Route path="/stories" element={<Stories family={held} />} />
         <Route path="/stories/:id" element={<StoryCheck />} />
+        <Route path="/help" element={<HelpPage family={held} />} />
         <Route path="/settings" element={<Settings family={held} onSignOut={onSignOut} />} />
         <Route path="*" element={<Navigate to={BASE} replace />} />
       </Routes>
@@ -121,6 +137,7 @@ export function Pages({ onSignOut }: { onSignOut: () => void }) {
           <NavLink to={`${BASE}/check`}>Listen</NavLink>
           <NavLink to={`${BASE}/stories`}>Stories</NavLink>
           <NavLink to={`${BASE}/settings`}>Settings</NavLink>
+          <NavLink to={`${BASE}/help`}>Help</NavLink>
         </nav>
       </header>
       <main className="bw-main bw-grownups">{page}</main>

@@ -76,7 +76,7 @@ class WordWorkerTest extends AbstractIntegrationTest {
     when(voice.record(any())).thenReturn(Optional.of(new Clip("c.mp3", 1, 2, NOW)));
     mongo.insert(new Child("ziggy", "family", "Ziggy", "owl", 6, "x", DayOfWeek.MONDAY, NOW,
         null, null));
-    mongo.insert(new Family("family", "owner", "parent@example.com", NOW));
+    mongo.insert(new Family("family", "owner", null, null, "parent@example.com", NOW));
   }
 
   private static BrainwaveProperties properties(final long all, final long extras) {
